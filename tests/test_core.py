@@ -126,7 +126,7 @@ def test_registered_domains_agree_with_domain_of():
     事实源是 products.json 的 `_meta.域分类`：「由 tdxdata/domains.py 的
     domain_of() 生成」。两处漂移过一次（tfp_v2_kzz 被 kzz 兜底卷进新股域、
     xjjj 被 ph_zt 吞进涨停域，评审 SUMMARY §3.2），所以这里把它变成硬门禁：
-    424 条逐条比，任何一条不一致都点名报红。
+    502 条逐条比，任何一条不一致都点名报红。
     """
     pj = json.load(io.open(os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -145,8 +145,8 @@ def test_product_count():
     pj = json.load(io.open(os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "tdxdata", "data", "products.json"), encoding="utf-8"))
-    assert len(pj["products"]) == 424, len(pj["products"])
-    assert len(pj["pb_products"]) == 36, len(pj["pb_products"])
+    assert len(pj["products"]) == 502, len(pj["products"])
+    assert len(pj["pb_products"]) == 40, len(pj["pb_products"])
 
 
 def test_fill_placeholders():
@@ -158,13 +158,36 @@ def test_fill_placeholders():
 
 
 def test_all_products_fill_without_leftover():
+    import re
     pj = json.load(io.open(os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "tdxdata", "data", "products.json"), encoding="utf-8"))
+    token_re = re.compile(r"#[A-Za-z0-9_]+#|@[A-Za-z0-9_]+[@#]")
     for name, spec in pj["products"].items():
         out = json.dumps(CL._fill(spec["params"], {}, name), ensure_ascii=False)
-        for ph in ("@code@", "#code#", "@code#", "#date#", "@date@"):
-            assert ph not in out, "%s 残留 %s" % (name, ph)
+        leftover = token_re.findall(out)
+        assert not leftover, "%s 残留 %s" % (name, leftover)
+
+
+def test_fill_extended_placeholders():
+    """验证 #dateTime# / #SelfStock# / {{searchText}} / extra= 均可被 _fill 正确替换。"""
+    assert CL._fill(["00101", "#dateTime#"], {"date": "2026-10-30 09:30:00"}, "lzzdscj") == [
+        "00101", "2026-10-30 09:30:00"
+    ]
+    assert CL._fill(["00101", "#dateTime#"], {"dateTime": "2026-10-30 14:55:00"}, "lzzdscj") == [
+        "00101", "2026-10-30 14:55:00"
+    ]
+    assert CL._fill(["002", "#SelfStock#", 1, 20], {}, "tdxrb_zxg") == ["002", "", 1, 20]
+    assert CL._fill(["002", "#SelfStock#", 1, 20], {"SelfStock": "600519,000001"}, "tdxrb_zxg") == [
+        "002", "600519,000001", 1, 20
+    ]
+    assert CL._fill(["{{searchText}}", "10"], {}, "kb_ag") == ["{{searchText}}", "10"]
+    assert CL._fill(["{{searchText}}", "10"], {"searchText": "贵州茅台"}, "kb_ag") == [
+        "贵州茅台", "10"
+    ]
+    assert CL._fill(["002", "#SelfStock#", 1, 20], {"extra": {"#SelfStock#": "000001"}}, "tdxrb_zxg") == [
+        "002", "000001", 1, 20
+    ]
 
 
 # ── 模型 ─────────────────────────────────────────────────────────────────
@@ -185,6 +208,58 @@ def test_table_api():
     assert list(t) == [{"N001": 1, "N002": 2}]
     assert bool(t) is True
     assert bool(tdxdata.Table(cols=["N001"], rows=[])) is False
+
+
+def test_table_csv_head_tail_filter_and_dataset_csv():
+    import datetime as _dt
+    from tdxdata._provenance import ClockSource, Provenance
+
+    prov = Provenance(fetched_at=_dt.datetime(2026, 11, 20, 15, 0),
+                      clock=ClockSource.LOCAL, cmd="CWServ.fake")
+    t = tdxdata.Table(
+        cols=["code", "val"],
+        rows=[
+            {"code": "600519", "val": 10, "raw": {"c": "600519"}},
+            {"code": "000001", "val": None, "raw": {"c": "000001"}},
+            {"code": "300750", "val": 30, "raw": {"c": "300750"}},
+        ],
+        cmd="CWServ.fake",
+        domain="行情",
+        provenance=prov,
+    )
+    assert t.to_csv() == "code,val\n600519,10\n000001,\n300750,30\n"
+    assert t.to_csv(include_header=False) == "600519,10\n000001,\n300750,30\n"
+    assert tdxdata.Table(cols=[], rows=[]).to_csv() == ""
+
+    h = t.head(2)
+    assert [r["code"] for r in h] == ["600519", "000001"]
+    assert h.provenance is prov and h.rows[0]["raw"] == {"c": "600519"}
+
+    tl = t.tail(1)
+    assert [r["code"] for r in tl] == ["300750"]
+    assert tl.provenance is prov
+    assert t.tail(0).rows == []
+
+    flt = t.filter(lambda r: (r["val"] or 0) >= 20)
+    assert [r["code"] for r in flt] == ["300750"]
+    assert flt.provenance is prov
+
+    ds = tdxdata.Dataset(name="fake", table=t, params=[])
+    assert ds.to_csv() == t.to_csv()
+
+
+def test_products_keyword_and_pb_products():
+    c = CL.Client.__new__(CL.Client)
+    c._load_products()
+    assert len(c.products()) == 502
+    assert len(c.pb_products()) == 40
+    lhb_hits = c.products(keyword="lhb")
+    assert lhb_hits and all(
+        "lhb" in p.name.lower() or "lhb" in p.cmd.lower() or "lhb" in p.domain.lower()
+        for p in lhb_hits
+    )
+    pb_hits = c.pb_products(keyword="copilot")
+    assert len(pb_hits) == 1 and pb_hits[0].name == "pb_copilot"
 
 
 def test_exception_hierarchy():

@@ -835,6 +835,47 @@ class Table:
                 "provenance": (_jsonable(self.provenance.to_dict())
                                if self.provenance is not None else None)}
 
+    def to_csv(self, *, include_header: bool = True) -> str:
+        """导出为标准 RFC 4180 CSV 字符串（纯标准库，不含 sidecar `"raw"` 列）。"""
+        if not self.cols:
+            return ""
+        import csv as _csv
+        import io as _io
+
+        buf = _io.StringIO(newline="")
+        writer = _csv.writer(buf, lineterminator="\n")
+        if include_header:
+            writer.writerow(self.cols)
+        for row in self.rows:
+            writer.writerow(["" if row.get(c) is None else row.get(c)
+                             for c in self.cols])
+        return buf.getvalue()
+
+    def _subset(self, rows: list[Any]) -> "Table":
+        """构造保留元信息与 provenance 的行子集表（供 head/tail/filter 共用）。"""
+        return Table(
+            cols=list(self.cols),
+            rows=[dict(r) for r in rows],
+            cmd=self.cmd,
+            domain=self.domain,
+        ).inherit_provenance(self)
+
+    def head(self, n: int = 5) -> "Table":
+        """取前 `n` 行，返回保留 provenance 的新 `Table`。"""
+        if n < 0:
+            raise ValueError("head(n) 的 n 必须 ≥ 0，收到 %r" % (n,))
+        return self._subset(self.rows[:n])
+
+    def tail(self, n: int = 5) -> "Table":
+        """取后 `n` 行，返回保留 provenance 的新 `Table`。"""
+        if n < 0:
+            raise ValueError("tail(n) 的 n 必须 ≥ 0，收到 %r" % (n,))
+        return self._subset(self.rows[-n:] if n else [])
+
+    def filter(self, predicate) -> "Table":
+        """按 `predicate(row) -> bool` 过滤行，返回保留 provenance 的新 `Table`。"""
+        return self._subset([r for r in self.rows if predicate(r)])
+
     def column(self, name: str) -> list[Any]:
         """取一整列。`name` 也可以是列下标（`int`）。"""
         if isinstance(name, int) and not isinstance(name, bool):
@@ -946,6 +987,10 @@ class Dataset:
     def to_dicts(self) -> list[dict[str, Any]]:
         """行数据出口（代理 `table.to_dicts()`，注意它**不含 meta**）。"""
         return self.table.to_dicts()
+
+    def to_csv(self, *, include_header: bool = True) -> str:
+        """导出为 CSV 字符串（代理 `table.to_csv()`）。"""
+        return self.table.to_csv(include_header=include_header)
 
     @property
     def cols(self) -> list[str]:

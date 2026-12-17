@@ -1,0 +1,1084 @@
+{
+ "CWServ.app_keyboard_ag_v2": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×7（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "600519",
+   "013001,013004,013005,013010,013006",
+   20
+  ]
+ },
+ "CWServ.app_keyboard_xsb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.mzx_zxgwb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.mzx_zxzx_gmgzx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×7（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "001",
+   "1"
+  ]
+ },
+ "CWServ.mzx_zxzx_jhzx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 25×3（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   102,
+   "0",
+   "",
+   "1"
+  ]
+ },
+ "CWServ.mzx_zxzx_kx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×8（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "7",
+   "1"
+  ]
+ },
+ "CWServ.mzx_zxzx_lmzx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×7（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "120",
+   "1"
+  ]
+ },
+ "CWServ.mzx_zxzx_yb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×15（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "1"
+  ]
+ },
+ "CWServ.mzx_zxzx_zt": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_agf10_dstx_dzjy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 120×3（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00102",
+   "301132",
+   "0"
+  ]
+ },
+ "CWServ.ph_agf10_gbgd_jgcc": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 12×3（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "002652",
+   0
+  ]
+ },
+ "CWServ.ph_bigdata_xtld_zdsl_v2": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 594×7（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "600519",
+   "600519",
+   "1",
+   "20240610"
+  ]
+ },
+ "CWServ.ph_cfg_fx_lbtt": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_datacenter_dghg_hgjq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0、4 个结果集且有数据行（4 列，命令已实现；行数解析未取到）",
+  "params": [
+   "001",
+   "01,02,03,04",
+   "20",
+   "-1"
+  ]
+ },
+ "CWServ.ph_datacenter_slb_ggsy_scpm": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×12（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   1,
+   1,
+   1
+  ]
+ },
+ "CWServ.ph_ggf10_fx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_hkdatacenter_wlnx_bdhq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_hkdatacenter_wlnx_jhfb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_hkdatacenter_wlnx_lzcj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_hkdatacenter_wlnx_lzhq_flb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_jjf10_agf10_lr": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_jjtdxdatacenter_keyborad_jj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_jjtdxdatacenter_keyborad_jj_v2": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×7（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   1,
+   "0",
+   "00"
+  ]
+ },
+ "CWServ.ph_jjzt_hyxj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_jjzt_jxgs": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_jjzt_jxjj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_jjzt_jxjl": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_mgdatacenter_ydsd": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_pcwebcall_tcld_bkzqb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_pcwebcall_tcld_bkzttj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_qhf10_sj_cctj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 366×4（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "IF2611",
+   "",
+   "",
+   ""
+  ]
+ },
+ "CWServ.ph_qhf10_sj_cdrb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "00102",
+   "IF2611",
+   ""
+  ]
+ },
+ "CWServ.ph_qhf10_sj_cjrq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 199×5（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "IF2611"
+  ]
+ },
+ "CWServ.ph_qhf10_sj_kctj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×2（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "",
+   "",
+   ""
+  ]
+ },
+ "CWServ.ph_qhf10_zj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 37×7（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00103",
+   "IF2611",
+   1
+  ]
+ },
+ "CWServ.ph_qhf10_zl_v2": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 4×9（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00102",
+   "IF2611"
+  ]
+ },
+ "CWServ.ph_tclt_ztmx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "8",
+   "",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cfg_fx_etfjhb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_cgfx_gdzz_djgdgg": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_cgfx_jgzc_ggzc": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_cgfx_jgzc_gn_ggzcmx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0、1×1 param is error!（命令已实现，参数不对）",
+  "params": [
+   "600519",
+   "20261119",
+   "2",
+   "zcbl",
+   1,
+   1
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cgfx_jgzc_gn_xxq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "",
+   "2022-09-30",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cgfx_jgzc_gnzc": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_cgfx_ss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×5（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cmfb_cmjz": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×6（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   1,
+   "1",
+   "",
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cyl_clyss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 10×6（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_ag_sy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 27×2（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_hk_cyljs": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_hk_cysj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_hk_qjt": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_hk_sy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 27×2（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_mg_cyljs": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_mg_cysj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_mg_qjt": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_mg_sy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 24×2（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "001",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_cylv2_ss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": [
+   "001"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_dzjy_jjxq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_ggxc_ggxczglfy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×8（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00103",
+   "0",
+   "T",
+   "1",
+   "20",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_ggxc_ggxczjyxjl": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×8（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00103",
+   "0",
+   "T",
+   "1",
+   "20",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_ggxc_ggxczsgfy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×8（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00103",
+   "0",
+   "T",
+   "1",
+   "20",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_ggxc_ggxczzfxc": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ctl39=-1002/ctl40=-1005，5s 间隔 2 轮一致（命令已实现，参数待定）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_gscb_yjpd": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0、1 个结果集且有数据行（7 列，命令已实现；行数解析未取到）",
+  "params": [
+   "00101",
+   15
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_gzqh_cxpz": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×1（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00108",
+   "",
+   "IF2303"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_gzqh_sy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "00101",
+   "",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": [
+   "",
+   "",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_gzzc_hyxq_hygs": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×6（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "881344"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_gzzc_hyxq_hynggbx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 14×6（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "881344",
+   1,
+   1,
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_gzzc_ss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 10×3（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_gzzc_zsxq_zsjj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×10（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "000110"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_hsgt_v2_bkzjlx_aggn": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_hsgt_v2_bkzjlx_aghy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_hsgt_v2_bkzjlx_hkgn": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_hsgt_v2_bkzjlx_hkhy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_jgdy_dyxq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×5（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00201",
+   0,
+   0,
+   0,
+   "1",
+   0
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_jgpj_fhzs": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 有 ResultSets 响应（命令已实现）",
+  "params": [
+   "1",
+   "1",
+   "1",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_jgpj_hypj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "00102",
+   "",
+   "3",
+   "1",
+   1,
+   20,
+   0
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_jgpj_pjyc": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×19（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "1",
+   "1",
+   "1",
+   "20"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_jgpj_ycfz": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×15（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "1",
+   "1",
+   "1",
+   "20"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_lhb_lhbcjfxss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_mtcsm_xggg": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "00201",
+   "600519",
+   "1",
+   "20261119"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_mzs": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_nametoztid": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_qhlhb_ccjg": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 43×8（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "001",
+   "安粮期货",
+   "0",
+   "1",
+   "0",
+   "20261029"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_qhlhb_ykfx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "002",
+   "1",
+   "1",
+   "1",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_tdxrb_bkf10_sy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 12×0（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "003",
+   "880654",
+   "2",
+   "10",
+   "0",
+   "1",
+   20
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_tdxrb_kshgnbk": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_tdxrb_kshgzb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_tdxrb_kshhybk": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_tdxrb_kshrqb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_tdxrb_kshrsb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_tdxrb_tjcb_scbx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_xtld_xsbj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×3（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "600519",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_ybzx_ph": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": [
+   "00107",
+   "0",
+   ""
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_ybzx_ss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_ybzx_xq_hy": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "00102",
+   "",
+   "0"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_ybzx_xq_jg": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×6（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00107",
+   "",
+   "1"
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_ybzxybk": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_ybzxybk_zx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_tdxdatacenter_zttz_xqy2": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×9（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00901",
+   "881001",
+   "6",
+   1
+  ]
+ },
+ "CWServ.ph_tdxdatacenter_zttz_xqy_qsid": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_xgb_clss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.ph_zqf10_zx_xggg": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×1（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00102",
+   "123076",
+   0,
+   1
+  ]
+ },
+ "CWServ.ph_zt_gbgd_gdfx_cgxq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 ErrorCode=0 空表",
+  "params": [
+   "",
+   "",
+   1
+  ]
+ },
+ "CWServ.ph_zt_kp_bxjj": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×5（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   0
+  ]
+ },
+ "CWServ.ph_zt_lrzt_ggdbqmx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 125×3（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00102",
+   "600519",
+   "0"
+  ]
+ },
+ "CWServ.ph_zt_lrzt_hyrzrqmx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×1（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00103",
+   "",
+   1,
+   ""
+  ]
+ },
+ "CWServ.ph_zx_cjrl": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.phbkf10_cpbd": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 243×0（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00104",
+   "881001",
+   1
+  ]
+ },
+ "CWServ.phbkf10_f10_cylcyt": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 34×4（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "880750"
+  ]
+ },
+ "CWServ.phbkf10_lhgjtf": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 60×2 出数",
+  "params": []
+ },
+ "CWServ.phbkf10_tcld_bkzqb": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "CWServ.phsj_sc_hkxgrl": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×13（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "jrsg"
+  ]
+ },
+ "CWServ.sys_fn_gzlhgjyr": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）",
+  "params": [
+   "20261119"
+  ]
+ },
+ "CWServ.sys_fn_jyr_sfjyr": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×2（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   ""
+  ]
+ },
+ "DataAggregation.gz_lzg": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 服务端 msg：rpc调用异常:调用SNS.queryFollowedTag,Code：-103,msg:参数：currentPage 为必须项（命令已实现，转发侧报错）",
+  "params": [
+   {
+    "currentPage": "1",
+    "pageSize": "20",
+    "systemType": "22"
+   }
+  ]
+ },
+ "DataAggregation.jh_rqz": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 服务端 msg：rpc调用异常:调用CWServ.ph_tdxdatacenter_mtcsm_xggg失败（命令已实现，转发侧报错）",
+  "params": [
+   {
+    "code": "881268",
+    "type": "6",
+    "zbk": "1",
+    "by": "6",
+    "sort": "1"
+   }
+  ]
+ },
+ "DataAggregation.queryBigDataEffect": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1 查询大数据效应错误：For input string: \"数据库执行失败\"（命令已实现，业务侧报错）",
+  "params": [
+   {
+    "year": "1",
+    "timetype": "3"
+   }
+  ]
+ },
+ "DataAggregation.queryRecommendedKeywords": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 tql 数组响应：96×3 出数",
+  "params": []
+ },
+ "DataAggregation.zttz_xzgn": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 31×0（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "01001",
+   "",
+   1
+  ]
+ },
+ "JJSServ.ph_zt_bxzj_ss": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×0（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "600519"
+  ]
+ },
+ "JJSServ.ph_zt_bxzj_xq": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 1×0（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   "00101",
+   "",
+   "600519",
+   0,
+   0,
+   0
+  ]
+ },
+ "JNLPSE.bkList": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 20×14（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   {
+    "subType": "0",
+    "cycle": "0",
+    "occurTime": "#date#",
+    "lastDay": "1"
+   }
+  ]
+ },
+ "JNLPSE.hotStockList": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1 热股榜失败（命令已实现，业务侧报错）",
+  "params": []
+ },
+ "JNLPSE.yesterdayList": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 100×11（见 scratch/20261119/verified-ledger.json）",
+  "params": [
+   {
+    "occurTime": "#date#"
+   }
+  ]
+ },
+ "JNLPSE.zxwbBkbx": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1 板块表现失败（命令已实现，业务侧报错）",
+  "params": [
+   {
+    "opFlag": "2"
+   }
+  ]
+ },
+ "NLPSE.QuestionImagine": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1 智能推荐问句失败（命令已实现，业务侧报错）",
+  "params": []
+ },
+ "SNS.addComments": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：resType 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.checkFollowedStatus": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：user 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.disFollowTag": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：labelId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.followTag": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -110 用户未登录，请先登录（命令已实现，需登录态）",
+  "params": []
+ },
+ "SNS.queryArticleDetailForCustomer": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：resId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryArticleListForCustomer": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：userId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryBarrages": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：currentPage 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryCacheCount": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：resId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryComments": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：resId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryDynamicDetail": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：resId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryDynamicListWithRetransmission": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 tql 数组响应（列名行齐全、数据为空）",
+  "params": []
+ },
+ "SNS.queryLiveListForCustomerByUserId": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：userId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryMyTargetList": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：platform 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryRecommendTargetList": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1 查询指标列表失败（命令已实现，业务侧报错）",
+  "params": []
+ },
+ "SNS.queryResourceBasicInfo": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：resId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryTargetRankingList": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：currentPage 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryUserTypeBatch": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：userId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.queryUserViewpointPKStatistics": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 tql 数组响应：1×6 出数",
+  "params": []
+ },
+ "SNS.query_detail_user": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -1 未找到该用户信息（命令已实现，业务侧报错）",
+  "params": []
+ },
+ "SNS.updateResourceState": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：resId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ },
+ "SNS.update_userRelation": {
+  "revived_at": "2026-11-20",
+  "evidence": "7615 实测 -103 参数：relationUserId 为必须项（命令已实现，缺业务参数）",
+  "params": []
+ }
+}

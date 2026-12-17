@@ -8,7 +8,7 @@
 ----
 * **纯标准库**：只用 `socket` / `struct` / `zlib` / `json`，零第三方依赖
 * **同步 API**：`with Client() as c: c.get_bars(...)`，无 asyncio 学习成本
-* **421 个数据产品**：按名字取数（`c.get("lhb", date=...)`），不必记命令名和 ctl
+* **502 个数据产品**：按名字取数（`c.get("lhb", date=...)`），不必记命令名和 ctl
 * **类型化返回**：`Bar` / `MinutePoint` / `Table` 等 dataclass，可 IDE 补全
 * **错误分级**：`ParamError` / `ServerError` / `NotSupportedError` / `EmptyResult`
   —— 明确区分「参数错」「通道不通」「当期无数据」
@@ -23,7 +23,7 @@
         for b in bars:
             print(b.date, b.open, b.close)
 
-        # ② 数据中心产品（421 个）
+        # ② 数据中心产品（502 个）
         t = c.get("lhb", date="2026-10-23")
         print(t.shape, t.cols[:5])
 
@@ -37,7 +37,7 @@
 |---|---|---|
 | K 线（1/5/15/30/60 分、日、周） | ✅ | `PBFXT`，单页 416 条 |
 | 当日分时 240 点 | ✅ | `PBZST` |
-| 龙虎榜 / 两融 / 北向 / 财报 / 宏观 / 市场统计 / F10 / 新股 / 大宗 | ✅ | 421 个产品 |
+| 龙虎榜 / 两融 / 北向 / 财报 / 宏观 / 市场统计 / F10 / 新股 / 大宗 | ✅ | 502 个产品 |
 | 五档盘口（按代码） | ❌ | **协议层无 bid/ask 字段**，且 `PBMultiHQ` 无代码位（2026-10-25 解构）；行情列表用 `get_market_page` |
 | 逐笔成交 | ✅ | `HQServ:PBTickEx`（ctl=0x11，2026-10-27 打通，自动翻页） |
 | **复权 K 线** | ✅ | **`PBFXT` 的 `field8` 即复权开关**（2026-10-25 实测）：`Adjust.QFQ`=前复权、`Adjust.HFQ`=后复权，服务端算 |
@@ -97,7 +97,7 @@ from .capabilities import (
 )
 from .capabilities import as_markdown_table as capabilities_markdown
 
-#: 命令目录查表层（732 条：`ctl` / 请求体形态 / 参数模板 / 三档状态）。
+#: 命令目录查表层（800 条：`ctl` / 请求体形态 / 参数模板 / 三档状态）。
 #: **真实 import**（不是 `__getattr__` 懒加载）：`import tdxdata` 后
 #: `sys.modules` 里就必须有 `tdxdata._engine.ctlmap`，否则"目录真的被加载了"
 #: 这件事无从验证（`tests/test_core.py::test_public_exports_complete` 会逐项 getattr）。
@@ -159,7 +159,7 @@ __all__ = [
     "parse_symbol",
     # 恒等式运行时闸门（批次 E）：invariants 模块 + Violation 类型
     "invariants", "Violation",
-    # 命令目录查表层（`Client.call_cmd` 的单一真相）：732 条 ctl / 形态 / 参数模板 / 三档
+    # 命令目录查表层（`Client.call_cmd` 的单一真相）：800 条 ctl / 形态 / 参数模板 / 三档
     "ctlmap",
     # 弃用与迁移（ENG-008）：装饰器 + 已生效变更的迁移表（CHANGELOG/README 的单一事实源）
     "deprecated", "MIGRATIONS", "DEPRECATED_API", "migration_table",

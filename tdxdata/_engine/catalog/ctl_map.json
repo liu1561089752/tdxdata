@@ -7001,6 +7001,250 @@
     2,
     "00700"
    ]
+  },
+  "CWServ.ph_zx_cjrl_new": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_agf10_cw_zyzbxqy_djd": {
+   "ctl": 31,
+   "form": "base"
+  },
+  "CWServ.ph_agf10_zg_zjy": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_zt_gbgd_bjp": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_zt_gbgd_gfsg": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_jjzt_dkzj_sx": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_jjgk_xqy": {
+   "ctl": 26,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_ccxqy": {
+   "ctl": 26,
+   "form": "base"
+  },
+  "CWServ.ph_zx_zsgz_gzzc": {
+   "ctl": 24,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_v2_sdcyr": {
+   "ctl": 26,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_tjcb": {
+   "ctl": 30,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_etfzj": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_zx_fkc": {
+   "ctl": 18,
+   "form": "base"
+  },
+  "CWServ.ph_zt_gbgd_gjd": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_cwxqy": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_agf10_slsqy": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_jjzt_jjgspk": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_zqdb": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_zqll": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_zqpj": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_zqgk": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_zgsm": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_glpz": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_sy": {
+   "ctl": 21,
+   "form": "base"
+  },
+  "CWServ.ph_zqf10_xqy": {
+   "ctl": 21,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_bxxqy": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_cgfx": {
+   "ctl": 30,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_cjsj": {
+   "ctl": 30,
+   "form": "base"
+  },
+  "CWServ.ph_jjzt_dkzj": {
+   "ctl": 20,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_gmfexqy": {
+   "ctl": 25,
+   "form": "base"
+  },
+  "CWServ.ph_zt_gsts": {
+   "ctl": 19,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_jjbx": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_aifxdp": {
+   "ctl": 18,
+   "form": "base"
+  },
+  "CWServ.ph_agf10_cw_zyzbxqy": {
+   "ctl": 28,
+   "form": "base"
+  },
+  "CWServ.ph_agf10_jyfx_cpxgsj": {
+   "ctl": 29,
+   "form": "base"
+  },
+  "CWServ.ph_jjzt_lofjjfl": {
+   "ctl": 24,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_reits": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_xsjj": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_jjzl": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_jjgszy": {
+   "ctl": 24,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_jjjlzy": {
+   "ctl": 24,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_v2_cc": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_jjf10_v2_zcjd": {
+   "ctl": 25,
+   "form": "base"
+  },
+  "CWServ.ph_jjzt_jjjl": {
+   "ctl": 21,
+   "form": "base"
+  },
+  "CWServ.ph_jjzt_jjgs": {
+   "ctl": 21,
+   "form": "base"
+  },
+  "CWServ.ph_sjscjj_hjjj": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_sjscjj_gpxj": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_sjscjj_jjsx": {
+   "ctl": 22,
+   "form": "base"
+  },
+  "CWServ.ph_sjscjj_jjdb": {
+   "ctl": 23,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_gdzjc_gdzc": {
+   "ctl": 36,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_gdzjc_gdjc": {
+   "ctl": 36,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_jgcg": {
+   "ctl": 30,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_gdzjc_zjctj": {
+   "ctl": 36,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_gdzjc_bdrzjcmx": {
+   "ctl": 40,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_gdzjc_ggzjcbdmx": {
+   "ctl": 40,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_qfrl": {
+   "ctl": 29,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_jjsj": {
+   "ctl": 30,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_tfp": {
+   "ctl": 29,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_yjyg": {
+   "ctl": 30,
+   "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_jqrd": {
+   "ctl": 30,
+   "form": "base"
+  },
+  "CWServ.ph_zt_ybzx_ybzxsjwd": {
+   "ctl": 28,
+   "form": "base"
   }
  }
 }

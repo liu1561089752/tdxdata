@@ -150,13 +150,52 @@ with tdxdata.Client() as c:
 | `get_block_data` / `get_block_rows` | `HQServ.PBXmlBlock` |
 | `get_samples` | `HQServ.PBSampleMore` |
 | `get_board_stat` | `HQServ.PBHYStat` |
-| `get(产品名)` | `CWServ.*` / `DataAggregation.*`（421 个产品） |
+| `get(产品名)` | `CWServ.*` / `DataAggregation.*`（480 个产品） |
 
 `ctl` 是服务端的分发编号：**填错不会报错，只会回空包**。所以 `call()` 返回空表时，
 先怀疑 `cmd` 与 `ctl` 不匹配，而不是"没有数据"。
 
 > `HQServ.*` 直接传裸参数；`CWServ.*` / `JJSServ.*` / `DataAggregation.*` 要包一层
 > `{"Params": …}`。
+
+### 7.1 `pb_products`（40 条非表格通道）：唯一正确调法
+
+`pb_products` 是 **protobuf / JSON 非表格通道**（`PBCombHQ` / `PBFXT` / `PBZST` / `PBTickEx` /
+`PBMultiHQ` / `hq_nlp_*` / `JNLPSE.*` …），走 `tdxdata._engine.pb_api` 这条**独立通路**，不是产品层。
+
+```python
+# ✅ 唯一正确调法：args=None，让它内部走 args_for(cmd) 模板
+from tdxdata._engine import pb_api
+out = pb_api.call_pb("HQServ.PBCombHQ", 17)
+
+# ❌ 把产品里的 params（list/dict）直接当 args 传 → TypeError: can't concat list to bytes
+# ❌ 自己 pb_api.build(ctl, cmd, pb_api.args_for(cmd)) 再自己发 → ProtocolError: 回包解不出一帧
+```
+
+一句话一条：
+
+1. **只能走 `pb_api.call_pb`，不能用 `Client().get()`**：`products()` 里不列这 40 条，
+   `get("<pb key>")` 直接抛 `KeyError: 没有这个产品：<key>（用 products() 查看全部）`。
+2. **返回形状两种**：表类（`kind=table`）→ `(列名列表, [行 dict])`；其它 → `decode_any` 的
+   payload（`ResultSets` / `ListHead` / `datas` / TQL 信封）。
+3. **实测样本（2026-11-20 真机）**：`PBFXT` 120 行、`PBZST` 240 行、`ZST` 330 行、
+   `hq_nlp_index_indicator` 242 行、`JNLPSE.expandList` 100 行。
+4. **常见误解**：用 **query 通道**（`{"Params": […]}`）发 `HQServ.PB*` 得到的是 **0 字节回包** ——
+   这不是"命令坏了"、也不是"被限流"，是**走错门**（PB 帧要保留 `00 00` 分隔符、并走
+   `datacenter._send` 那条通路）。
+
+再补四条边界（同一条通路，别自己拼）：
+
+- `args` 必须是 **bytes**：`args_for(cmd)` 返回的就是 bytes；`args=None` 时 `call_pb` 内部自动调它。
+  `build()` 里 `args` 直接与 bytes 拼接，所以把 list/dict 当 args 传，报的就是
+  `TypeError: can't concat list to bytes` / `can't concat dict to bytes`。
+- `ctl` 不传时按 `pb_specs.json` 的候选依次试；该文件 14 个键里只有 **11 条**是命令规格
+  （其余是「说明」/「约定」/「未打通」这类元信息块），而 `pb_products` 的 **40 条**是
+  产品侧登记 —— 两张表不是一回事。
+- **「答了但解不出」抛 `EmptyResult`（消息里点名 cmd），不再返回 `None`**；连不上 / 帧坏抛
+  `ConnectionFailed` / `ProtocolError` —— 两种失败在文本上可区分（DEF-043）。
+- `pb_api` 在 `tdxdata._engine` 下（**不在 `tdxdata.__all__`**），属内部通路，签名可能随版本调整；
+  已封装好的高层方法（`get_bars` / `get_quotes` / `get_ticks` / `get_market_page` …）优先用它们。
 
 ---
 

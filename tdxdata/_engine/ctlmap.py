@@ -29,20 +29,21 @@
 三档状态与形态证据（边车文件，缺了也照常 import）
 --------------------------------------------------
 * `catalog/verified.json` —— 421 条实测 `rows>0` 的「已验证有数据」证据 → `tier_for()`
-* `catalog/dead_cmds.json` —— 184 条「本版本 App 未实现（回 104）」 → `tier_for()`
-  （2026-11-01 真机复验后由 191 降到 184：7 条产品命令实测有数据，已移入 `verified.json`）
+* `catalog/dead_cmds.json` —— 37 条「服务端无响应（0 字节回包 / 连接被掐）」 → `tier_for()`
+  （191 →（2026-11-01 复验 7 条产品命令有数据）184 →（2026-11-20 两轮复核：凡服务端
+  回了任何业务码的都算已实现）37；移出的 147 条逐条记在 `catalog/revived_cmds.json`）
 * `catalog/form_measured.json` —— 20 条**有硬证据**的实测请求体形态 → `form_measured_for()`
   （门槛是"两种等价硬证据之一"，见 `form_measured_for()` docstring：
   ① 抓包 ∩ `api_catalog_usable.body_form` 双源一致 = 19 条；
   ② 抓包原文重放命中 `rows>0` = 1 条，即 `CWServ.tzx_filedown`，重放拿到 47 行 × 8 列）
 
-**包内只有 7 个 json**：`ctl_map` / `verified` / `dead_cmds` / `form_measured` /
-`page_cmd_params` / `pb_specs` / `raw_args`。**原始素材不在包里** ——
+**包内只有 8 个 json**：`ctl_map` / `verified` / `dead_cmds` / `revived_cmds` /
+`form_measured` / `page_cmd_params` / `pb_specs` / `raw_args`。**原始素材不在包里** ——
 `not_in_app.json` / `verified_working.json` / `api_catalog_usable.json` /
 `pcap_req_args.json` 都是**仓库外** `F:/TDX/raw/catalog/` 的一次性实机快照
 （2026-10-31，未随包分发）。**排障请查包内的生成物**，别去找那些素材，否则会扑空。
 
-`ctl_map.json` 自己的 `verified: true`（537 条）与 `probe_ok`（55 条）是**历史布尔
+`ctl_map.json` 自己的 `verified: true`（537 条）与 `probe_ok`（57 条）是**历史布尔
 标记**，和上面三份证据文件口径不同，别混（详见 `stats()` docstring）。
 
 用法
@@ -89,7 +90,7 @@ _DEAD_PATH = os.path.join(_CATALOG_DIR, "dead_cmds.json")
 #:    `ctl_map` 的 `form` 字段（`fill_params.py` 记录时取 `e.get("form")`），
 #:    等于拿目录的猜测去"印证"目录，不是观测值。重放命中行数才是观测。
 #: 素材都在**仓库外** `F:/TDX/raw/catalog/`（2026-10-31 快照，未随包分发）。
-#: 不是 732 条的缺省填充，也不是那 63 条单源 `body_form`（它与抓包有 12 条冲突）。
+#: 不是 800 条的缺省填充，也不是那 63 条单源 `body_form`（它与抓包有 12 条冲突）。
 _FORM_MEASURED_PATH = os.path.join(_CATALOG_DIR, "form_measured.json")
 
 #: `fill()` 认的**日期族**占位符：语义完全一致，全走 `date` 参数；
@@ -199,7 +200,7 @@ def ctl_for(cmd):
 def form_for(cmd):
     """命令 → 请求体形态（`base` / `call` / `bare` / `obj`），未知按 `base`。
 
-    ⚠️ **这不是实测证据，只是兜底编码。** `ctl_map.json` 里 732 条都有 `form`
+    ⚠️ **这不是实测证据，只是兜底编码。** `ctl_map.json` 里 800 条都有 `form`
     字段，但其中 **669 条的 `form` 是生成时的缺省填充**（几乎全填成 `base`），
     只有 20 条有硬证据支撑（见 `form_measured_for()`）。
 
@@ -519,10 +520,10 @@ def stats():
       历史口径：当时确认 ctl 打对了并且实测取到过数据。
     * `"verified_rows"` —— `verified.json` 的条数（**421** 条）：带 `rows`/`cols`
       实际数值的「已验证有数据」证据，比布尔标记严（要能指到行数）。
-    * `"dead"` —— `dead_cmds.json` 的条数（**184** 条）：实机确认本版本 App
-      未实现（回 104 通讯错误），且没有 `rows>0` 的正向证据。
-      （2026-11-01 真机复验：7 条原 dead 的产品命令实测有数据 → 移入
-      `verified.json`、同时从本表删除，所以是 184 而不是旧的 191。）
+    * `"dead"` —— `dead_cmds.json` 的条数（**37** 条）：实测**服务端连响应都没有**
+      （0 字节回包 / 连接被掐），状态判不了。
+      （2026-11-01 复验 7 条产品命令有数据 → 191 → 184；2026-11-20 两轮复核再移出
+      147 条「服务端其实有响应」的误判项 → 184 → 37，逐条见 `catalog/revived_cmds.json`。）
 
     条数对不上时不要「凑」：差一条就该去查生成脚本，而不是改断言。
     """
@@ -547,10 +548,10 @@ def tier_for(cmd):
 
     判定顺序是**硬约定**（正向证据优先）：
 
-    1. `"dead"`     —— 在 `dead_cmds.json` 里（184 条：本版本 App 未实现 + 回 104）；
+    1. `"dead"`     —— 在 `dead_cmds.json` 里（37 条：服务端无响应 / 连接被掐）；
     2. `"verified"` —— 在 `verified.json` 里（421 条：实测 `rows>0`，有具体行数证据）；
-    3. `"probe_ok"` —— `ctl_map.json` 的 `probe_ok` 为真，且上面两档都没占（44 条）；
-    4. `None`       —— 其余（含不在 732 条表里的命令）。**不造第四档。**
+    3. `"probe_ok"` —— `ctl_map.json` 的 `probe_ok` 为真，且上面两档都没占（52 条）；
+    4. `None`       —— 其余（含不在 800 条表里的命令）。**不造第四档。**
 
     为什么 `dead` 排在 `verified` 前、但两者在数据层已经互斥：两份素材原有 47 条
     冲突（`rows>0` 却在 `not_in_app` 名单里），按**正向证据优先**全部归 `verified`，
@@ -561,14 +562,15 @@ def tier_for(cmd):
     （`CWServ.ph_jjzt_zcjj` 4310 行、`CWServ.ph_zt_xg_xgjx`、`DataAggregation.queryRandom`、
     `JJSServ.ph_datacenter_jjs_hsgt_v3_jgxq`、`JJSServ.ph_datacenter_jjs_hsgtzt_v3_bsjj_jg`、
     `JJSServ.ph_zt_bxzj_sy_bkbd`、`JJSServ.ph_zt_bxzj_sy_jgbd`）实测都能出数据，
-    已移入 `verified.json` 并从 `dead_cmds.json` 删除（191 → 184）。
+    已移入 `verified.json` 并从 `dead_cmds.json` 删除（191 → 184）；2026-11-20 又把 147 条
+    「服务端其实有响应」的误判项移出（184 → 37，逐条见 `catalog/revived_cmds.json`）。
     判死前**先真机跑一次**，别只信历史名单。
 
     📍 名单从哪来（**排障只看包内生成物**）：死名单的素材是**仓库外**的
     `F:/TDX/raw/catalog/not_in_app.json`（2026-10-31 实机快照，**未随包分发**，
     包里 `catalog/` 下没有这个文件）；随包的是**生成物**
-    `tdxdata/_engine/catalog/dead_cmds.json`（184 条 = 该快照 238 条减去本地实测
-    `rows>0` 的命令）。同理 `verified.json` 的素材 `verified_working.json` 也在仓库外。
+    `tdxdata/_engine/catalog/dead_cmds.json`（37 条 = 该快照 238 条减去实测有响应的命令）。
+    同理 `verified.json` 的素材 `verified_working.json` 也在仓库外。
     所以：**`dead_cmds.json` / `verified.json` 才是包内可查的真相源**，
     别按 `not_in_app.json` 去包内找。
     """

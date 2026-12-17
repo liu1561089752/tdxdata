@@ -162,9 +162,9 @@ def test_tier_for_four_states():
     for n in ctlmap.names():
         counts[ctlmap.tier_for(n)] = counts.get(ctlmap.tier_for(n), 0) + 1
     assert counts.get("verified") == 421, counts
-    assert counts.get("dead") == 184, counts
-    assert counts.get("probe_ok") == 46, counts
-    assert counts.get(None) == 739 - 421 - 184 - 46, counts
+    assert counts.get("dead") == 37, counts
+    assert counts.get("probe_ok") == 52, counts
+    assert counts.get(None) == 800 - 421 - 37 - 52, counts
 
 
 def test_tier_positive_evidence_beats_dead():
@@ -194,25 +194,25 @@ def test_form_measured_for_has_no_fallback():
 def test_stats_keeps_flag_semantics_and_adds_evidence_counts():
     s = ctlmap.stats()
     # 原有键一个不少、口径不变
-    assert s["total"] == 739
+    assert s["total"] == 800
     assert s["with_params"] == 524
     assert s["verified"] == 537          # ctl_map 的布尔标记（历史口径）
     assert set(s["forms"]) <= {"base", "call", "bare", "obj"}
-    assert s["forms"] == {"base": 725, "call": 11, "bare": 3}
+    assert s["forms"] == {"base": 786, "call": 11, "bare": 3}
     # 新增两个证据计数，与布尔标记分开口径
     assert s["verified_rows"] == 421
-    assert s["dead"] == 184
+    assert s["dead"] == 37
     assert s["form_measured"] == 20
 
 
 def test_catalog_evidence_files_shape():
-    """三份证据文件的条数与字段形状（交付判据：421 / 184 / 20）。"""
+    """三份证据文件的条数与字段形状（交付判据：421 / 37 / 20；dead 184 → 133 → 38 → 37）。"""
     verified = _sidecar("verified.json")
     dead = _sidecar("dead_cmds.json")
     measured = _sidecar("form_measured.json")
 
     assert len(verified) == 421
-    assert len(dead) == 184
+    assert len(dead) == 37
     assert len(measured) == 20
 
     for cmd, rec in verified.items():

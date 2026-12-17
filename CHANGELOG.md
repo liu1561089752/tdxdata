@@ -6,6 +6,551 @@
 ---
 
 ## [未发布]
+### 工程化与易用性优化（2026-12-17）
+
+- **产品层占位符补齐（`client._fill`）**：支持 `ctlmap.DATE_PLACEHOLDER`（修复 `lzzdscj` 的 `#dateTime#` 残留）、`#SelfStock#`（`tdxrb_zxg`）等占位符及 `extra=` / `searchText=` 传参（`kb_ag` / `kb_ag_v2` 未传时仍保留 `{{searchText}}` App JS 模板语义）；升级 `test_all_products_fill_without_leftover` 全量正则守卫 502 个产品无残留。
+- **产品检索与 PB 清单暴露**：`Client.products(domain=..., keyword=...)` 支持关键词过滤；新增 `Client.pb_products()` / `AsyncClient.pb_products()` 暴露 40 个非表格/PB 产品清单。
+- **模型导出与切片增强**：`Table` 新增纯标准库 `to_csv()`、`head()`、`tail()`、`filter()`（保留 `provenance`），`Dataset` 新增 `to_csv()`。
+- **零依赖 CLI**：新增 `tdxdata/cli.py` 与 `tdxdata/__main__.py`（`pyproject.toml` 注册 `tdxdata` 入口），提供 `doctor` / `products` / `cmds` / `caps` / `get` / `bars` 子命令。
+- **文档与元数据校准**：合并 `接口维护总册.md` §5.4 H5 实证登记（7 条）；同步 `pyproject.toml`、`README.md`、`tdxdata/__init__.py`、`client.py`、`ctlmap.py`、`aio.py`、`domains.py`、`capabilities.py` 数值与表述漂移（502 产品 / 800 命令 / 37 dead / 147 revived / 17 域 / 1772 tests）。
+
+### 登记落库·第二十八批（2026-11-20：2 条 ctl-only；**本轮扫描最后一批**）
+
+- **`ctl_map` 798 → 800**（两条都只定性到「通道通」，**不进产品**，`products` 保持 502）：
+  * `CWServ.ph_tdxdatacenter_jqrd`（ctl **30**，解禁日历）—— 全扫 ctl 29 = `-1002` /
+    ctl 30 = `-1005`；`["0","1"]` 与 `["0",""]` 都回 **2 列空表** → 通道通、参数待定。
+  * `CWServ.ph_zt_ybzx_ybzxsjwd`（ctl **28**，研报数据挖掘）—— 全扫 ctl 28 = `-1005`；
+    `["00301",0,0,0,0,"1"]` 回 **2 列空表**；ctl 29 **connfail** → 参数待定。
+- 两条都进总册 §5.3（109 → **111 条**）与目录「附2」（36 → **38 条**）。
+- **断言同步**：`test_ctlmap` 的 `total`(798→800)/`forms base`(784→786)/`None` 档公式(798→800)、
+  `test_placeholder_guard` 的 `skipped`(287→289)。**产品数 502 不变**。
+- **本轮战役总账（HEAD c83813a → 现在，工作区未提交）**：
+  | 指标 | HEAD | 现在 | 净变化 |
+  |---|---|---|---|
+  | `products`（`get()` 可达） | 424 | **502** | **+78** |
+  | `pb_products`（非表格通道） | 36 | **40** | **+4** |
+  | `products.json` 合计 | 460 | **542** | **+82** |
+  | `ctl_map.commands` | 739 | **800** | **+61** |
+  | `dead_cmds.json` | 184 | **37** | **−147**（累计移出 147 条，全部记入 `revived_cmds.json`） |
+  | 总册 §2 条数 | 457 | **542** | **+85** |
+  > 说明：`ctl_map` 净增 61 = 前 28 批新登记条目（含参数待定的 ctl-only）之和；
+  > dead 减 147 = 两次修正（184 → 133 → 38 → 37），移出的 147 条与 `revived_cmds.json` 逐条对齐。
+
+### 登记落库·第二十七批（2026-11-20：2 条 ctl-only；参数来自不可见页面变量）
+
+- **`ctl_map` 796 → 798**（两条都只定性到「通道通」，**不进产品**，`products` 保持 502）：
+  * `CWServ.ph_tdxdatacenter_tfp`（ctl **29**，停复牌）—— 全扫 ctl 28 = `-1002`；
+    ctl 29 用 `["0"]` / `["1"]` / `["2"]` / `["3"]` **都是 `ErrorCode=0` 空表** → 通道通、参数待定。
+  * `CWServ.ph_tdxdatacenter_yjyg`（ctl **30**，业绩预告）—— 全扫 ctl 29 = `-1002`；
+    ctl 30 用 `["yjygtj","2026-11-19","1"]` / `["yjygtj","20261119","1"]` / `["yjygtj","","1"]`
+    **都是 2 列空表** → 通道通、参数待定。
+- **⚠️ 证据行写明了这类命令的正确下一步**：两条都是「通道已通、参数拿不到」的典型 ——
+  页面用变量拼参数（`[globVal.curKey]`、`["yjygtj", d, "1"]`），而**那个页面不在语料里**，
+  所以**参数来自不可见页面变量，需要真机抓一次**；按证据行提示走，别再盲试参数组合。
+- 两条都进总册 §5.3（107 → **109 条**）与目录「附2」（34 → **36 条**）。
+- **断言同步**：`test_ctlmap` 的 `total`(796→798)/`forms base`(782→784)/`None` 档公式(796→798)、
+  `test_placeholder_guard` 的 `skipped`(285→287)。**产品数 502 不变**，故 `gate.py` 的
+  `EXPECT_PRODUCTS` 与 4 个测试文件的产品计数本轮不动。
+
+### 登记落库·第二十六批（2026-11-20：近 15 天日期日历表 1 条）
+
+- **产品 501 → 502**：`jjsj` = `CWServ.ph_tdxdatacenter_jjsj`（ctl **30**，近 15 天日期+星期参考表，
+  实测 **15 行 × 2 列** `rq` / `WeekDay`，如 `2026-11-13 星期五`）。`params` 原样 `["00101", ""]`
+  —— `"00101"` 市场/子模式键、`""` 筛选位。`ctl_map` 同时 +1（795 → **796**）。
+- **两个子模式只登记出数的那个**：`["00102",""]` 是**空回包**，`["00101",""]` 才出数
+  （全扫：ctl 29 = `-1002` / ctl 30 = `-1005`）。
+- **重复暴露提醒（写进目录补录 + `_meta`）**：它的 15×2 `rq`/`WeekDay` 与
+  `ph_tdxdatacenter_cjsj` 的 `["00101",""]` 副模式**完全相同** —— 属**同一套日历表在两个命令下的
+  重复暴露**（两条命令不同，ctl 都是 30），登记时保留两者，避免以后误判成「新表」。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(502)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(795→796)/`forms base`(781→782)/
+  `None` 档公式(795→796)、`test_placeholder_guard` 的 `skipped`(284→285)。
+
+### 登记落库·第二十五批（2026-11-20：3 条 ctl-only，全扫定性均不出数）
+
+- **`ctl_map` 792 → 795**（三条都只定性到「通道通」，**不进产品**，`products` 保持 501）：
+  * `CWServ.ph_tdxdatacenter_gdzjc_bdrzjcmx`（ctl **40**）—— 全扫 ctl 39 = `-1002`；
+    ctl 40 用 `["00101","贵州茅台",0]` 回 `ErrorCode=0`，但**只有 1 行** `["贵州茅台","0"]`
+    （明细 0 条）→ 通道通、参数待定，**不算出数**。
+  * `CWServ.ph_tdxdatacenter_gdzjc_ggzjcbdmx`（ctl **40**）—— 同族；`["00102","600519",0]`
+    回 `-1002` → 参数待定。
+  * `CWServ.ph_tdxdatacenter_qfrl`（ctl **29**）—— 全扫 ctl 29 = `-1002`；ctl 30 **connfail**；
+    `["1"]` 仍 `-1002` → 参数待定。
+  三条都进总册 §5.3（104 → **107 条**）与目录「附2」（31 → **34 条**）。
+- **断言同步**：`test_ctlmap` 的 `total`(792→795)/`forms base`(778→781)/`None` 档公式(792→795)、
+  `test_placeholder_guard` 的 `skipped`(281→284)。**产品数 501 不变**，故 `gate.py` 的
+  `EXPECT_PRODUCTS` 与 4 个测试文件的产品计数本轮不动。
+
+### 登记落库·第二十四批（2026-11-20：股东增减持统计 ×2 + 机构持股报告期 1 条 + 1 条 ctl-only）
+
+- **产品 498 → 501**（三条都是全扫/族内套用找到的新命令，同时补 `ctl_map`）：
+  * `gdzjc_gdzc` = `CWServ.ph_tdxdatacenter_gdzjc_gdzc`（ctl **36**，股东增持统计，实测 **1 行 × 3 列**
+    `["10","271093218.61","10"]`（笔数 / 金额 / 家数））。
+  * `gdzjc_gdjc` = `CWServ.ph_tdxdatacenter_gdzjc_gdjc`（ctl **36**，股东减持统计，实测 **1 行 × 3 列**
+    `["1","-437594407.4000","1"]`；同族同参）。
+  * `jgcg_bgq` = `CWServ.ph_tdxdatacenter_jgcg`（ctl **30**，机构持股-可选报告期，实测 **4 行 × 1 列**
+    `T002`：`20260930 / 20260630 / 20260331 / 20251231`；4 个 `0/1` 是统计口径，原样）。
+  `ctl_map` 788 → **792**。全扫依据：gdzjc ctl 35 = `-1002` / ctl 36 出数；
+  jgcg ctl 29 = `-1002` / ctl 30 = `-1005`，补参数后出数。
+- **占位符处理（唯一需要说明的一处）**：`gdzjc_*` 的**第 2 槽是日期槽**，按仓库既有约定
+  （`qhlhb_ccjg` / `zdsl_v2` 同例）登记为 `#date#`，而不是写死 `"2026-11-19"` ——
+  `#date#` 的默认填充就是**带横线的 YYYY-MM-DD**，与本族实测格式一致；实测原值仍原样保留在
+  `05-接口目录.md` 的参数列（那张表按设计就写原值）。其余槽位（`"00101"` 市场码、`0` 标志位）原样。
+- **`ctl_map`-only 1 条**：`CWServ.ph_tdxdatacenter_gdzjc_zjctj`（ctl **36**，同族）——
+  用 `["00101","2026-11-19",0]` 回 `-1002` → 参数待定；只进 `ctl_map` + 总册 §5.3 + 目录「附2」
+  （30 → **31 条**），**不进产品**。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(501)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(788→792)/`forms base`(774→778)/
+  `None` 档公式(788→792)、`test_placeholder_guard` 的 `skipped`(277→281)。
+
+### 登记落库·第二十三批（2026-11-20：基金净值表现表 1 条 + 3 条 ctl-only；`sjscjj_*` 一族）
+
+- **产品 497 → 498**：`sjscjj_hjjj` = `CWServ.ph_sjscjj_hjjj`（ctl **23**，基金净值表现表，
+  实测 **62 行 × 8 列**（`N001..N007` + `zqsc`）；首行
+  `国泰黄金ETF联接C / 004253 / 0.00 / 2.8199 / 11-19 / -5.82% / …`）。
+  **无参命令**：`params` 就是 `[]`，**不加任何占位符**。`ctl_map` 同时 +1。
+  全扫依据：同族代表 `ph_sjscjj_gpxj` 的 ctl 22 = `-1002` / ctl 23 = `-1005`，补参数后 hjjj 直接出数。
+- **`ctl_map` 784 → 788**（另 3 条 ctl-only，**不进产品**）：
+  * `CWServ.ph_sjscjj_gpxj`（ctl **23**）—— 全扫代表/本族基准：ctl 22 = `-1002` / ctl 23 = `-1005`。
+  * `CWServ.ph_sjscjj_jjsx`（ctl **22**）—— ctl 22 = `-1002`（`["1"]`）；ctl 23 **connfail** → 参数待定。
+  * `CWServ.ph_sjscjj_jjdb`（ctl **23**）—— `["00102","","1"]` 回 `ErrorCode=0` 但**内容几乎全空**
+    （首集 1 行 `["1"]`、第二集 0 行）→ 通道通、参数待定，**不算出数**。
+  三条进总册 §5.3（100 → **103 条**）与目录「附2」（27 → **30 条**）。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(498)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(784→788)/`forms base`(770→774)/
+  `None` 档公式(784→788)、`test_placeholder_guard` 的 `skipped`(273→277)。
+
+### 登记落库·第二十二批（2026-11-20：基金公司名录 + 规模历史 2 条）
+
+- **产品 495 → 497**（两条都是池扫找回来的新命令，同时补 `ctl_map`，ctl 都是 **21**）：
+  * `jjzt_jjjl` = `CWServ.ph_jjzt_jjjl`（**基金公司名录**，实测 **244 行 × 2 列 × 2 个结果集**；
+    首行 `华夏基金（香港）`，随后 `安信基金 A` / `安联基金 A` / `博道基金 B`…（第 2 列是评级）；
+    `params` 原样 `["00100", "", "", 0, 0]`：公司分类键 + 两个空串 + 两个标志位）。
+  * `jjzt_jjgs` = `CWServ.ph_jjzt_jjgs`（**基金公司规模历史**，实测 **20 行 × 2 列**；
+    首行 `["20211231","2407042241291.07"]`（日期 + 规模）；`params` 原样 `["1", 0]`）。
+  `ctl_map` 782 → **784**。
+- **池扫依据（写进目录补录说明）**：ctl 20 = `-1002`、**ctl 21 出数** —— 注意**不是猜的 22/23**，
+  20 只是序列里的「前一个」；这再次印证「同族 ≠ 同 ctl、猜 ctl 会漏族」。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-20 第二十二批补录（2 条）」
+  （两条都在 gate_04 的产品 token 扫描区，ctl 写 `0x15`）；`接口维护总册.md` §2「基金与ETF」+2 →
+  **537 条 = 497 表格 + 40 非表格通道**。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(497)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(782→784)/`forms base`(768→770)/
+  `None` 档公式(782→784)、`test_placeholder_guard` 的 `skipped`(271→273)。
+
+### 登记落库·第二十一批（2026-11-20：基金资料 1 条 + 4 条 ctl-only；小批次法则后首批）
+
+- **产品 494 → 495**：`jjf10_jjzl` = `CWServ.ph_jjf10_jjzl`（ctl **22**，基金资料/关联基金列表，
+  实测 **1 行 × 2 列 × 8 个结果集**，首集 `["000016","1"]`、后续如 `["001051","33"]`、
+  `["005733","33"]`、`["022959","33"]`）。`params` 原样 `["510050"]` —— 基金代码**字面量**，
+  不换 `@code@`。池扫依据：ctl 21 = `-1002` / ctl 22 = `-1005`，补参数后出数。`ctl_map` 同时 +1。
+- **`ctl_map` 777 → 782**（另 4 条 ctl-only，**不进产品**）：
+  * `CWServ.ph_jjf10_jjgszy`（ctl **24**）—— ctl 23 = `-1002`；ctl 24 出数但只有 **1×1**
+    （`id="jjjl0000031"`）→ 属 **ID 查询辅助**，不单独做产品。
+  * `CWServ.ph_jjf10_jjjlzy`（ctl **24**）—— ctl 23 = `-1002`；`["zcgp","510050"]` 仍 `-1005` → 参数待定。
+  * `CWServ.ph_jjf10_v2_cc`（ctl **23**）—— ctl 22 = `-1002`；`["002","510050","2026-11-19",1,2]`
+    回 **22 列空表** → 通道通、参数待定。
+  * `CWServ.ph_jjf10_v2_zcjd`（ctl **25**）—— 池扫 ctl 25 = `-1005`；ctl 26 **connfail** →
+    按 25 暂登、参数待定。
+  四条都进总册 §5.3（96 → **100 条**）与目录「附2」（23 → **27 条**）。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(495)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(777→782)/`forms base`(763→768)/
+  `None` 档公式(777→782)、`test_placeholder_guard` 的 `skipped`(266→271)。
+
+### 登记落库·第二十批（2026-11-20：2 条 ctl-only；批量探测规模提醒）
+
+- **`ctl_map` 775 → 777**（两条都只定性到「通道通」，**不进产品**，`products` 保持 494）：
+  * `CWServ.ph_jjf10_reits`（ctl **23**）—— 族内 ctl 池命中（23 回 `-1005`）；
+    `[]` 与 `["510050"]` 都还是 `-1005` → 参数待定。
+  * `CWServ.ph_jjf10_xsjj`（ctl **22**）—— 池命中（ctl 21 = `-1002` / ctl 22 = `-1005`）；
+    `["00101"]` 回 `ErrorCode=0` 但**内容全 null 的空骨架**（`[null,null,null,""]`）→ **不算出数**，
+    按「通道通、参数待定」登记。
+  两条都只进 `ctl_map`（最简形状、无 params）+ 总册 §5.3 + 目录「附2」（21 → **23 条**）。
+- **⚠️ 批量探测规模提醒（写进 `05-接口目录.md` 说明区 + 这里）**：批量「族内 ctl 池」扫描时曾出现
+  **探测速率异常**（14 次 / 25 分钟）；中止后单条对照仍正常（**12 行 / 1.79 s**）→ 说明**不是服务端
+  限流**，而是批量脚本在大量 connfail 上被拖慢（每次 connfail 要 2 轮换机重试 ≈ 6–9 秒）。
+  **结论：批量判定要控规模 —— 一轮 ≤ 20 条，别一次跑 60+ 条。**
+- **断言同步**：`test_ctlmap` 的 `total`(775→777)/`forms base`(761→763)/`None` 档公式(775→777)、
+  `test_placeholder_guard` 的 `skipped`(264→266)。**产品数 494 不变**，故 `gate.py` 的
+  `EXPECT_PRODUCTS` 与 4 个测试文件的产品计数本轮不动。
+
+### 登记落库·第十九批（2026-11-20：个股-行业指标入口 1 条 + 1 条 ctl-only；**20/20 命中**）
+
+- **产品 493 → 494**：`jyfx_cpxgsj` = `CWServ.ph_agf10_jyfx_cpxgsj`（ctl **29**，
+  个股-产品相关数据/行业指标入口，实测 **1 行 × 4 列**（`N001`/`N010`/`N009`/`N002`）；
+  首行 `全国白酒产量 / M2200000018 / X210205 / 2`）。
+  `params` 登记 `["00101", "@code@", ""]` —— **第 2 槽是股票代码槽，按约定换成 `@code@`**
+  （`@code@` 默认值就是 600519，与实测逐字相同）；其余两槽原样。ctl 29 是全扫扫出来的
+  （ctl 28 = `-1002` / ctl 29 = `-1005`，补参数后出数）。
+- **`ctl_map` 773 → 775**：另登记 1 条 ctl-only `CWServ.ph_jjzt_lofjjfl`（ctl **24**，LOF 基金分类）——
+  全扫 ctl 23 = `-1002` / ctl 24 = `-1005`，`["002","1"]` / `["002","0"]` 都是 `ErrorCode=0`
+  空表（**15 列结构**）→ 通道已验证、参数待定；只进 `ctl_map` + 总册 §5.3 + 目录「附2」，**不进产品**。
+- **方法论更新（`05-接口目录.md` 说明区）**：命中率 18/18 → **20/20**（五测，族数 8 → 15 → 18 → 20）。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(494)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(773→775)/`forms base`(759→761)/
+  `None` 档公式(773→775)、`test_placeholder_guard` 的 `skipped`(262→264)。
+
+### 登记落库·第十八批（2026-11-20：基金备选比较 + AI 分析大盘；全扫收尾 **18/18**）
+
+- **产品 491 → 493**（两条都是全扫 17–48 找回来的新命令，同时补 `ctl_map`）：
+  * `jjf10_jjbx` = `CWServ.ph_jjf10_jjbx`（ctl **22**，基金 F10-备选（比较），实测 **1 行 × 7 列**
+    （3 个结果集，首集 7 列）；`params` 原样 `["510050"]` —— 基金代码**字面量**，不换 `@code@`）。
+    全扫依据：ctl 21 = `-1002` / ctl 22 = `-1005`。
+  * `aifxdp` = `CWServ.ph_aifxdp`（ctl **18**，AI 分析大盘，实测 **1 行 × 1 列**，值 `"30"`；
+    `params` 原样 `["00101"]` 市场码）。全扫依据：ctl 17 = `-1002` / ctl 18 = **ok**。
+  `ctl_map` 770 → **773**。
+- **`ctl_map`-only 1 条**：`CWServ.ph_agf10_cw_zyzbxqy`（ctl **28**）—— 全扫 ctl 27 = `-1002`、
+  ctl 28 = `ErrorCode=0` 空表（1 列结构）；`["1","",""]` 得合法空表 → 通道已验证、参数待定。
+  ⚠️ 同类 `ph_agf10_cw_zyzbxqy_sy` 在 **ctl 31** —— 又一次「同族 ≠ 同 ctl」。
+- **方法论更新（`05-接口目录.md` 说明区）**：命中率由 **15/15** 更新为 **18/18**
+  （2026-11-20 四测，族数 8 → 15 → 18；仍全部落在相邻两个 ctl 上，个别直接 ok）。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(493)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(770→773)/`forms base`(756→759)/
+  `None` 档公式(770→773)、`test_placeholder_guard` 的 `skipped`(259→262)。
+
+### 登记落库·第十七批（2026-11-20：基金规模变动 + 个股特色；全扫 15/15 命中）
+
+- **产品 489 → 491**（两条都是全扫 17–48 找回来的新命令，同时补 `ctl_map`）：
+  * `jjf10_gmfexqy` = `CWServ.ph_jjf10_gmfexqy`（ctl **25**，基金 F10-规模/资产变动，
+    主模式 `["jzcbd","510050",0]` 实测 **77 行 × 3 列**；副模式 `["gmbd","510050",0]` 实测 10 行 × 4 列）。
+    `"jzcbd"` / `"gmbd"` 是**子类型键**（净值变动 / 规模变动）、`"510050"` 基金代码**字面量**
+    （不换 `@code@`）、`0` 开关位。全扫依据：ctl 24 = `-1002` / ctl 25 = `-1005`。
+  * `gsts` = `CWServ.ph_zt_gsts`（ctl **19**，个股特色，`["00202","1"]` 实测 **61 行 × 4 列**；
+    `["00201","1"]` 回**合法空表**（4 列结构））。`"00201"`/`"00202"` 是子分类键、`"1"` 是标志位。
+  `ctl_map` 768 → **770**。
+- **方法论更新（`tools/catalog/05-接口目录.md` 说明区）**：命中率由 **8/8** 更新为 **15/15**
+  （2026-11-20 三测，族数由 8 加到 15；仍全部落在相邻两个 ctl 上：前一个 `-1002`、后一个 `-1005`）。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-20 第十七批补录（2 条）」
+  （含副模式说明）；`接口维护总册.md` §2 的「其他」「涨停与题材」各 +1 →
+  **531 条 = 491 表格 + 40 非表格通道**。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(491)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(768→770)/`forms base`(754→756)/
+  `None` 档公式(768→770)、`test_placeholder_guard` 的 `skipped`(257→259)。
+- 口径备注：`gsts` 的 `domain` 由 `domain_of()` 机械判为**涨停与题材**（规则里 `ph_zt` 先命中），
+  与它的语义（个股特色）不完全一致 —— 与 `tdxrb_*` 那批同理，属已知的机械分类副产物，不影响判据。
+
+### 登记落库·第十六批（2026-11-20：财经事件 1 条 + 1 条 ctl-only + 债券 F10 负结果定案）
+
+- **产品 488 → 489**：`cjsj` = `CWServ.ph_tdxdatacenter_cjsj`（ctl **30**，财经事件，
+  实测 **115 行 × 8 列** `N001..N008`；副模式 `["00101",""]` 回 9 行 × 2 列 `rq` / `WeekDay` 本周日期表）。
+  `params` 原样 `["00102", ""]` —— `"00102"` 是子模式（事件列表）、`""` 是筛选位。ctl 30 是全扫
+  扫出来的（ctl 29 = `-1002` / ctl 30 = `-1005`，补参数后出数）。`ctl_map` 同时 +1。
+- **`ctl_map` 766 → 768**：另登记 1 条 ctl-only `CWServ.ph_jjzt_dkzj`（ctl **20**，全扫命中回 `-1002`；
+  `[]` 与 ctl 21 都不通）—— 不进产品，只进 `ctl_map` + 总册 §5.3 + 目录「附2」。
+- **债券 F10 8 条负结果定案（写进总册 §5.3 证据格 + 备注块）**：这 8 条（ctl 21 / 22，已在
+  `ctl_map`）又试了 **6 种参数形状**（`["00102","113050",0,1]` / `["113050"]` / `["001","113050"]` /
+  `["00101","113050",""]` / `["113050","00101"]` / `[1,"113050"]` / `["110043"]`），**全部 `-1005`**
+  → **命令确实存在（router 有），但服务端查库一律失败**；暂时不可用，**原因在服务端数据侧、
+  不是参数形状**，后面别再重复试参数。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(489)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(766→768)/`forms base`(752→754)/
+  `None` 档公式(766→768)、`test_placeholder_guard` 的 `skipped`(255→257)。
+
+### 登记落库·第十五批（2026-11-20：10 条 ctl-only；**更正 55 号「服务端没有这些命令」的负结论**）
+
+> 性质同第九批：只登记 `ctl`，**不加产品**（参数未定）。`products` 保持 488、`ctl_map` 756 → **766**。
+
+- **债券 F10 一族 8 条 + 另 2 条，全部由「全扫 17–48」找回**：
+  * ctl **22**：`ph_zqf10_zqdb` / `zqll` / `zqpj` / `zqgk` / `zgsm` / `glpz` —— 实测 `-1005`
+    （= 命令已实现、参数进了库）；`glpz` 的全扫对照是 ctl 21 = `-1002`、ctl 22 = `-1005`。
+  * ctl **21**：`ph_zqf10_xqy`（`-1005`）；`ph_zqf10_sy`（⚠️ ctl 21 / 22 **均 connfail**，
+    未定性 —— `sy` 可能另属一个 ctl，按族暂登 21，证据行已如实标注）。
+  * ctl **23**：`ph_jjf10_bxxqy`（ctl 22 = `-1002` / ctl 23 = `-1005`；`["1","510050",0]` 得
+    `ErrorCode=0` 空表，结构合法）。
+  * ctl **30**：`ph_tdxdatacenter_cgfx`（ctl 29 = `-1002` / ctl 30 = `-1005`；`[]` 仍 `-1005`，参数待定）。
+- **⚠️ 更正（55 号负结论作废）**：55 号原文写「债券 F10 8 条：不是没找到 ctl，是**服务端没有这些命令**」，
+  依据是 ctl 24/25/26 全 connfail + 抓包 0 命中。本轮全扫证明它们在 **ctl 21 / 22 上都有响应**
+  （`-1002` / `-1005`）。**错因 = 稀疏猜 ctl 得出的否定结论不可靠**：`connfail` 只说明
+  「这个 ctl 不认这个名字」，推不出「服务端没有这个命令」；**否定结论必须靠全扫 ctl（12–48）
+  或抓包实证**。更正已同时写进 `接口维护总册.md` §5.3 的证据表下方。
+- **断言同步**：`test_ctlmap` 的 `total`(756→766)/`forms base`(742→752)/`None` 档公式(756→766)、
+  `test_placeholder_guard` 的 `skipped`(245→255)。**产品数 488 不变**，故 `gate.py` 的
+  `EXPECT_PRODUCTS` 与 4 个测试文件的产品计数本轮不动。
+
+### 登记落库·第十四批（2026-11-20：3 条产品 + 3 条 ctl-only，全扫 8/8 命中）
+
+- **产品 485 → 488**（三条都是**全扫 17–48 找回来的新命令**，同时补 `ctl_map`）：
+  * `jjf10_etfzj` = `CWServ.ph_jjf10_etfzj`（ctl **23**，基金 F10-ETF 折算/清单，实测 **484 行 × 7 列**，
+    `params` 原样 `["00101", "510050"]`：市场码 + 基金码**字面量**，不换 `@code@`）；
+  * `zx_fkc` = `CWServ.ph_zx_fkc`（ctl **18**，资讯-风口快查，实测 **20 行 × 12 列**，
+    `params` 原样 `["00101", 1, ""]`：市场码 / 页码开关 / 空筛选位）；
+  * `gbgd_gjd` = `CWServ.ph_zt_gbgd_gjd`（ctl **23**，股东户数-报告期列表，实测 **4 行 × 1 列**，
+    `params` 原样 `["00101", "", 0, 0]`；实测 4 个报告期 `20260930 / 20260630 / 20260331 / 20251231`）。
+- **`ctl_map` 750 → 756**（+6）：另登记 3 条**通道已验证、参数未定**的
+  `CWServ.ph_jjf10_cwxqy`(23) / `CWServ.ph_agf10_slsqy`(23) / `CWServ.ph_jjzt_jjgspk`(23) ——
+  都是「ctl 22 回 `-1002`、ctl 23 回 `ErrorCode=0` 空表」，只进 `ctl_map` + 总册 §5.3 + 目录「附2」，**不进产品**。
+- **方法论补强（`tools/catalog/05-接口目录.md` 说明区，紧跟「同族 ≠ 同 ctl」那条）**：
+  **8/8 命中率** —— 全扫 8 个族代表命令（17–48 各 32 次）**8/8 全部命中**，且都落在**相邻两个 ctl**
+  上（前一个回 `-1002`、后一个回 `-1005`）；说明上一轮那 75 条 connfail 里绝大多数其实是
+  **ctl 猜错**，不是命令不存在。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(488)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(750→756)/`forms base`(736→742)/
+  `None` 档公式(750→756)、`test_placeholder_guard` 的 `skipped`(239→245)。
+
+### 登记落库·第十三批（2026-11-20：投资简报 1 条 + 「ctl 别按同族猜」）
+
+- **产品 484 → 485**：`tjcb` = `CWServ.ph_tdxdatacenter_tjcb`（ctl **30**，投资简报 / 自选晨报，
+  实测 **20 行 × 4 列**：`zqjc` / `zqdm` / `N001`(报告期) / `sc`；首行
+  `通达海 / 301378 / 2026三季报 / 0`）。`params` 原样 `["zxcb", "1"]` —— `"zxcb"` 是子类型键、
+  `"1"` 是页码，不换占位符。同时补了 `ctl_map` 条目（该命令原先不在表里）。`ctl_map` 749 → **750**。
+- **方法论（重要，已写进 `tools/catalog/05-接口目录.md` 的说明区）——「ctl 靠猜会漏掉整个族」**：
+  * 反例：按同族兄弟猜 33 / 35 / 37 / 39 / 41 —— **5 次全 connfail**；而库里同族的
+    `tjcb_cwfx`/`tjcb_gdqk`/`tjcb_gsds`/`tjcb_scbx`/`tjcb_yjgl`/`tjcb_gzdb` 确实都是 ctl 35、
+    `tdxrb_tjcb_sy` 是 39 —— **同族 ≠ 同 ctl**。
+  * 正确做法：**12–48 全扫**（37 次，每族一条慢测）。ctl 29 回 `-1002`、ctl 30 回 `-1005`
+    （两个都说明命令存在），再用页面声明参数 `["zxcb","1"]` 发 ctl 30 → **直接出 20 行**。
+  * 同批 4 组对照全部正常 → 排除限流。
+  * 结论：**`connfail` 只说明「这个 ctl 不认这个名字」，推不出「命令不存在」**；
+    判定陌生命令要么全扫 ctl（12–48），要么从抓包里读真实 ctl。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(485)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(749→750)/`forms base`(735→736)/
+  `None` 档公式(749→750)、`test_placeholder_guard` 的 `skipped`(238→239)。
+
+### 登记落库·第十二批（2026-11-20：2 条新产品 + 「名字不认 ≠ 限流」的判定）
+
+- **产品 482 → 484**（两条都是**新命令**，同时补了 `ctl_map` 条目）：
+  * `zx_zsgz_gzzc` = `CWServ.ph_zx_zsgz_gzzc`（ctl **24**，指数估值-个股估值，实测 **1 行 × 14 列**，
+    `params` 原样 `["00101", ""]`：`"00101"` 市场码、第二槽空串是筛选位；同族 `zx_gggz`
+    也是 `["00102","920091",""]` 这种字面量写法）；
+  * `jjf10_v2_sdcyr` = `CWServ.ph_jjf10_v2_sdcyr`（ctl **26**，基金-历史报告期列表，
+    实测 **10 行 × 1 列** `T003`：`2025-12-31 / 2025-06-30 / 2024-12-31 …`，
+    `params` 原样 `["", "510050", 1]`：第 2 槽**基金代码写字面量**、**不换 `@code@`**
+    （`@code@` 是「6 位股票代码、默认 600519」，套基金槽会静默查错标的），第 1 槽空串=过滤位空、
+    第 3 槽 `1` 是开关）。
+  `ctl_map` 747 → **749**；`products` 482 → **484**。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-20 第十二批补录（2 条）」；
+  `接口维护总册.md` §2 的「估值」「其他」各 +1 → **524 条 = 484 表格 + 40 非表格通道**。
+- **断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(484)、`test_core`/`test_catalog_cache`/
+  `test_packaging` 的产品数、`test_ctlmap` 的 `total`(747→749)/`forms base`(733→735)/
+  `None` 档公式(747→749)、`test_placeholder_guard` 的 `skipped`(236→238)。
+
+#### 方法论判定（2026-11-20，**不改代码**）
+
+本轮把 107 条「页面声明但台账没有」的命令名判到 93 条：**4 条出数、14 条回业务码（实存）、
+75 条 connfail**。同批的对照组 `ph_zt_gbgd_zjc`（ctl 23）在 **89 次探测之后仍然正常回 12 行** ——
+说明那 75 条 connfail **不是限流**，而是**这些名字在本 ctl 下服务端不认**。
+
+**结论：剩下那批不该继续靠换参数猜，应该按族做 ctl 扫描（每族单条慢测）。**
+
+### 登记落库·第九~十一批（2026-11-20：ctl 条目 + 3 条新产品 + 1 节 PB 文档）
+
+> 这三批前面漏写了 CHANGELOG，这里合并补一节；逐批细节见提交说明与任务报告。
+
+- **第九批（只在 `ctl_map` 登记 2 条，未进产品）**：`CWServ.ph_agf10_cw_zyzbxqy_djd`（ctl 31）、
+  `CWServ.ph_agf10_zg_zjy`（ctl 23）—— 慢测 5 s 间隔回 `-1002 请求参数错误`（不是 104、不是掐连接）
+  → 命令实存、参数待定；按最简形状 `{"ctl": …, "form": "base"}` 登记，**不写 params**，
+  记在总册 §5.3 与 `05-接口目录.md` 的「附2」里。`ctl_map` 740 → 742。
+- **第十批**：产品 `gbgd_bjp` = `CWServ.ph_zt_gbgd_bjp`（ctl 23，被举牌公告列表，
+  实测 **48 行 × 8 列**），`params` 原样 `["00301", 0]`（子码 + 分页位，同族 `gbgdsy` 同形）；
+  另在 `ctl_map` 登记 2 条参数待定的 `CWServ.ph_zt_gbgd_gfsg`(23) /
+  `CWServ.ph_jjzt_dkzj_sx`(23)（均 `-1002`，只登记 ctl）。`products` 480 → 481、`ctl_map` 742 → 745。
+- **第十一批**：产品 `jjf10_jjgk_xqy` = `CWServ.ph_jjf10_jjgk_xqy`（ctl 26，基金 F10 概况详情，
+  `["jjda","510050"]` 实测 **1 行 × 34 列**；`["xrjjjl","510050"]` 实测 1 行 × 6 列 ——
+  p1 是**子类型开关**、p2 是 6 位基金代码**字面量**，**不能**换成 `@code@`：`@code@` 的语义是
+  「6 位股票代码，默认 600519」，套到基金槽位会**静默查错标的**（已写进
+  `_meta.参数占位符` 的「反例·基金代码不是 @code@」）；另在 `ctl_map` 登记
+  `CWServ.ph_jjf10_ccxqy`(26) —— 页面声明 `["cgfg",code,"",0,0]` / `["gpcwbh",code,"",0,0]`，
+  两次实测**都是 connfail（不是 -1002）**，未定性，只登记 ctl。
+  `products` 481 → 482、`ctl_map` 745 → 747。
+- **同期文档**：`docs/VERIFICATION.md` 新增 §7.1「`pb_products`（40 条非表格通道）的唯一正确调法」
+  （`args=None` 让它内部走 `args_for(cmd)`；把产品 params 当 args 传 → `TypeError: can't concat
+  list to bytes`；自己拼帧 → `ProtocolError: 回包解不出一帧`；用 query 通道发 `HQServ.PB*` → 0 字节回包
+  是走错门），README 只在 `call_cmd` 小节加一行指路。
+- **断言同步**：这三批累计改 `tools/gate.py` 的 `EXPECT_PRODUCTS`(480→482)、
+  `test_core`/`test_catalog_cache`/`test_packaging` 的产品数、`test_ctlmap` 的
+  `total`(742→747)/`forms base`/`None` 档公式、`test_placeholder_guard` 的 `skipped`(231→236)。
+
+### 登记落库·第七批（2026-11-20：财报业绩预告 1 条 + dead 再移出 1 条）
+
+- **产品 479 → 480**：`gscb_yjpd` = `CWServ.ph_tdxdatacenter_gscb_yjpd`（ctl 35，
+  财报-业绩预告·按行业统计，实测 **600 行 × 7 列**；首行
+  `2026-09-30 / 半导体 / 881319 / X4001 / 72 / 1 / 1`）。`params` 原样 `["00102", 15]` ——
+  `"00102"` 是子码、`15` 是数量/期数，同族 `gscb_stms`/`gscb_zzms`/`gscb_qzfx` 的子码也是字面量，
+  **不是代码/日期槽，不换占位符**。domain 由 `domain_of()` 算得「财报」。
+- **`dead` 38 → 37**：移出 `CWServ.ph_tdxdatacenter_ggxc_ggxczzfxc`（ctl 40）——干净复测
+  （单条、5 s 间隔、2 轮，ctl 39/40/41 各试）结果**两轮完全一致**：ctl 39 → `-1002`、
+  ctl 40 → `-1005`，说明命**已实现**、只是参数不对。其余 37 条一条未动。
+- **`revived_cmds.json` 146 → 147**：该条 `evidence` 记
+  「7615 实测 ctl39=-1002/ctl40=-1005，5s 间隔 2 轮一致（命令已实现，参数待定）」、`params: []`。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-20 第七批补录（1 条）」；
+  `接口维护总册.md` §2「财报」+1 → **520 条 = 480 表格 + 40 非表格通道**。
+- **断言同步**：`test_ctlmap` 的 dead `38 → 37`（`None` 档公式同步为 `740-421-37-52`，
+  `probe_ok` 仍 52 —— 该条没有 `probe_ok` 标记，移出后落 `None`）；`tools/gate.py` 的
+  `EXPECT_PRODUCTS`(480)、`test_core`(1)、`test_catalog_cache`(3)、`test_packaging`(1)；
+  README 生成块重算（产品索引 481 → 482 行）。`test_dead_cmds` 的夹具**无需更换**
+  （`CWSearch.search` / `CWServ.app_zq_tdxdatacenter_gksccz` /
+  `JJSServ.ph_datacenter_jjs_hsgt_v3_agbkxq` 三条都仍在 dead 档）。
+
+### 登记落库·第六批（2026-11-20：从 dead 名单捞回 2 条新能力 + 文档文案校正）
+
+- **产品 477 → 479**（+2，均为**无参命令**，`params` 就是 `[]`，不加任何占位符）：
+  * `phbkf10_lhgjtf` = `CWServ.phbkf10_lhgjtf`（ctl 23，板块 F10 龙虎榜机构特方，实测 **60×2**，
+    `N001`/`N002`）；
+  * `queryRecommendedKeywords` = `DataAggregation.queryRecommendedKeywords`（ctl 41，推荐关键词，
+    实测 **96×3**，TQL 信封带列名 `name`/`type`/`keyword`）。
+  两条此前都被 `dead_cmds.json` 挡着、从未登记；2026-11-20 真机复核确认能出数后才捞回来。
+- **`form` 处理同 `zttz_xzgn` 族**：`queryRecommendedKeywords` 的 body 实测是**裸数组**
+  （`[]`），但 `ctl_map.form` 保持既有 `base` —— 发送路径由 `session` 的前缀规则裸发，
+  `form_measured.json`（20 条冻结表）一条未动。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-20 第六批补录（2 条）」；
+  `接口维护总册.md` §2 补 2 条 → **519 条 = 479 表格 + 40 非表格通道**。
+- **数量断言同步**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(479)、`test_core`(1)、
+  `test_catalog_cache`(3)、`test_packaging`(1)；README 生成块重算（产品索引 479 → 481 行）。
+- **文档文案校正（只改注释，不动逻辑）**：`client.py` 7 处、`_engine/ctlmap.py` 8 处 ——
+  「184 条」→「**38 条**」、`dead` 语义改为「服务端无响应 / 连接被掐」、
+  「包内只有 7 个 json」→「**8 个 json**」（并补上 `revived_cmds`）、
+  `tier_for` 的 `probe_ok` 计数 44 → **52**、`ctl_map` 布尔标记 `probe_ok` 55 → **57**。
+- **未登记（按你口径排除的 7 条 pending）**：`cgfx_gdzz_nscg` / `cgfx_jgzc_gn_ggzcmx`
+  （回包只有 `param is error!`）、`lhb_sy_yzxq`（三列全空）、`sys_fn_jyr_sfjyr`（语义不明）、
+  `HQServ.FXT` / `HQServ.SymbolFinder`（`ListHead` 有字段、`List` 空）、
+  `SNS.queryUserViewpointPKStatistics`（社区域，按用户口径排除）。
+
+### 台账修正·第二轮（2026-11-20：`dead` 名单 133 → 38，95 条「标注错误」清零）
+
+> 性质仍是**修正台账**：`products.json` / `ctl_map.json` 本轮**一条未动**。
+
+- **证据**：把剩余 133 条 dead 全部真发了一遍（`scratch/20261119/probe-results.jsonl`，
+  tag `d1`/`d2`，及更早的 `b3`/`t5pri`/`t6o` 等）。结果 **95 条服务端有结构化响应**：
+  `-1005 数据库执行失败`(48)、`-103 参数：xxx 为必须项`(16)、`-1` 业务报错(6)、
+  `-110 用户未登录`(1)、`ErrorCode=0 空表`(14)、`ErrorCode=0 且确有数据行`(3)、
+  `tql 数组响应`(2)、`{"msg": rpc 调用异常…}`(2)、以及 `60×2`/`96×3`/`1×6` 三条真出数的。
+  这些都证明**命令已实现**，与台账写的「104 通讯错误 = 未实现」矛盾。
+- **剩下 38 条保留**（`dead-keep-2.json`）：29 条 0 字节回包 + 9 条连接被掐 —— 确实判不了，
+  **一条未动**（`checked_at` 仍 `2026-10-31`、`reason` 仍「本版本 App 未实现（实测 104 通讯错误）」）。
+- **可追溯记录**：`catalog/revived_cmds.json` **51 → 146 条**（追加 95 条，原有 51 条一个字未改）；
+  每条 `evidence` 写的是**该条的实际回包**（如「7615 实测 -1005 数据库执行失败（命令已实现，缺业务参数）」
+  「7615 实测 ErrorCode=0 空表」「7615 实测 -103 参数：resId 为必须项」），`params` 用实测那次的值。
+- **口径说明（重要）**：`not_in_app.json`（238 条）是 2026-10-31 的**静态快照**，**不是** 104 实测；
+  当初把它当「未实现」证据整批灌进 `dead_cmds.json` 是口径错误的源头。
+  `dead` 的正确语义应限于**「服务端无响应 / 连接被掐」**，凡服务端回了任何业务码
+  （`-1`/`-103`/`-1005`/`-110`/`ErrorCode=0` 空表……）的都不该进这份名单。
+- **不变量核对**：这 95 条**没有一条**是 `products`/`pb_products` 的产品，所以「dead 档不含
+  `get()` 可达产品命令」仍然成立；保留的 38 条里有 1 条是 `pb_products` 的 raw 通道
+  （`CWSearch.search` → `cwsearch`，不走 `get()`），不影响该不变量。
+- **断言同步**：`test_ctlmap` 的 dead `133 → 38`、probe_ok `49 → 52`（又有 3 条原本被 dead 遮住）、
+  `None` 档公式 `740-421-38-52`、证据文件形状描述；`test_dead_cmds` 的模块 docstring 与
+  **夹具样本再换一次**（上一版 `CWServ.app_keyboard_xsb` 也在本批复活，改为
+  `CWServ.app_zq_tdxdatacenter_gksccz`）—— 判据逻辑一字未改。
+- **已知文案滞后（按红线未改代码）**：`tdxdata/client.py` 与 `tdxdata/_engine/ctlmap.py` 的
+  docstring 仍写「184 条」；`ctlmap.py` 模块 docstring 仍写「包内只有 7 个 json」（实为 8 个）。
+
+### 台账修正（2026-11-20：`dead` 名单 184 → 133，51 条「误判死」清零）
+
+> 性质是**修正台账**，不是加产品：`products.json` / `ctl_map.json` 本轮一条未动。
+
+- **问题**：`tdxdata/_engine/catalog/dead_cmds.json` 的 184 条全是 2026-10-31 的负证据快照，
+  已过期。7615 真机实测（`ErrorCode=0` 且 `rows>0`）证明其中 **51 条现在能出数**，而且
+  **其中 50 条本来就是 `products.json` 里的产品** —— 于是 `Client().get("cylv2_ag_sy")`
+  之类会在**发请求之前**就被 dead 闸拦成 `NotSupportedError`，用户看到「本版本未实现」，
+  其实数据是有的。刚登记的 `cylv2_{ag,hk,mg}_sy` 三条就是踩在这个坑上暴露的。
+- **根因（推测，未深挖）**：2026-10-31 那轮探测撞上服务端限流 / 掐连接，把「没连上」
+  记成了「104 通讯错误 = 本版本 App 未实现」。
+- **修法**：只删这 51 个 key（184 → **133**），其余 133 条**一条未动**
+  （`checked_at` 仍 `2026-10-31`、`reason` 仍「本版本 App 未实现（实测 104 通讯错误）」）。
+  **不引入 `alive: true` 之类标记**，保持「在册 = dead」的单一语义。
+- **可追溯记录**：新增 `tdxdata/_engine/catalog/revived_cmds.json`（**51 条**），
+  结构 `{cmd: {"revived_at": "2026-11-20", "evidence": "7615 实测 <rows>×<cols>（见
+  scratch/20261119/verified-ledger.json）", "params": [...]}}`；`package-data` 的
+  `_engine/catalog/*.json` 通配已覆盖，**随包发布**（catalog 内 json 由 7 个变 8 个）。
+- **断言同步**：`test_ctlmap` 的 dead `184 → 133`、probe_ok `46 → 49`
+  （3 条原本被 dead 档遮住的 `probe_ok` 露出：`JJSServ.ph_zt_bxzj_xq` / `JNLPSE.bkList` /
+  `JNLPSE.yesterdayList`）、`None` 档公式 `740-421-133-49`、证据文件形状描述；
+  `test_dead_cmds` 的 **3 条夹具样本**换成仍在 dead 档的同命名空间命令
+  （`CWServ.app_keyboard_ag_v2` 与 `JJSServ.ph_zt_bxzj_ss` 已复活）—— 判据一字未改。
+- **顺带结案**：本文件 2026-11-12 条目留下的「`bxzj_ss`/`bxzj_xq` 在 `dead_cmds.json`
+  与 `ctl_map.json` 双记录矛盾、留真机复验定案」由本轮真机复验定案 —— 两条都已复活、移出 dead。
+- **核对结论（只报不改）**：这 51 条与 `verified.json`（421 条）**无一重叠**，因此没有漏登记
+  需要补；它们现在的 `tier_for` 是 `probe_ok`（3 条）或 `None`（48 条），dead 闸不再拦。
+  若希望它们在 `tier_for` 里显示 `verified`，需要另做一轮「并入 verified.json」，
+  会牵动 `test_ctlmap` 的 421 与 `stats()["verified_rows"]`，本轮按指示未做。
+- **已知文案滞后（按红线未改代码）**：`tdxdata/client.py`（7 处）与
+  `tdxdata/_engine/ctlmap.py`（4 处）的 docstring 仍写「184 条」；`ctlmap.py` 的模块
+  docstring 仍写「包内只有 7 个 json」（实为 8 个）。代码逻辑未动，仅文档数字待后续同步。
+
+### 登记落库·第三批（2026-11-20：产业链三市场首页 3 条）
+
+- **产品 474 → 477**（+3，全部进 `products`）：`cylv2_ag_sy`（27×2）/`cylv2_hk_sy`（27×2）/
+  `cylv2_mg_sy`（24×2），cmd 为 `CWServ.ph_tdxdatacenter_cylv2_{ag,hk,mg}_sy`，ctl 均 37，
+  domain 由 `domain_of()` 算得「资金与筹码」（与同族 `cylv2_ag_cyljs`/`cylv2_qb_sy` 一致）。
+- **params 原样 `["001", ""]`**：`"001"` 是市场码（001=全部），第二槽空串是**刻意的**
+  （同族 `cylv2_qb_sy` 就是 `["001", ""]`）——不是代码槽也不是日期槽，**未换占位符**。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-20 第三批补录（3 条）」；
+  `接口维护总册.md` §2 补 3 条 → **517 条 = 477 表格 + 40 非表格通道**。
+- **数量断言同步 6 处**：`tools/gate.py` 的 `EXPECT_PRODUCTS`(→477)、`test_core`(1)、
+  `test_catalog_cache`(3)、`test_packaging`(1)；README 生成块重算（产品索引 476 → 479 行）。
+- 核对结论（不改代码）：`products.json` 的 `tdxrb_*` 一批 domain 显示「龙虎榜与两融」是
+  `domains._RULES` 里 `tdxrb` 规则的**机械命中**，全库 517 条逐条等于 `domain_of(cmd)`，
+  **domain 仍全部由脚本算、没有手填**（`test_core::test_registered_domains_agree_with_domain_of` 守着）。
+
+### 登记落库·第二轮（2026-11-20：t6 页面/插件实测补录 31 条）
+
+> 依据：`F:\TDX\scratch\20261119\register-plan-2.json`（37 条候选）+
+> `verified-ledger.json` / `probe-results.jsonl`（与该清单参数逐字匹配的那次 ok 探测回包）。
+> 只登记真出了数的；**全程离线，未发任何请求**。
+
+- **产品 443 → 474**（+31，全部进 `products`；`pb_products` 仍 40）：`kb_ag_v2` /
+  `zxzx_gmgzx`·`zxzx_jhzx`·`zxzx_kx`·`zxzx_lmzx`·`zxzx_yb` / `zdsl_v2` /
+  `slb_ggsy_scpm` / `cgfx_bgq_sdgd`·`cgfx_ss` / `cmfb_cmjz` / `cyl_clyss` /
+  `ggxc_zglfy`·`ggxc_zjyxjl`·`ggxc_zsgfy` / `gzqh_cxpz` /
+  `gzzc_hyxq_hygs`·`gzzc_hyxq_hynggbx`·`gzzc_ss`·`gzzc_zsxq_zsjj` /
+  `jgdy_dyxq` / `jgpj_pjyc`·`jgpj_ycfz` / `xtld_xsbj` / `ybzx_xq_jg` / `kp_bxjj` /
+  `lhb_xtyyb` / `hyrzrqmx` / `fn_jyr_v2` / `zttz_xzgn` / `zxfxCard`。
+- **占位符只改 4 处**：`@code@` ← `zdsl_v2.p1/p2`（600519 ×2）、`xtld_xsbj.p1`（600519）；
+  `#date#` ← `zdsl_v2.p4`（JS 里硬编码的 `20240610`，位置是日期槽，按 v1 `zdsl` 先例换）。
+  板块码 881344/000110/880654、期货合约 IF2303、栏目子码、分页位、`{{searchText}}` 一律原样。
+- **`DataAggregation.zttz_xzgn` 按「明确 resultset」进 `products`**：回包是
+  `{"ResultSets":[{"ResultSetKey":"table0","Content":[…]}]}`（31 行 × 6 值，**无 `ColDes`**，
+  所以 `cols=0`）。它**不是** `datas`/`ListHead` 那种非表格通道。
+- **`HQServ.FXT` / `HQServ.SymbolFinder` 不入库**：两条都只拿到
+  `{"ListHead":[…],"List":[]}`（`List` 为空，`rows=6/10` 其实是 `ListHead` 字段数），
+  `SymbolFinder` 的参数还是前端模板 `{{searchText}}` —— 没有真数据，登记进去等于造产品。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-20 补录（31 条）」小节；
+  `接口维护总册.md` §2 补 31 条 → **514 条 = 474 表格 + 40 非表格通道**。
+- **数量断言同步 6 处**：`test_core`(1)、`test_catalog_cache`(3)、`test_packaging`(1)
+  + `tools/gate.py` 的 `EXPECT_PRODUCTS`；README 生成块重算（产品索引 445 → 476 行）。
+  `ctl_map.json` 本轮**未改**（37 条命令的 ctl 本来就都在表里且一致），
+  所以 `test_ctlmap` / `test_placeholder_guard` 的条数断言一个都不用动。
+- **存疑未登记 6 条**：`cgfx_gdzz_nscg`、`cgfx_jgzc_gn_ggzcmx`（回包唯一列 `error_msg =
+  "param is error!"`）、`ph_zt_lhb_sy_yzxq`（`Content` 三列全空/0，参数还是
+  `@name@`/`#sbrq#`/`#sblx#`/`#code#` 占位符）、`sys_fn_jyr_sfjyr`（`[["","0"]]`，
+  参数槽语义无证据；连续两轮维持不登记）、`HQServ.FXT`、`HQServ.SymbolFinder`。
+- 附注：`DataAggregation.lhbsj`（365 行）**早已在库**（`lhbsj`，ctl 23，
+  `["00103","",0,0,"",1,365]`），本轮核对一致，未重复登记。
+
+### 登记落库（2026-11-19：抓包/页面实测补录 23 条 + 总册与门禁校准）
+
+> 依据：`F:\TDX\scratch\20261119`（t1-pcap 抓包 77 条 + t2-h5 页面声明 + probe 复验台账
+> `verified-ledger.json`）。只登记 `rows>0` 且参数形态讲得清的命令；`cols=0`
+> （`datas`/`ListHead` 非表格形态）判非表格通道，落 `pb_products`。**全程离线，未发任何请求。**
+
+- **门禁从「已红」变全绿**：316be82 把产品从 421 加到 424 时漏改 `tools/gate.py` 的
+  `EXPECT_PRODUCTS`（第 3、10 条一直红），本轮按真实条数校准到 **443**，并同步
+  `products.json` 的 `_meta.PRODUCTS`/`PB_PRODUCTS`。**判据阈值/正则一条未放宽**
+  （`NO_CHANNEL_METHODS`、SKIP 白名单、docstring 100% 基线、离线扫描全不动）。
+- **产品 424 → 443**：新增 19 条表格产品（`dstx_dzjy` / `gbgd_jgcc` / `kb_jj_v2` /
+  `qhf10_cctj`·`qhf10_cjrq`·`qhf10_kctj`·`qhf10_zj`·`qhf10_zl_v2` / `cmfb_schl` /
+  `qhlhb_ccjg` / `zttz_xqy2` / `zqf10_xggg` / `hsgtzt_v3_nxjj_bk` / `ggdbqmx` /
+  `phbkf10_cylcyt` / `hkxgrl` / `getCardHotQues` / `getQuestionByName` / `hotStrategy`）。
+- **非表格通道 36 → 40**：`tdxrb_bkf10_sy`（12×0）/ `phbkf10_cpbd`（243×0）/
+  `pb_hq_nlp_jjqc`（5×0）/ `jjs_hsgtzt_v3_bsjj_gg`（8×0）。
+- **占位符只改 6 处**（其余原样，理由逐条见任务报告）：`@code@` ← `dstx_dzjy.p2`(301132)、
+  `gbgd_jgcc.p2`(002652)、`zqf10_xggg.p2`(123076)、`ggdbqmx.p2`(600519)；
+  `#date#` ← `qhlhb_ccjg.p6`(20261029)、`hq_nlp_jjqc.date`(2026-11-18)。
+  板块代码 `88x`、期货合约 `IF2611`、期货公司名、场景键 `jrsg`、分页位一律保留原值。
+- **门禁证据源同步**：`tools/catalog/05-接口目录.md` 新增「2026-11-19 补录（23 条）」小节
+  （gate_04 的 token 命中 + gate_05 的 ctl 行都吃这里）；`接口维护总册.md` §2 补 26 条
+  （含上一批 3 条 `JJSServ` 漏登记）→ 483 条 = 443 表格 + 40 非表格通道，§5.2 加已登记注记、
+  §5.3 移除已登记的 `keyborad_jj_v2`（74 → 73 条）。
+- **ctl_map 740 条**（+1）：`CWServ.ph_zx_cjrl_new` ctl=23 —— 抓包帧内实名与台账名
+  `CWServ.ph_zx_cjrl`(ctl 19) 不同，属名字变体而非同一命令 id；原条目保留不动。
+- **数量断言同步 11 处**（逐条见报告）：`test_core`(2)、`test_catalog_cache`(4)、
+  `test_packaging`(1)、`test_ctlmap`(3：739→740、forms base 725→726)、
+  `test_placeholder_guard`(1：skipped 228→229)。README 由生成块重算（`data_domains`/
+  `product_index`），产品索引 426 → 445 行。
+- **存疑未登记 2 条**（不猜）：`CWServ.ph_tdxdatacenter_cgfx_gdzz_nscg`（回包唯一列是
+  `error_msg = "param is error!"`）、`CWServ.sys_fn_jyr_sfjyr`（传 `""` 回 `[["","0"]]`，
+  参数槽语义无证据）。
+
 ### 数据中心扩容（2026-11-12：手机落盘配置提取）
 
 > 依据：APK 7.31 静态逆向 + 手机 root 直取落盘配置（`flutter/pages/*.json` 438 个声明式页面）。

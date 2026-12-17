@@ -7,7 +7,7 @@ name = "tdxdata"
 # ENG-007 版本单源：version 不在这里写死，从 tdxdata/_version.py 读
 # （bump 0.3.0：ARCH-002 破坏性切换，语义化版本升 minor）。
 dynamic = ["version"]
-description = "A 股行情与数据中心 Python 客户端：K 线 / 分时 / 逐笔 / 报价 + 421 个数据产品，纯标准库、零第三方依赖"
+description = "A 股行情与数据中心 Python 客户端：K 线 / 分时 / 逐笔 / 报价 + 502 个数据产品，纯标准库、零第三方依赖"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -27,6 +27,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = []                     # 刻意保持空：纯标准库
+
+[project.scripts]
+tdxdata = "tdxdata.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/liu1561089752/tdxdata"

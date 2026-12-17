@@ -8,7 +8,7 @@
     with tdxdata.Client() as c:
         bars = c.get_bars("600519", period="day", count=5)      # list[Bar]
         mins = c.get_minutes("600519")                          # list[MinutePoint]
-        t    = c.get("lhb", date="2026-10-23")                  # Table（421 个产品之一）
+        t    = c.get("lhb", date="2026-10-23")                  # Table（502 个产品之一）
         cols, rows = c.call("CWServ.ph_datacenter_hg_holiday", 0x21, ["001", "1"])
 
 线程模型：**同步**。7615 是「握手 + 慢速串行」协议，真瓶颈在服务端限流，
@@ -92,7 +92,7 @@ def _ragged_note(table):
 def _catalog() -> dict:
     """读一次 `products.json` 并缓存（**跨 Client 共享**，值只读）。
 
-    421 条产品规格随包发布、运行期不会变，所以"每个 Client 重读一次"是纯浪费
+    502 条产品规格随包发布、运行期不会变，所以"每个 Client 重读一次"是纯浪费
     （77 KB + 一次 JSON 解析 ≈ 1.5 ms/实例）。返回值里的两个 dict **不许原地修改**。
     """
     if not _CATALOG:
@@ -105,7 +105,7 @@ def _catalog() -> dict:
     return _CATALOG
 
 #: 「命令名 → 参数模板」索引（懒建一次，之后 O(1)）。
-#: 别在每次取数时线性扫 421 条产品 —— 那是每请求 40 µs 的白烧。
+#: 别在每次取数时线性扫 502 条产品 —— 那是每请求 40 µs 的白烧。
 _CMD_TEMPLATES: dict = {}
 
 
@@ -241,18 +241,22 @@ def _near_cmd_hint(cmd: str, limit: int = 5) -> str:
 
 
 def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
-    """`dead` 档（本版本 App 未实现，实测回 104）→ **发请求之前**抛 `NotSupportedError`。
+    """`dead` 档（服务端连响应都没有：0 字节回包 / 连接被掐）→ **发请求之前**抛 `NotSupportedError`。
 
-    为什么必须前置：这类命令服务端回的是 104 / 空包，走到发送层只会被重试逻辑
+    为什么必须前置：这类命令实测**连响应都没有**，走到发送层只会被重试逻辑
     当成「疑似限流」—— 那是**错方向的重试**（白等 3 轮退避 + 把进程级间隔顶上去）。
 
-    ⚠️ 名单是**负证据**：随包的是 `tdxdata/_engine/catalog/dead_cmds.json`（**184 条**），
+    ⚠️ 名单是**负证据**：随包的是 `tdxdata/_engine/catalog/dead_cmds.json`（**37 条**），
     素材来自**仓库外**的 `F:\\TDX\\raw\\catalog\\not_in_app.json`（2026-10-31 实机快照，
     **未随包分发** —— 想在包里找它找不到是正常的）；生成口径 = 该快照**减去**本地实测
     `rows>0` 的命令（正向证据优先：与快照冲突的命令一律归 `verified`，不在这份名单里）。
+    ⚠️ `not_in_app.json` 是**静态快照**、不是 104 实测：`dead` 的口径只限「服务端无响应 /
+    连接被掐」，凡服务端回了任何业务码（-1 / -103 / -1005 / -110 / `ErrorCode=0` 空表）
+    都算**已实现**、不该在册（2026-11-20 就按这条口径清掉了 147 条误判项）。
     **2026-11-01 真机复验**：原名单里 7 条**产品命令**实测都有数据（`zcjj` 4310 行、
     `xg_xgjx` 10 行、`queryRandom` 2 行、`jjs_jgxq` 1 行、`north_jg` 8 行、
-    `bxzj_sy_bkbd` 1 行、`bxzj_sy_jgbd` 1 行），已移出名单（191 → 184，见 CHANGELOG）；
+    `bxzj_sy_bkbd` 1 行、`bxzj_sy_jgbd` 1 行），已移出名单（191 → 184）；2026-11-20 两轮
+    真机复核再移出 147 条（184 → 133 → 38 → 37，逐条见 `catalog/revived_cmds.json`）——
     所以 dead 档**此后不含任何产品命令**，`get()` 不会再被这道理拦住。
     App 升级后该命令可能已经实现了 —— 所以 `allow_dead=True` 是留给用户的逃生舱：
     名单会过期，"一个字节都不许发"只应该是**默认**行为，不是永久判决。
@@ -277,7 +281,7 @@ def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
         "（目录共 %s 条；`verified` 档 = 本地实测取到过数据）。"
         % (cmd, scope, _DEAD_SNAPSHOT_DATE,
            cmd.split(".")[0] + "." if "." in cmd else cmd,
-           total if isinstance(total, int) else "732"))
+           total if isinstance(total, int) else "800"))
 
 
 # KlinePeriod 枚举 → 协议周期字符串（**不能用 name.lower()**：MIN_60 会变成 min_60）
@@ -543,7 +547,7 @@ class Client:
         """挂上产品表（**进程级共享的只读缓存**，见 `_catalog()`）。
 
         ENG-014：以前每个 `Client()` 都重读一次 `products.json`（77 KB / ~1.5 ms / 重新
-        JSON 解析一次）。421 条产品规格是**随包发布的只读数据**，10 个 Client 读 10 次纯浪费。
+        JSON 解析一次）。502 条产品规格是**随包发布的只读数据**，10 个 Client 读 10 次纯浪费。
         现在模块级只读一次，所有实例共享同一份 dict —— ⚠️ 因此**谁都不许原地改**
         `self._products` / `self._pb_products`（要改请先 `dict(...)` 复制一份再改）。
         """
@@ -551,16 +555,36 @@ class Client:
         self._products = cat["products"]
         self._pb_products = cat["pb_products"]
 
-    def products(self, domain: str | None = None) -> list[ProductInfo]:
-        """列出全部数据产品（可按域过滤）。"""
+    @staticmethod
+    def _filter_products(catalog_map: dict[str, dict],
+                         domain: str | None = None,
+                         keyword: str | None = None) -> list[ProductInfo]:
+        """按域和关键词过滤产品字典，返回 `ProductInfo` 列表。"""
+        kw = (keyword or "").strip().lower()
         out = []
-        for name, spec in self._products.items():
-            if domain and spec.get("domain") != domain:
+        for name, spec in catalog_map.items():
+            dom = spec.get("domain", "")
+            if domain and dom != domain:
                 continue
+            if kw:
+                cmd = str(spec.get("cmd", ""))
+                if (kw not in name.lower()
+                        and kw not in cmd.lower()
+                        and kw not in dom.lower()):
+                    continue
             out.append(ProductInfo(name=name, cmd=spec["cmd"], ctl=spec["ctl"],
-                                   domain=spec.get("domain", ""),
-                                   params=spec.get("params")))
+                                   domain=dom, params=spec.get("params")))
         return out
+
+    def products(self, domain: str | None = None, *,
+                 keyword: str | None = None) -> list[ProductInfo]:
+        """列出全部数据产品（502 条；可按域 `domain=` 或关键词 `keyword=` 过滤）。"""
+        return self._filter_products(self._products, domain=domain, keyword=keyword)
+
+    def pb_products(self, domain: str | None = None, *,
+                    keyword: str | None = None) -> list[ProductInfo]:
+        """列出全部非表格 / PB / JSON 卡片产品（40 条；可按 `domain=` / `keyword=` 过滤）。"""
+        return self._filter_products(self._pb_products, domain=domain, keyword=keyword)
 
     def domains(self) -> list[str]:
         """列出有产品的域。"""
@@ -579,7 +603,7 @@ class Client:
 
         也就是说：**漏前缀的后果是"空包 + 误报限流"**，最容易把人带到"是不是被限流了"
         这条错路上（本轮之前所有 `RateLimited` 都该用这个假设重新看一遍）。
-        这里花 421 次字符串比较，换掉一次 40 秒的错方向重试。
+        这里花 502 次字符串比较，换掉一次 40 秒的错方向重试。
         """
         if "." in cmd or ":" in cmd:          # 已带命名空间（CWServ./HQServ:/DataAggregation.）
             return
@@ -1159,7 +1183,7 @@ class Client:
         `call()` 要求调用方自己给 `ctl`：而 `ctl` 是服务端的**命令分发键**，填错了
         不报错、只回空包（本库最难自查的一类失败）。本方法是它的"零门槛"版本：
         `ctl` / 参数模板 / 请求体形态全部由 `tdxdata/_engine/ctlmap` 那张**实测表**
-        查出来（目录共 732 条命令，其中 517 条带参数模板）。
+        查出来（目录共 800 条命令，其中 524 条带参数模板）。
 
         ```python
         with tdxdata.Client() as c:
@@ -1168,8 +1192,8 @@ class Client:
                            code="600519", date="2026-10-30")
         ```
 
-        为什么需要它：产品层只有 `get()` 那 421 条，命令目录有 732 条 ——
-        剩下那 300 多条以前**只能靠手抄 ctl + 手拼参数**才能用。
+        为什么需要它：产品层只有 `get()` 那 502 条，命令目录有 800 条 ——
+        剩下近 300 条以前**只能靠手抄 ctl + 手拼参数**才能用。
 
         参数怎么来（`params=` 一给，模板**完全不参与**）
         ----------------------------------------------
@@ -1201,16 +1225,17 @@ class Client:
         * `probe_ok` —— 接口可达、本地只见过空列返回：**照发**；0 行时抛
           `EmptyResult`，消息里补上"接口可达 / 当前条件下无数据 / 不是命令坏"
           （`allow_empty=True` 时这条路径返回空 `Table`，不抛）；
-        * `dead` —— 本地实测回 104（本版本 App 未实现）：**发请求之前**抛
+        * `dead` —— 本地实测**连响应都没有**（0 字节回包 / 连接被掐）：**发请求之前**抛
           `NotSupportedError`，一个字节都不发。
 
         `allow_dead=True`
         -----------------
         跳过上面的 dead 闸、真的发一次。为什么要有：dead 名单**随包的是**
-        `tdxdata/_engine/catalog/dead_cmds.json`（**184 条**；素材来自**仓库外**的
+        `tdxdata/_engine/catalog/dead_cmds.json`（**37 条**；素材来自**仓库外**的
         `F:\\TDX\\raw\\catalog\\not_in_app.json` —— 2026-10-31 实机快照，**未随包分发**，
         生成口径 = 该快照**减去**本地实测 `rows>0` 的命令，正向证据优先。
-        2026-11-01 真机复验：原名单里 7 条产品命令实测都有数据，已移出（191 → 184）），
+        2026-11-01 真机复验：原名单里 7 条产品命令实测都有数据，已移出（191 → 184）；
+        2026-11-20 两轮复核再移出 147 条（184 → 133 → 38 → 37，见 `revived_cmds.json`）），
         App 升级后那条命令可能已经实现了 —— 用户必须能自己解开这个判断。
         跳过后一切照常（服务端说 104 还是 104，只是这次由服务端来说，
         而不是由本地名单替它说）。
@@ -1226,7 +1251,7 @@ class Client:
         ⚠️ 形态证据等级：①抓包原文重放命中行数 > ②抓包 ∩ `body_form` 双源一致 >
         ③前缀兜底。`CWServ.tzx_filedown` 由 ① 定为裸发（重放 47 行）。
 
-        抛：`NotSupportedError`（不在目录 732 条里 / `dead` 档）、`ParamError`、
+        抛：`NotSupportedError`（不在目录 800 条里 / `dead` 档）、`ParamError`、
         `ServerError`、`EmptyResult`、`RateLimited`、`ConnectionFailed`。
         """
         # ① dead 闸：**发请求之前**（在建连 / 缓存 / 限速任何一道闸门之前）
@@ -1272,17 +1297,17 @@ class Client:
         限流策略见 `_engine/pacer.py`：全局匀速 → 被踢则间隔翻倍 → 换服务器冷却。
 
         `allow_empty=True` 时，"有列无行"（当期无数据）返回空 `Table` 而不抛
-        `EmptyResult` —— 批量遍历 421 个产品时用得上。
+        `EmptyResult` —— 批量遍历 502 个产品时用得上。
 
-        `allow_dead=True`：跳过 **dead 档前置拦截**。默认情况下，本地实测回 104
-        （本版本 App 未实现）的命令在**发请求之前**就抛 `NotSupportedError`
+        `allow_dead=True`：跳过 **dead 档前置拦截**。默认情况下，实测**连响应都没有**
+        （0 字节回包 / 连接被掐）的命令在**发请求之前**就抛 `NotSupportedError`
         —— 因为服务端对这类命令只会回空包，走到发送层会被重试逻辑误判成"疑似限流"，
         白等 3 轮退避还把进程级间隔顶上去。名单是 **2026-10-31 的负证据快照**
-        （`_engine/catalog/dead_cmds.json`，184 条），App 升级后可能已实现，所以要留这个
+        （`_engine/catalog/dead_cmds.json`，37 条），App 升级后可能已实现，所以要留这个
         逃生舱；优先级是 `verified > dead`（有 `rows>0` 正证据的命令一律不拦）。
         ⚠️ `get()` 走的就是本方法 —— 所以 dead 档的命令同样会被这道理拦住
-        （**2026-11-01 真机复验后 dead 档已不含任何产品命令**：原 7 条产品命令实测
-        都有数据、已移出名单，见 CHANGELOG）。
+        （**2026-11-01 与 2026-11-20 两轮真机复核后 dead 档已不含任何产品命令**：原 7 条 +
+        146 条误判项实测都有响应、已移出名单，见 CHANGELOG 与 `catalog/revived_cmds.json`）。
 
         `cache`（构造时注入）命中时**直接返回、不占限流闸门**；未命中才走 `wait()`。
 
@@ -1478,22 +1503,24 @@ class Client:
 
     def get(self, name: str, allow_empty: bool = False, *,
             mapped: bool = False, allow_dead: bool = False, **kwargs) -> Dataset:
-        """按产品名取数（421 个产品之一）。
+        """按产品名取数（502 个产品之一）。
 
         ```python
         c.get("lhb", date="2026-10-23")
         c.get("holiday")
         ```
-        参数按产品声明里的占位符替换（`@code@` / `#date@` 等）。
+        参数按产品声明里的占位符替换（`@code@` / `#date#` / `#dateTime#` / `#SelfStock#` 等，
+        可通过 `code=`、`date=`、`SelfStock=`、`searchText=` 或 `extra={占位符: 值}` 传入）。
 
         `allow_dead=True`：跳过 dead 档前置拦截。dead 名单是**负证据**
-        （`_engine/catalog/dead_cmds.json`，**184 条**；素材为 2026-10-31 实机快照，
+        （`_engine/catalog/dead_cmds.json`，**37 条**；素材为 2026-10-31 实机快照，
         生成口径 = 快照**减去**本地实测 `rows>0` 的命令），命中的命令默认在发请求前
         就抛 `NotSupportedError`；确实要探测就给 `allow_dead=True`（关键字原样透传给
         `call()`，没有第二份发送逻辑）。
         注：**2026-11-01 真机复验**后，原名单里那 7 条产品命令（`zcjj` / `xg_xgjx` /
         `queryRandom` / `jjs_jgxq` / `north_jg` / `bxzj_sy_bkbd` / `bxzj_sy_jgbd`）
-        实测都有数据、已移出名单（191 → 184）—— 所以 dead 档**当前不含任何产品命令**，
+        实测都有数据、已移出名单（191 → 184）；**2026-11-20** 又按「凡服务端有响应即已实现」
+        的口径移出 147 条（184 → 133 → 38 → 37）—— 所以 dead 档**当前不含任何产品命令**，
         `get()` 正常放行。
 
         语义层（阶段 1）
@@ -3670,30 +3697,73 @@ def _warn_if_date_stale() -> None:
 
 
 def _fill(params: Any, kwargs: dict, name: str) -> Any:
-    """把产品参数里的占位符替换成 kwargs 的值。
+    """把产品参数里的占位符替换成 kwargs 的值（返回新对象，不改原模板）。
 
-    支持的占位符（本仓历史约定）：
-        `@code@` / `#code#` / `@code#`   → kwargs["code"]
-        `#date#`                          → kwargs["date"]
-    其余 kwargs 直接按键名覆盖（若参数是 dict）。
+    支持的占位符：
+        `@code@` / `#code#` / `@code#`            → kwargs["code"]（默认 600519）
+        `ctlmap.DATE_PLACEHOLDER`（含 `#date#` /
+        `@date@` / `#Date#` / `#dateTime#` 等）    → kwargs[去掉前后缀] 或 kwargs["date"]
+        `ctlmap.PLACEHOLDER` 其余键（如 `#SelfStock#`）
+                                                 → kwargs[键名] / extra[原文] / 缺省值
+        `{{searchText}}`                          → 仅在显式传 `searchText=` 或 `extra`
+                                                   时替换，未传则原样保留（App JS 模板）
     """
-    if "date" not in kwargs:
+    extra = kwargs.get("extra") if isinstance(kwargs.get("extra"), dict) else {}
+    has_explicit_date = (
+        "date" in kwargs
+        or any(tok.strip("#@") in kwargs for tok in ctlmap.DATE_PLACEHOLDER)
+        or any(tok in extra for tok in (*ctlmap.DATE_PLACEHOLDER, "@date#"))
+    )
+    if not has_explicit_date:
         _warn_if_date_stale()
+
     kw = dict(_PLACEHOLDERS)
     kw.update(kwargs)
 
-    def sub(x):
+    sub: dict[str, str] = dict(ctlmap.PLACEHOLDER)
+    code_val = str(kw.get("code", _PLACEHOLDERS["code"]))
+    for tok in ("@code@", "#code#", "@code#"):
+        sub[tok] = code_val
+
+    date_val = str(kw.get("date", _PLACEHOLDERS["date"]))
+    for tok in (*ctlmap.DATE_PLACEHOLDER, "@date#"):
+        bare = tok.strip("#@")
+        sub[tok] = str(kwargs[bare]) if bare in kwargs else date_val
+
+    # 允许用不带 #/@ 的 kwargs（如 SelfStock="600519"）覆盖对应占位符（含大小写不敏感匹配）
+    bare_index: dict[str, list[str]] = {}
+    for tok in sub:
+        bare_index.setdefault(tok.strip("#@").lower(), []).append(tok)
+    for k, v in kwargs.items():
+        if k in ("code", "date", "extra"):
+            continue
+        val_str = "" if v is None else str(v)
+        for tok in bare_index.get(str(k).lower(), ()):
+            sub[tok] = val_str
+        for fmt in ("#%s#", "@%s@", "@%s#"):
+            cand = fmt % k
+            if cand in sub:
+                sub[cand] = val_str
+
+    if "searchText" in kwargs:
+        sub["{{searchText}}"] = "" if kwargs["searchText"] is None else str(kwargs["searchText"])
+
+    for k, v in extra.items():
+        sub[str(k)] = "" if v is None else str(v)
+
+    pairs = sorted(sub.items(), key=lambda kv: len(kv[0]), reverse=True)
+
+    def _sub_val(x: Any) -> Any:
         if isinstance(x, str):
             s = x
-            for key in ("code", "date"):
-                s = s.replace("@%s@" % key, str(kw.get(key, "")))
-                s = s.replace("#%s#" % key, str(kw.get(key, "")))
-                s = s.replace("@%s#" % key, str(kw.get(key, "")))
+            for tok, val in pairs:
+                if tok in s:
+                    s = s.replace(tok, val)
             return s
         if isinstance(x, list):
-            return [sub(i) for i in x]
+            return [_sub_val(i) for i in x]
         if isinstance(x, dict):
-            return {k: sub(v) for k, v in x.items()}
+            return {k: _sub_val(v) for k, v in x.items()}
         return x
 
-    return sub(params)
+    return _sub_val(params)

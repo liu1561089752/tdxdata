@@ -1,14 +1,33 @@
 {
  "_meta": {
   "生成": "由 examples/tdx_data_fetch.py 抽出（ast 解析）",
-  "PRODUCTS": 421,
-  "PB_PRODUCTS": 36,
+  "PRODUCTS": 502,
+  "PB_PRODUCTS": 40,
   "说明": "PRODUCTS = 表格型产品（get() 可直接返回 列名+行）；PB_PRODUCTS = protobuf/JSON 非表格通道，仅供 raw 调用",
   "域分类": "由 tdxdata/domains.py 的 domain_of() 生成",
   "参数占位符": {
    "说明": "params 里可用占位符：@code@（6 位代码，kwargs code=）与 #date#（YYYY-MM-DD/YYYYMMDD，kwargs date=）；由 tdxdata.client._fill 在 get() 时填充，kwargs 未给时用内置默认值（code=600519、date=最近收盘日）。占位符写法沿用本仓两处既有先例：_engine/catalog/page_cmd_params.json 的 #code#/#date# 族与 sections/f10.py 的 @code@/@sub@。",
    "登记轮次": "2026-10-28 批次 B3（task-3）：35 条写死代码/日期的产品参数位对号入座；每条占位位均有出处：page_cmd_params.json 同 cmd 模板形状逐位匹配，或 sections/f10.py::SECTIONS 子码证据。其余未改产品（无形状证据）在任务报告中逐条登记。",
-   "gate 判据供 Lead 落测试": "421 条 products 的 params 序列化后不得残留「写死 6 位代码/日期且无占位符且无出处」的条目；机械判据（供 gate.py 引用）：存在 #dateTime# / 未登记占位符 token 即 FAIL（当前唯一残留：无——lzzdscj 的 #dateTime# 属 page_cmd_params 既有机制但 products.json 未登记该 key，见报告）。"
+   "gate 判据供 Lead 落测试": "421 条 products 的 params 序列化后不得残留「写死 6 位代码/日期且无占位符且无出处」的条目；机械判据（供 gate.py 引用）：存在 #dateTime# / 未登记占位符 token 即 FAIL（当前唯一残留：无——lzzdscj 的 #dateTime# 属 page_cmd_params 既有机制但 products.json 未登记该 key，见报告）。",
+   "登记轮次·2026-11-19（本轮实测）": "新增 19 条表格产品 + 4 条非表格通道（pb_products=+4）。占位符替换只做\"确认为代码/日期槽位\"的 6 处：@code@ ← dstx_dzjy.p2(301132) / gbgd_jgcc.p2(002652) / zqf10_xggg.p2(123076) / ggdbqmx.p2(600519)；#date# ← qhlhb_ccjg.p6(20261029) / hq_nlp_jjqc.date(2026-11-18)。其余原样保留：板块代码 880654/880750/881001、期货合约 IF2611、期货公司名\"安粮期货\"、场景键 jrsg、分页位 \"0\"/1/20 —— 它们不是 6 位证券代码，@code@ 的默认值(600519)会把它们打错。",
+   "登记轮次·2026-11-20（第二轮实测）": "新增 31 条表格产品（products 443 → 474，pb_products 仍 40）。占位符只改 4 处：@code@ ← zdsl_v2.p1/p2(600519)、xtld_xsbj.p1(600519)；#date# ← zdsl_v2.p4(20240610)。其余原样：板块码 881344/880110/000110、期货合约 IF2303、公司名/栏目子码/分页位/搜索模板 {{searchText}}（同族 kb_ag 既有写法）。cols=0 但回包是 ResultSets+Content 的 `DataAggregation.zttz_xzgn` 按「明确 resultset」入 products；ListHead/List 且 List 为空的 HQServ.FXT / HQServ.SymbolFinder 不入库（未出数）。",
+   "登记轮次·2026-11-20（第三批：产业链三市场首页）": "新增 3 条表格产品（products 474 → 477）：cylv2_ag_sy / cylv2_hk_sy / cylv2_mg_sy，ctl 均为 37。params 原样登记 [\"001\", \"\"]：p1 是市场码（001=全部），p2 的空串是**刻意的**（同族 cylv2_qb_sy 就是 [\"001\", \"\"]），不是代码槽也不是日期槽，故不换占位符。",
+   "登记轮次·2026-11-20（第六批：从 dead 捞回的新能力）": "新增 2 条表格产品（products 477 → 479）：phbkf10_lhgjtf（板块 F10 龙虎榜机构特方，60×2）、queryRecommendedKeywords（推荐关键词，96×3，TQL 信封 + 裸数组 body，与 zttz_xzgn 同族）。两条都是**无参命令**，params 就是 []，不加任何占位符；ctl_map.form 保持既有 base（发送路径由前缀规则裸发，未动 form_measured 冻结表）。",
+   "登记轮次·2026-11-20（第七批：财报-业绩预告按行业统计）": "新增 1 条表格产品（products 479 → 480）：gscb_yjpd（CWServ.ph_tdxdatacenter_gscb_yjpd，ctl 35，实测 600 行 × 7 列）。params 原样 [\"00102\", 15]：\"00102\" 是子码、15 是数量/期数，同族既有产品（gscb_stms/gscb_zzms/gscb_qzfx）的子码也写字面量 —— 不是代码/日期槽，不换占位符。",
+   "登记轮次·2026-11-20（第十批：被举牌公告列表）": "新增 1 条表格产品（products 480 → 481）：gbgd_bjp（CWServ.ph_zt_gbgd_bjp，ctl 23，实测 48 行 × 8 列：zqjc/zqdm/N001..N004/seq_id/zqsc）。params 原样 [\"00301\", 0]：\"00301\" 是子码、0 是分页/序号位，与同族 gbgdsy（[\"00301\", 0]）逐位同形 —— 不是代码/日期槽，不换占位符。",
+   "反例·基金代码不是 @code@（2026-11-20 第十一批）": "基金 F10 的槽位（如 jjf10_jjgk_xqy 的 p2 = \"510050\"）**不要**换成 @code@：库里的 @code@ 语义是「6 位**股票**代码，默认 600519」，套到基金/板块/合约槽位会**静默查错标的**（不报错、只回别人的数据）。同族先例：xfetfjj_v2 的 [\"510300\"]、zttz_xqy 的 \"880703\" 都是字面量。同理 jjf10_jjgk_xqy 的 p1 = \"jjda\"/\"xrjjjl\" 是**子类型开关**（基金档案 / 现任基金经理，同一命令两种子模式），也必须原样保留。",
+   "登记轮次·2026-11-20（第十二批：指数估值-个股估值 / 基金报告期列表）": "新增 2 条表格产品（products 482 → 484）：zx_zsgz_gzzc（CWServ.ph_zx_zsgz_gzzc，ctl 24，实测 1 行 × 14 列，params 原样 [\"00101\", \"\"]：市场码 + 筛选位空串）、jjf10_v2_sdcyr（CWServ.ph_jjf10_v2_sdcyr，ctl 26，实测 10 行 × 1 列 T003 报告期日期，params 原样 [\"\", \"510050\", 1]：第 2 槽基金代码写字面量、**不换 @code@**，理由同「反例·基金代码不是 @code@」那条）。",
+   "登记轮次·2026-11-20（第十三批：投资简报/自选晨报）": "新增 1 条表格产品（products 484 → 485）：tjcb（CWServ.ph_tdxdatacenter_tjcb，ctl 30，实测 20 行 × 4 列：zqjc/zqdm/N001(报告期)/sc）。params 原样 [\"zxcb\", \"1\"]：\"zxcb\" 是子类型键（自选晨报）、\"1\" 是页码 —— 原样保留，不换占位符。⚠️ ctl 30 是**全扫 12–48** 扫出来的，不是按同族猜的（同族 tjcb_* 都是 35、tdxrb_tjcb_sy 是 39）。",
+   "登记轮次·2026-11-20（第十四批：ETF折算/风口快查/股东户数）": "新增 3 条表格产品（products 485 → 488）：jjf10_etfzj（CWServ.ph_jjf10_etfzj，ctl 23，484 行 × 7 列）、zx_fkc（CWServ.ph_zx_fkc，ctl 18，20 行 × 12 列）、gbgd_gjd（CWServ.ph_zt_gbgd_gjd，ctl 23，4 行 × 1 列报告期）。params 全部原样：\"00101\" 市场码、\"510050\" 基金码（字面量，@code@ 是股票语义、不适用）、页码/开关/序号位。三条的 ctl 都是**全扫 17–48** 扫出来的（同批 8 个族代表命令 8/8 命中），不是按同族猜的。",
+   "登记轮次·2026-11-20（第十六批：财经事件）": "新增 1 条表格产品（products 488 → 489）：cjsj（CWServ.ph_tdxdatacenter_cjsj，ctl 30，实测 115 行 × 8 列 N001..N008；副模式 [\"00101\",\"\"] 回 9 行 × 2 列 rq/WeekDay 本周日期表）。params 原样 [\"00102\", \"\"]：\"00102\" 是子模式（事件列表）、\"\" 是筛选位 —— 不换占位符。ctl 30 是全扫扫出来的（ctl 29 = -1002 / ctl 30 = -1005，补参数后出数）。",
+   "登记轮次·2026-11-20（第十七批：基金规模变动 / 个股特色）": "新增 2 条表格产品（products 489 → 491）：jjf10_gmfexqy（CWServ.ph_jjf10_gmfexqy，ctl 25，77 行 × 3 列；副模式 [\"gmbd\",\"510050\",0] 10 行 × 4 列）、gsts（CWServ.ph_zt_gsts，ctl 19，61 行 × 4 列；[\"00201\",\"1\"] 回合法空表）。params 全部原样：子类型/子分类键 + 基金码字面量 + 标志位。两条的 ctl 都是全扫 17–48 扫出来的（截至本批 15/15 族全命中），不是按同族猜的。",
+   "登记轮次·2026-11-20（第十八批：基金备选比较 / AI 分析大盘，全扫收尾）": "新增 2 条表格产品（products 491 → 493）：jjf10_jjbx（CWServ.ph_jjf10_jjbx，ctl 22，1 行 × 7 列，3 个结果集）、aifxdp（CWServ.ph_aifxdp，ctl 18，1 行 × 1 列值 \"30\"）。params 原样：\"510050\" 基金码字面量（@code@ 是股票语义不适用）、\"00101\" 市场码。两条 ctl 都是全扫 17–48 扫出来的（截至本批 18/18 族全命中）。",
+   "登记轮次·2026-11-20（第十九批：个股-行业指标入口）": "新增 1 条表格产品（products 493 → 494）：jyfx_cpxgsj（CWServ.ph_agf10_jyfx_cpxgsj，ctl 29，实测 1 行 × 4 列：N001/N010/N009/N002，首行 \"全国白酒产量\"/\"M2200000018\"/\"X210205\"/\"2\"）。params 登记 [\"00101\", \"@code@\", \"\"]：**第 2 槽是股票代码槽，按约定换成 @code@**（@code@ 的默认值就是 600519，与实测逐字相同）；第 1 槽市场码、第 3 槽筛选位原样。ctl 29 是全扫扫出来的（ctl 28 = -1002 / ctl 29 = -1005，补参数后出数）。",
+   "登记轮次·2026-11-20（第二十一批：基金资料/关联基金列表）": "新增 1 条表格产品（products 494 → 495）：jjf10_jjzl（CWServ.ph_jjf10_jjzl，ctl 22，实测 1 行 × 2 列 × 8 个结果集，首集 [\"000016\",\"1\"]、后续如 [\"001051\",\"33\"]）。params 原样 [\"510050\"]：基金代码字面量（@code@ 是股票语义、不适用）。ctl 22 是池扫 17–48 扫出来的（ctl 21 = -1002 / ctl 22 = -1005，补参数后出数）。",
+   "登记轮次·2026-11-20（第二十二批：基金公司名录 / 规模历史）": "新增 2 条表格产品（products 495 → 497）：jjzt_jjjl（CWServ.ph_jjzt_jjjl，ctl 21，基金公司名录，244 行 × 2 列 × 2 个结果集）、jjzt_jjgs（CWServ.ph_jjzt_jjgs，ctl 21，基金公司规模历史，20 行 × 2 列，首行 [\"20211231\",\"2407042241291.07\"]）。params 全部原样：公司分类键 / 统计口径 / 标志位，不换占位符。两条 ctl 都是池扫 17–48 扫出来的（ctl 20 = -1002、ctl 21 出数），不是按同族猜的。",
+   "登记轮次·2026-11-20（第二十三批：基金净值表现表，无参）": "新增 1 条表格产品（products 497 → 498）：sjscjj_hjjj（CWServ.ph_sjscjj_hjjj，ctl 23，实测 62 行 × 8 列 N001..N007 + zqsc；首行 \"国泰黄金ETF联接C\"/\"004253\"/\"0.00\"/\"2.8199\"/\"11-19\"/\"-5.82%\"/…）。**这是无参命令，params 就是 []，不加任何占位符。**ctl 23 由同族代表 ph_sjscjj_gpxj 全扫得出（ctl 22 = -1002 / ctl 23 = -1005），补参数后 hjjj 直接出数。",
+   "登记轮次·2026-11-20（第二十四批：股东增减持统计 / 机构持股报告期）": "新增 3 条表格产品（products 498 → 501）：gdzjc_gdzc（CWServ.ph_tdxdatacenter_gdzjc_gdzc，ctl 36，1 行 × 3 列）、gdzjc_gdjc（同族同参，1 行 × 3 列）、jgcg_bgq（CWServ.ph_tdxdatacenter_jgcg，ctl 30，4 行 × 1 列 T002 报告期）。gdzjc_* 两条的第 2 槽是**日期槽**，按仓库约定登记为 #date#（实测原值 \"2026-11-19\"，本族用带横线的 YYYY-MM-DD，与 #date# 的默认填充格式一致）；jgcg_bgq 的 4 个 0/1 是统计口径，原样。三条 ctl 都是全扫/族内套用得到的（gdzjc: ctl 35 = -1002 / ctl 36 出数；jgcg: ctl 29 = -1002 / ctl 30 = -1005）。",
+   "登记轮次·2026-11-20（第二十六批：近 15 天日期日历表）": "新增 1 条表格产品（products 501 → 502）：jjsj（CWServ.ph_tdxdatacenter_jjsj，ctl 30，实测 15 行 × 2 列 rq/WeekDay，如 \"2026-11-13 星期五\"）。params 原样 [\"00101\", \"\"]。⚠️ 它的 15×2 rq/WeekDay 与 cjsj 的 [\"00101\",\"\"] 副模式**完全相同** —— 同一套日历表在两个命令下的重复暴露，登记时保留两者（命令不同、ctl 都是 30）。ctl 30 由全扫得出（ctl 29 = -1002 / ctl 30 = -1005）；[\"00102\",\"\"] 是空回包，只登记出数的 00101。"
   }
  },
  "products": {
@@ -4396,6 +4415,767 @@
     "0"
    ],
    "domain": "其他"
+  },
+  "dstx_dzjy": {
+   "cmd": "CWServ.ph_agf10_dstx_dzjy",
+   "ctl": 27,
+   "params": [
+    "00102",
+    "@code@",
+    "0"
+   ],
+   "domain": "大宗交易"
+  },
+  "gbgd_jgcc": {
+   "cmd": "CWServ.ph_agf10_gbgd_jgcc",
+   "ctl": 27,
+   "params": [
+    "00101",
+    "@code@",
+    0
+   ],
+   "domain": "股东与持股"
+  },
+  "kb_jj_v2": {
+   "cmd": "CWServ.ph_jjtdxdatacenter_keyborad_jj_v2",
+   "ctl": 42,
+   "params": [
+    1,
+    "0",
+    "00"
+   ],
+   "domain": "基金与ETF"
+  },
+  "qhf10_cctj": {
+   "cmd": "CWServ.ph_qhf10_sj_cctj",
+   "ctl": 25,
+   "params": [
+    "00101",
+    "IF2611",
+    "",
+    "",
+    ""
+   ],
+   "domain": "其他"
+  },
+  "qhf10_cjrq": {
+   "cmd": "CWServ.ph_qhf10_sj_cjrq",
+   "ctl": 25,
+   "params": [
+    "IF2611"
+   ],
+   "domain": "其他"
+  },
+  "qhf10_kctj": {
+   "cmd": "CWServ.ph_qhf10_sj_kctj",
+   "ctl": 25,
+   "params": [
+    "00101",
+    "",
+    "",
+    ""
+   ],
+   "domain": "其他"
+  },
+  "qhf10_zj": {
+   "cmd": "CWServ.ph_qhf10_zj",
+   "ctl": 20,
+   "params": [
+    "00103",
+    "IF2611",
+    1
+   ],
+   "domain": "其他"
+  },
+  "qhf10_zl_v2": {
+   "cmd": "CWServ.ph_qhf10_zl_v2",
+   "ctl": 23,
+   "params": [
+    "00102",
+    "IF2611"
+   ],
+   "domain": "其他"
+  },
+  "cmfb_schl": {
+   "cmd": "CWServ.ph_tdxdatacenter_cmfb_schl",
+   "ctl": 35,
+   "params": [
+    "1",
+    "",
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "domain": "其他"
+  },
+  "qhlhb_ccjg": {
+   "cmd": "CWServ.ph_tdxdatacenter_qhlhb_ccjg",
+   "ctl": 36,
+   "params": [
+    "001",
+    "安粮期货",
+    "0",
+    "1",
+    "0",
+    "#date#"
+   ],
+   "domain": "其他"
+  },
+  "zttz_xqy2": {
+   "cmd": "CWServ.ph_tdxdatacenter_zttz_xqy2",
+   "ctl": 35,
+   "params": [
+    "00901",
+    "881001",
+    "6",
+    1
+   ],
+   "domain": "其他"
+  },
+  "zqf10_xggg": {
+   "cmd": "CWServ.ph_zqf10_zx_xggg",
+   "ctl": 25,
+   "params": [
+    "00102",
+    "@code@",
+    0,
+    1
+   ],
+   "domain": "其他"
+  },
+  "hsgtzt_v3_nxjj_bk": {
+   "cmd": "CWServ.ph_zt_hsgtzt_v3_nxjj_bk",
+   "ctl": 32,
+   "params": [
+    "001",
+    "",
+    0,
+    0
+   ],
+   "domain": "沪深港通"
+  },
+  "ggdbqmx": {
+   "cmd": "CWServ.ph_zt_lrzt_ggdbqmx",
+   "ctl": 27,
+   "params": [
+    "00102",
+    "@code@",
+    "0"
+   ],
+   "domain": "龙虎榜与两融"
+  },
+  "phbkf10_cylcyt": {
+   "cmd": "CWServ.phbkf10_f10_cylcyt",
+   "ctl": 27,
+   "params": [
+    "880750"
+   ],
+   "domain": "资金与筹码"
+  },
+  "hkxgrl": {
+   "cmd": "CWServ.phsj_sc_hkxgrl",
+   "ctl": 23,
+   "params": [
+    "jrsg"
+   ],
+   "domain": "其他"
+  },
+  "getCardHotQues": {
+   "cmd": "JNLPSE.getCardHotQues",
+   "ctl": 22,
+   "params": [],
+   "domain": "其他"
+  },
+  "getQuestionByName": {
+   "cmd": "JNLPSE.getQuestionByName",
+   "ctl": 26,
+   "params": [],
+   "domain": "其他"
+  },
+  "hotStrategy": {
+   "cmd": "JNLPSE.hotStrategy",
+   "ctl": 20,
+   "params": [
+    {
+     "limit": "3"
+    }
+   ],
+   "domain": "其他"
+  },
+  "kb_ag_v2": {
+   "cmd": "CWServ.app_keyboard_ag_v2",
+   "ctl": 27,
+   "params": [
+    "{{searchText}}",
+    "013001,013004,013005,013010,013006",
+    20
+   ],
+   "domain": "其他"
+  },
+  "zxzx_gmgzx": {
+   "cmd": "CWServ.mzx_zxzx_gmgzx",
+   "ctl": 23,
+   "params": [
+    "001",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "zxzx_jhzx": {
+   "cmd": "CWServ.mzx_zxzx_jhzx",
+   "ctl": 22,
+   "params": [
+    102,
+    "0",
+    "",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "zxzx_kx": {
+   "cmd": "CWServ.mzx_zxzx_kx",
+   "ctl": 20,
+   "params": [
+    "7",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "zxzx_lmzx": {
+   "cmd": "CWServ.mzx_zxzx_lmzx",
+   "ctl": 22,
+   "params": [
+    "120",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "zxzx_yb": {
+   "cmd": "CWServ.mzx_zxzx_yb",
+   "ctl": 20,
+   "params": [
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "zdsl_v2": {
+   "cmd": "CWServ.ph_bigdata_xtld_zdsl_v2",
+   "ctl": 32,
+   "params": [
+    "@code@",
+    "@code@",
+    "1",
+    "#date#"
+   ],
+   "domain": "其他"
+  },
+  "slb_ggsy_scpm": {
+   "cmd": "CWServ.ph_datacenter_slb_ggsy_scpm",
+   "ctl": 36,
+   "params": [
+    "0",
+    "0",
+    "0",
+    "0",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    1,
+    1,
+    1
+   ],
+   "domain": "其他"
+  },
+  "cgfx_bgq_sdgd": {
+   "cmd": "CWServ.ph_tdxdatacenter_cgfx_bgq_sdgd",
+   "ctl": 39,
+   "params": [],
+   "domain": "股东与持股"
+  },
+  "cgfx_ss": {
+   "cmd": "CWServ.ph_tdxdatacenter_cgfx_ss",
+   "ctl": 33,
+   "params": [
+    "00101",
+    "1"
+   ],
+   "domain": "股东与持股"
+  },
+  "cmfb_cmjz": {
+   "cmd": "CWServ.ph_tdxdatacenter_cmfb_cmjz",
+   "ctl": 35,
+   "params": [
+    1,
+    "1",
+    "",
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "domain": "其他"
+  },
+  "cyl_clyss": {
+   "cmd": "CWServ.ph_tdxdatacenter_cyl_clyss",
+   "ctl": 35,
+   "params": [
+    "00101",
+    "1"
+   ],
+   "domain": "资金与筹码"
+  },
+  "ggxc_zglfy": {
+   "cmd": "CWServ.ph_tdxdatacenter_ggxc_ggxczglfy",
+   "ctl": 40,
+   "params": [
+    "00103",
+    "0",
+    "T",
+    "1",
+    "20",
+    ""
+   ],
+   "domain": "F10与个股资料"
+  },
+  "ggxc_zjyxjl": {
+   "cmd": "CWServ.ph_tdxdatacenter_ggxc_ggxczjyxjl",
+   "ctl": 41,
+   "params": [
+    "00103",
+    "0",
+    "T",
+    "1",
+    "20",
+    ""
+   ],
+   "domain": "F10与个股资料"
+  },
+  "ggxc_zsgfy": {
+   "cmd": "CWServ.ph_tdxdatacenter_ggxc_ggxczsgfy",
+   "ctl": 40,
+   "params": [
+    "00103",
+    "0",
+    "T",
+    "1",
+    "20",
+    ""
+   ],
+   "domain": "F10与个股资料"
+  },
+  "gzqh_cxpz": {
+   "cmd": "CWServ.ph_tdxdatacenter_gzqh_cxpz",
+   "ctl": 35,
+   "params": [
+    "00108",
+    "",
+    "IF2303"
+   ],
+   "domain": "其他"
+  },
+  "gzzc_hyxq_hygs": {
+   "cmd": "CWServ.ph_tdxdatacenter_gzzc_hyxq_hygs",
+   "ctl": 40,
+   "params": [
+    "881344"
+   ],
+   "domain": "估值"
+  },
+  "gzzc_hyxq_hynggbx": {
+   "cmd": "CWServ.ph_tdxdatacenter_gzzc_hyxq_hynggbx",
+   "ctl": 43,
+   "params": [
+    "881344",
+    1,
+    1,
+    "1"
+   ],
+   "domain": "估值"
+  },
+  "gzzc_ss": {
+   "cmd": "CWServ.ph_tdxdatacenter_gzzc_ss",
+   "ctl": 33,
+   "params": [
+    "00101",
+    "1"
+   ],
+   "domain": "估值"
+  },
+  "gzzc_zsxq_zsjj": {
+   "cmd": "CWServ.ph_tdxdatacenter_gzzc_zsxq_zsjj",
+   "ctl": 40,
+   "params": [
+    "000110"
+   ],
+   "domain": "估值"
+  },
+  "jgdy_dyxq": {
+   "cmd": "CWServ.ph_tdxdatacenter_jgdy_dyxq",
+   "ctl": 35,
+   "params": [
+    "00201",
+    0,
+    0,
+    0,
+    "1",
+    0
+   ],
+   "domain": "其他"
+  },
+  "jgpj_pjyc": {
+   "cmd": "CWServ.ph_tdxdatacenter_jgpj_pjyc",
+   "ctl": 35,
+   "params": [
+    "00101",
+    "1",
+    "1",
+    "1",
+    "20"
+   ],
+   "domain": "其他"
+  },
+  "jgpj_ycfz": {
+   "cmd": "CWServ.ph_tdxdatacenter_jgpj_ycfz",
+   "ctl": 35,
+   "params": [
+    "1",
+    "1",
+    "1",
+    "20"
+   ],
+   "domain": "其他"
+  },
+  "xtld_xsbj": {
+   "cmd": "CWServ.ph_tdxdatacenter_xtld_xsbj",
+   "ctl": 35,
+   "params": [
+    "@code@",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "ybzx_xq_jg": {
+   "cmd": "CWServ.ph_tdxdatacenter_ybzx_xq_jg",
+   "ctl": 36,
+   "params": [
+    "00107",
+    "",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "kp_bxjj": {
+   "cmd": "CWServ.ph_zt_kp_bxjj",
+   "ctl": 22,
+   "params": [
+    0
+   ],
+   "domain": "涨停与题材"
+  },
+  "lhb_xtyyb": {
+   "cmd": "CWServ.ph_zt_lhb_sy_xtyyb",
+   "ctl": 27,
+   "params": [
+    "00201",
+    "",
+    "",
+    ""
+   ],
+   "domain": "龙虎榜与两融"
+  },
+  "hyrzrqmx": {
+   "cmd": "CWServ.ph_zt_lrzt_hyrzrqmx",
+   "ctl": 28,
+   "params": [
+    "00103",
+    "",
+    1,
+    ""
+   ],
+   "domain": "龙虎榜与两融"
+  },
+  "fn_jyr_v2": {
+   "cmd": "CWServ.sys_fn_jyr_v2",
+   "ctl": 22,
+   "params": [],
+   "domain": "其他"
+  },
+  "zttz_xzgn": {
+   "cmd": "DataAggregation.zttz_xzgn",
+   "ctl": 26,
+   "params": [
+    "01001",
+    "",
+    1
+   ],
+   "domain": "其他"
+  },
+  "zxfxCard": {
+   "cmd": "JNLPSE.zxfxCard",
+   "ctl": 17,
+   "params": [
+    {}
+   ],
+   "domain": "其他"
+  },
+  "cylv2_ag_sy": {
+   "cmd": "CWServ.ph_tdxdatacenter_cylv2_ag_sy",
+   "ctl": 37,
+   "params": [
+    "001",
+    ""
+   ],
+   "domain": "资金与筹码"
+  },
+  "cylv2_hk_sy": {
+   "cmd": "CWServ.ph_tdxdatacenter_cylv2_hk_sy",
+   "ctl": 37,
+   "params": [
+    "001",
+    ""
+   ],
+   "domain": "资金与筹码"
+  },
+  "cylv2_mg_sy": {
+   "cmd": "CWServ.ph_tdxdatacenter_cylv2_mg_sy",
+   "ctl": 37,
+   "params": [
+    "001",
+    ""
+   ],
+   "domain": "资金与筹码"
+  },
+  "phbkf10_lhgjtf": {
+   "cmd": "CWServ.phbkf10_lhgjtf",
+   "ctl": 23,
+   "params": [],
+   "domain": "其他"
+  },
+  "queryRecommendedKeywords": {
+   "cmd": "DataAggregation.queryRecommendedKeywords",
+   "ctl": 41,
+   "params": [],
+   "domain": "其他"
+  },
+  "gscb_yjpd": {
+   "cmd": "CWServ.ph_tdxdatacenter_gscb_yjpd",
+   "ctl": 35,
+   "params": [
+    "00102",
+    15
+   ],
+   "domain": "财报"
+  },
+  "gbgd_bjp": {
+   "cmd": "CWServ.ph_zt_gbgd_bjp",
+   "ctl": 23,
+   "params": [
+    "00301",
+    0
+   ],
+   "domain": "股东与持股"
+  },
+  "jjf10_jjgk_xqy": {
+   "cmd": "CWServ.ph_jjf10_jjgk_xqy",
+   "ctl": 26,
+   "params": [
+    "jjda",
+    "510050"
+   ],
+   "domain": "其他"
+  },
+  "zx_zsgz_gzzc": {
+   "cmd": "CWServ.ph_zx_zsgz_gzzc",
+   "ctl": 24,
+   "params": [
+    "00101",
+    ""
+   ],
+   "domain": "估值"
+  },
+  "jjf10_v2_sdcyr": {
+   "cmd": "CWServ.ph_jjf10_v2_sdcyr",
+   "ctl": 26,
+   "params": [
+    "",
+    "510050",
+    1
+   ],
+   "domain": "其他"
+  },
+  "tjcb": {
+   "cmd": "CWServ.ph_tdxdatacenter_tjcb",
+   "ctl": 30,
+   "params": [
+    "zxcb",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "jjf10_etfzj": {
+   "cmd": "CWServ.ph_jjf10_etfzj",
+   "ctl": 23,
+   "params": [
+    "00101",
+    "510050"
+   ],
+   "domain": "基金与ETF"
+  },
+  "zx_fkc": {
+   "cmd": "CWServ.ph_zx_fkc",
+   "ctl": 18,
+   "params": [
+    "00101",
+    1,
+    ""
+   ],
+   "domain": "资讯与AI"
+  },
+  "gbgd_gjd": {
+   "cmd": "CWServ.ph_zt_gbgd_gjd",
+   "ctl": 23,
+   "params": [
+    "00101",
+    "",
+    0,
+    0
+   ],
+   "domain": "股东与持股"
+  },
+  "cjsj": {
+   "cmd": "CWServ.ph_tdxdatacenter_cjsj",
+   "ctl": 30,
+   "params": [
+    "00102",
+    ""
+   ],
+   "domain": "其他"
+  },
+  "jjf10_gmfexqy": {
+   "cmd": "CWServ.ph_jjf10_gmfexqy",
+   "ctl": 25,
+   "params": [
+    "jzcbd",
+    "510050",
+    0
+   ],
+   "domain": "其他"
+  },
+  "gsts": {
+   "cmd": "CWServ.ph_zt_gsts",
+   "ctl": 19,
+   "params": [
+    "00202",
+    "1"
+   ],
+   "domain": "涨停与题材"
+  },
+  "jjf10_jjbx": {
+   "cmd": "CWServ.ph_jjf10_jjbx",
+   "ctl": 22,
+   "params": [
+    "510050"
+   ],
+   "domain": "其他"
+  },
+  "aifxdp": {
+   "cmd": "CWServ.ph_aifxdp",
+   "ctl": 18,
+   "params": [
+    "00101"
+   ],
+   "domain": "资讯与AI"
+  },
+  "jyfx_cpxgsj": {
+   "cmd": "CWServ.ph_agf10_jyfx_cpxgsj",
+   "ctl": 29,
+   "params": [
+    "00101",
+    "@code@",
+    ""
+   ],
+   "domain": "F10与个股资料"
+  },
+  "jjf10_jjzl": {
+   "cmd": "CWServ.ph_jjf10_jjzl",
+   "ctl": 22,
+   "params": [
+    "510050"
+   ],
+   "domain": "其他"
+  },
+  "jjzt_jjjl": {
+   "cmd": "CWServ.ph_jjzt_jjjl",
+   "ctl": 21,
+   "params": [
+    "00100",
+    "",
+    "",
+    0,
+    0
+   ],
+   "domain": "基金与ETF"
+  },
+  "jjzt_jjgs": {
+   "cmd": "CWServ.ph_jjzt_jjgs",
+   "ctl": 21,
+   "params": [
+    "1",
+    0
+   ],
+   "domain": "基金与ETF"
+  },
+  "sjscjj_hjjj": {
+   "cmd": "CWServ.ph_sjscjj_hjjj",
+   "ctl": 23,
+   "params": [],
+   "domain": "其他"
+  },
+  "gdzjc_gdzc": {
+   "cmd": "CWServ.ph_tdxdatacenter_gdzjc_gdzc",
+   "ctl": 36,
+   "params": [
+    "00101",
+    "#date#",
+    0
+   ],
+   "domain": "其他"
+  },
+  "gdzjc_gdjc": {
+   "cmd": "CWServ.ph_tdxdatacenter_gdzjc_gdjc",
+   "ctl": 36,
+   "params": [
+    "00101",
+    "#date#",
+    0
+   ],
+   "domain": "其他"
+  },
+  "jgcg_bgq": {
+   "cmd": "CWServ.ph_tdxdatacenter_jgcg",
+   "ctl": 30,
+   "params": [
+    "0",
+    "0",
+    "0",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "jjsj": {
+   "cmd": "CWServ.ph_tdxdatacenter_jjsj",
+   "ctl": 30,
+   "params": [
+    "00101",
+    ""
+   ],
+   "domain": "其他"
   }
  },
  "pb_products": {
@@ -4835,6 +5615,61 @@
     }
    ],
    "domain": "其他"
+  },
+  "tdxrb_bkf10_sy": {
+   "cmd": "CWServ.ph_tdxdatacenter_tdxrb_bkf10_sy",
+   "ctl": 40,
+   "params": [
+    "003",
+    "880654",
+    "2",
+    "10",
+    "0",
+    "1",
+    20
+   ],
+   "domain": "龙虎榜与两融"
+  },
+  "phbkf10_cpbd": {
+   "cmd": "CWServ.phbkf10_cpbd",
+   "ctl": 21,
+   "params": [
+    "00104",
+    "881001",
+    1
+   ],
+   "domain": "其他"
+  },
+  "pb_hq_nlp_jjqc": {
+   "cmd": "HQServ.hq_nlp_jjqc",
+   "ctl": 20,
+   "params": [
+    {
+     "funcId": 20,
+     "sort": 2,
+     "offset": 0,
+     "count": 5,
+     "date": "#date#",
+     "Token": "c664e4cad9d3941cf1c75c7991ff241883fa734bb71872e63625fb931a62d18d",
+     "modname": "JJQC",
+     "period": 0
+    }
+   ],
+   "domain": "行情"
+  },
+  "jjs_hsgtzt_v3_bsjj_gg": {
+   "cmd": "JJSServ.ph_datacenter_jjs_hsgtzt_v3_bsjj_gg",
+   "ctl": 45,
+   "params": [
+    "001",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "domain": "沪深港通"
   }
  }
 }

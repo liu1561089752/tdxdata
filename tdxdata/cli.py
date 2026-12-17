@@ -1,0 +1,311 @@
+# -*- coding: utf-8 -*-
+"""`tdxdata` 零依赖命令行入口（`python -m tdxdata` / `tdxdata`）。
+
+子命令分两类：
+* **纯离线（不建连）**：`doctor`、`products`、`cmds`、`caps`；
+* **实时取数（7615 TCP）**：`get`、`bars`。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from typing import Any, Sequence
+
+from . import Client, __version__
+from ._engine import ctlmap
+from .capabilities import CAPABILITIES, INSTRUMENTS
+from .domains import DOMAINS
+from .enums import Adjust
+from .errors import TdxError
+
+
+def collect_doctor_info() -> dict[str, Any]:
+    """收集离线诊断信息（版本号、目录规模、分域统计、能力边界统计）。"""
+    c = Client()
+    try:
+        prods = c.products()
+        pb_prods = c.pb_products()
+        doms = c.domains()
+    finally:
+        c.close()
+
+    domain_counts: dict[str, int] = {}
+    for p in prods:
+        domain_counts[p.domain] = domain_counts.get(p.domain, 0) + 1
+
+    st = ctlmap.stats()
+    tiers: dict[str, int] = {}
+    for cmd in ctlmap.names():
+        key = ctlmap.tier_for(cmd) or "unverified"
+        tiers[key] = tiers.get(key, 0) + 1
+
+    caps_yes = sum(1 for item in CAPABILITIES if item.available)
+    return {
+        "version": __version__,
+        "python": "%d.%d.%d" % sys.version_info[:3],
+        "package_dir": os.path.dirname(os.path.abspath(__file__)),
+        "products": len(prods),
+        "pb_products": len(pb_prods),
+        "domains_declared": len(DOMAINS),
+        "domains_active": len(doms),
+        "domain_counts": domain_counts,
+        "ctl_map": st,
+        "tiers": tiers,
+        "capabilities": {
+            "total": len(CAPABILITIES),
+            "available": caps_yes,
+            "unavailable": len(CAPABILITIES) - caps_yes,
+        },
+    }
+
+
+def _print_json(data: Any) -> None:
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def _format_grid(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
+    """用等宽纯文本渲染简易表格，零第三方依赖。"""
+    str_rows = [["" if cell is None else str(cell) for cell in row] for row in rows]
+    widths = [len(str(h)) for h in headers]
+    for row in str_rows:
+        for idx, cell in enumerate(row):
+            if idx < len(widths):
+                widths[idx] = max(widths[idx], len(cell))
+    sep = "  "
+    lines = [
+        sep.join(str(h).ljust(widths[i]) for i, h in enumerate(headers)),
+        sep.join("-" * widths[i] for i in range(len(headers))),
+    ]
+    for row in str_rows:
+        lines.append(sep.join(
+            (row[i] if i < len(row) else "").ljust(widths[i])
+            for i in range(len(headers))
+        ))
+    return "\n".join(lines)
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    info = collect_doctor_info()
+    if args.json:
+        _print_json(info)
+        return 0
+    cm = info["ctl_map"]
+    tiers = info["tiers"]
+    caps = info["capabilities"]
+    print(f"tdxdata {info['version']} (Python {info['python']})")
+    print(f"Package : {info['package_dir']}")
+    print(f"Products: {info['products']} 表格产品 + {info['pb_products']} 非表格/PB产品"
+          f"（{info['domains_active']}/{info['domains_declared']} 个域）")
+    print(f"Commands: {cm.get('total', 0)} 条（with_params={cm.get('with_params', 0)}, "
+          f"verified={tiers.get('verified', 0)}, probe_ok={tiers.get('probe_ok', 0)}, "
+          f"dead={tiers.get('dead', 0)}, unverified={tiers.get('unverified', 0)}）")
+    print(f"Caps    : {caps['total']} 项（可用 {caps['available']} / 不可用 {caps['unavailable']}）")
+    return 0
+
+
+def _cmd_products(args: argparse.Namespace) -> int:
+    c = Client()
+    try:
+        items = (c.pb_products(domain=args.domain, keyword=args.search)
+                 if args.pb
+                 else c.products(domain=args.domain, keyword=args.search))
+    finally:
+        c.close()
+
+    total = len(items)
+    if args.limit and args.limit > 0:
+        items = items[:args.limit]
+
+    if args.json:
+        _print_json([{
+            "name": p.name, "domain": p.domain, "ctl": p.ctl,
+            "cmd": p.cmd, "params": p.params,
+        } for p in items])
+        return 0
+
+    if not items:
+        print("未找到匹配产品。")
+        return 0
+    rows = [(p.name, p.domain, p.ctl_hex, p.cmd) for p in items]
+    print(_format_grid(("名称", "域", "ctl", "命令"), rows))
+    if len(items) < total:
+        print(f"... 显示 {len(items)}/{total} 条（可用 --limit 0 查看全部）")
+    return 0
+
+
+def _cmd_cmds(args: argparse.Namespace) -> int:
+    kw = (args.search or "").strip().lower()
+    matched = []
+    for cmd in ctlmap.names(args.ns):
+        if kw and kw not in cmd.lower():
+            continue
+        tier = ctlmap.tier_for(cmd)
+        if args.tier and (tier or "none") != args.tier:
+            continue
+        matched.append({
+            "cmd": cmd,
+            "ctl": ctlmap.ctl_for(cmd),
+            "form": ctlmap.form_for(cmd),
+            "tier": tier,
+            "params": ctlmap.params_for(cmd),
+        })
+
+    total = len(matched)
+    if args.limit and args.limit > 0:
+        matched = matched[:args.limit]
+
+    if args.json:
+        _print_json(matched)
+        return 0
+
+    if not matched:
+        print("未找到匹配命令。")
+        return 0
+    rows = [(m["cmd"], m["ctl"], m["form"], m["tier"] or "-") for m in matched]
+    print(_format_grid(("命令", "ctl", "form", "tier"), rows))
+    if len(matched) < total:
+        print(f"... 显示 {len(matched)}/{total} 条（可用 --limit 0 查看全部）")
+    return 0
+
+
+def _cmd_caps(args: argparse.Namespace) -> int:
+    inst = (args.instrument or "").strip().lower() or None
+    items = [
+        c for c in CAPABILITIES
+        if (inst is None or c.instrument == inst)
+        and (not args.available or c.available)
+    ]
+    if args.json:
+        _print_json([{
+            "instrument": c.instrument,
+            "instrument_label": INSTRUMENTS.get(c.instrument, c.instrument),
+            "name": c.name,
+            "interface": c.interface,
+            "available": c.available,
+            "reason": c.reason,
+            "workaround": c.workaround,
+        } for c in items])
+        return 0
+    if not items:
+        print("未找到匹配能力项。")
+        return 0
+    rows = [(c.instrument, "OK" if c.available else "NO", c.interface or "-", c.name)
+            for c in items]
+    print(_format_grid(("品种", "可用", "接口", "能力"), rows))
+    return 0
+
+
+def _cmd_get(args: argparse.Namespace) -> int:
+    kw: dict[str, Any] = {}
+    if args.code is not None:
+        kw["code"] = args.code
+    if args.date is not None:
+        kw["date"] = args.date
+    with Client() as c:
+        ds = c.get(args.product, allow_empty=args.allow_empty,
+                   mapped=args.mapped, **kw)
+    if args.format == "json":
+        print(ds.to_json(indent=2))
+    elif args.format == "csv":
+        sys.stdout.write(ds.to_csv())
+    else:
+        rows = ds.rows[:args.limit] if args.limit and args.limit > 0 else ds.rows
+        if not ds.cols:
+            print(f"{ds.name}: 0 列 × {len(ds)} 行")
+            return 0
+        print(_format_grid(ds.cols, [[r.get(col) for col in ds.cols] for r in rows]))
+        if len(rows) < len(ds.rows):
+            print(f"... 显示 {len(rows)}/{len(ds.rows)} 行")
+    return 0
+
+
+def _cmd_bars(args: argparse.Namespace) -> int:
+    adj_map = {"none": Adjust.NONE, "qfq": Adjust.QFQ, "hfq": Adjust.HFQ}
+    adjust = adj_map[args.adjust]
+    with Client() as c:
+        bars = c.get_bars(args.code, period=args.period, count=args.count, adjust=adjust)
+    if args.json:
+        print(bars.to_json(indent=2))
+        return 0
+    if not bars:
+        print("无 K 线数据。")
+        return 0
+    rows = [(b.date, b.time or "-", b.open, b.high, b.low, b.close, b.vol, b.amount)
+            for b in bars]
+    print(_format_grid(("日期", "时间", "开", "高", "低", "收", "量(手)", "额(元)"), rows))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """构造命令行解析器。"""
+    parser = argparse.ArgumentParser(
+        prog="tdxdata",
+        description="tdxdata —— 通达信 7615 纯标准库客户端命令行工具",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = parser.add_subparsers(dest="command")
+
+    p_doc = sub.add_parser("doctor", help="离线自检：版本、产品数、命令目录与能力统计")
+    p_doc.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+    p_doc.set_defaults(func=_cmd_doctor)
+
+    p_prod = sub.add_parser("products", help="离线检索 502 个表格产品 / 40 个 PB 产品")
+    p_prod.add_argument("--domain", help="按数据域精确过滤")
+    p_prod.add_argument("--search", "-s", help="按名称/命令/域关键词模糊过滤")
+    p_prod.add_argument("--pb", action="store_true", help="改为查询 40 个非表格/PB 产品")
+    p_prod.add_argument("--limit", type=int, default=30, help="最多显示条数（0 为不限，默认 30）")
+    p_prod.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+    p_prod.set_defaults(func=_cmd_products)
+
+    p_cmd = sub.add_parser("cmds", help="离线检索 800 条命令目录（ctl / form / tier）")
+    p_cmd.add_argument("--ns", help="按命令前缀过滤（如 CWServ. / HQServ.）")
+    p_cmd.add_argument("--search", "-s", help="按命令名关键词过滤")
+    p_cmd.add_argument("--tier", choices=("verified", "probe_ok", "dead", "none"),
+                       help="按实测状态分档过滤")
+    p_cmd.add_argument("--limit", type=int, default=30, help="最多显示条数（0 为不限，默认 30）")
+    p_cmd.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+    p_cmd.set_defaults(func=_cmd_cmds)
+
+    p_cap = sub.add_parser("caps", help="离线查看品种与接口能力边界矩阵")
+    p_cap.add_argument("--instrument", "-i", help="按品种码过滤（如 a_share / hk / futures）")
+    p_cap.add_argument("--available", action="store_true", help="仅显示可用能力")
+    p_cap.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+    p_cap.set_defaults(func=_cmd_caps)
+
+    p_get = sub.add_parser("get", help="实时读取指定数据产品（Client.get）")
+    p_get.add_argument("product", help="产品名（可用 products 子命令查询）")
+    p_get.add_argument("--code", help="证券代码（替换 @code@ / #code#）")
+    p_get.add_argument("--date", help="日期（替换 #date# 等日期占位符）")
+    p_get.add_argument("--mapped", action="store_true", help="启用标准字段映射")
+    p_get.add_argument("--allow-empty", action="store_true", help="0 行时不抛错")
+    p_get.add_argument("--format", choices=("table", "json", "csv"), default="table",
+                       help="输出格式（默认 table）")
+    p_get.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    p_get.set_defaults(func=_cmd_get)
+
+    p_bars = sub.add_parser("bars", help="实时读取 K 线（Client.get_bars）")
+    p_bars.add_argument("code", help="6 位证券代码")
+    p_bars.add_argument("--period", default="day", help="周期（day/week/month/1m/5m/15m/30m/60m）")
+    p_bars.add_argument("--count", type=int, default=20, help="根数（默认 20）")
+    p_bars.add_argument("--adjust", choices=("none", "qfq", "hfq"), default="none",
+                        help="复权方式（默认 none）")
+    p_bars.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+    p_bars.set_defaults(func=_cmd_bars)
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """CLI 主入口，返回进程退出码。"""
+    parser = build_parser()
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    if not getattr(args, "command", None):
+        parser.print_help()
+        return 0
+    try:
+        return int(args.func(args))
+    except (TdxError, KeyError, ValueError) as exc:
+        print(f"错误: {exc}", file=sys.stderr)
+        return 1

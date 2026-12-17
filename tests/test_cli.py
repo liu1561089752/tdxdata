@@ -1,0 +1,82 @@
+# -*- coding: utf-8 -*-
+"""`tdxdata.cli` 离线与桩测试（不建连、不触网）。"""
+from __future__ import annotations
+
+import json
+
+import tdxdata
+from tdxdata import cli
+from tdxdata.models import Bar, Bars, Dataset, ProductInfo, Table
+
+
+def test_cli_help_and_version(capsys):
+    assert cli.main([]) == 0
+    out = capsys.readouterr().out
+    assert "doctor" in out and "products" in out and "cmds" in out
+
+
+def test_cli_doctor_json_and_text(capsys):
+    assert cli.main(["doctor", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["version"] == tdxdata.__version__
+    assert payload["products"] == 502
+    assert payload["pb_products"] == 40
+    assert payload["ctl_map"]["total"] == 800
+    assert payload["tiers"]["dead"] == 37
+
+    assert cli.main(["doctor"]) == 0
+    text = capsys.readouterr().out
+    assert "502" in text and "800" in text
+
+
+def test_cli_products_and_pb_products(capsys):
+    assert cli.main(["products", "--search", "lhb", "--limit", "5", "--json"]) == 0
+    items = json.loads(capsys.readouterr().out)
+    assert items and any(it["name"] == "lhb" for it in items)
+
+    assert cli.main(["products", "--pb", "--limit", "0", "--json"]) == 0
+    pb_items = json.loads(capsys.readouterr().out)
+    assert len(pb_items) == 40
+
+
+def test_cli_cmds_and_caps(capsys):
+    assert cli.main(["cmds", "--ns", "CWServ.", "--tier", "dead", "--limit", "0", "--json"]) == 0
+    dead_cmds = json.loads(capsys.readouterr().out)
+    assert dead_cmds and all(c["tier"] == "dead" for c in dead_cmds)
+
+    assert cli.main(["caps", "--instrument", "hk", "--available", "--json"]) == 0
+    hk_caps = json.loads(capsys.readouterr().out)
+    assert hk_caps and all(c["instrument"] == "hk" and c["available"] for c in hk_caps)
+
+
+def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
+    class _FakeCli:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def close(self):
+            return None
+
+        def get(self, name, allow_empty=False, mapped=False, **kw):
+            tbl = Table(cols=["N001", "N002"], rows=[["2026-10-30", "12.5"]], cmd="CWServ.fake")
+            return Dataset(name=name, table=tbl, params=[kw])
+
+        def get_bars(self, code, period="day", count=20, adjust=None):
+            return Bars([
+                Bar(market=1, code=code, date="20261030", open=10.0, high=11.0,
+                    low=9.5, close=10.5, vol=100.0, amount=105000.0, period=period),
+            ])
+
+    monkeypatch.setattr(cli, "Client", _FakeCli)
+
+    assert cli.main(["get", "lhb", "--date", "2026-10-30", "--format", "csv"]) == 0
+    csv_out = capsys.readouterr().out
+    assert csv_out.splitlines() == ["N001,N002", "2026-10-30,12.5"]
+
+    assert cli.main(["bars", "600519", "--count", "1", "--json"]) == 0
+    bars_payload = json.loads(capsys.readouterr().out)
+    assert bars_payload["data"][0]["code"] == "600519"
+    assert bars_payload["data"][0]["close"] == 10.5

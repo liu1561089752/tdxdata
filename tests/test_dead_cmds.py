@@ -3,8 +3,8 @@ r"""`dead` 档（本版本 App 未实现）**发请求之前**就被拦住 —�
 
 为什么这条判据值一条独立测试
 --------------------------
-`dead` 名单（`_engine/catalog/dead_cmds.json`，191 条）是**负证据**：本地实测
-那些命令回 `104`（App 未实现），且**没有任何一次 `rows>0` 正证据**。这类命令
+`dead` 名单（`_engine/catalog/dead_cmds.json`，**38 条**）是**负证据**：本地实测
+那些命令**服务端连响应都没有**（0 字节回包或被掐连接），状态判不了。这类命令
 真要发出去，服务端只会回空包 → 被重试逻辑误判成"疑似限流" → 白等 3 轮退避，
 还把**进程级**间隔从 2.2 s 往上顶。所以正确行为是：**一个字节都不发**。
 
@@ -107,7 +107,13 @@ def _client(reply=_PASS_REPLY):
 
 
 #: 三个**不同命名空间**的 dead 命令（名单里各一条，且 ctl 都在目录里）。
-_DEAD_CMDS = ("CWSearch.search", "CWServ.app_keyboard_ag_v2", "JJSServ.ph_zt_bxzj_ss")
+#: 2026-11-20 两轮修正后 dead 只剩 38 条，夹具跟着换了两轮（判据一字未改，只换样本）：
+#:   ① 原样本 `CWServ.app_keyboard_ag_v2` / `JJSServ.ph_zt_bxzj_ss` 已实测复活（184 → 133）；
+#:   ② 上一版样本 `CWServ.app_keyboard_xsb` 也在第二轮复活（133 → 38），
+#:      改为 `CWServ.app_zq_tdxdatacenter_gksccz`。三条的现状见
+#:      `catalog/revived_cmds.json` / `catalog/dead_cmds.json`。
+_DEAD_CMDS = ("CWSearch.search", "CWServ.app_zq_tdxdatacenter_gksccz",
+              "JJSServ.ph_datacenter_jjs_hsgt_v3_agbkxq")
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -199,6 +205,8 @@ def test_verified_tier_is_never_blocked():
 #: 已移出名单 191 → 184 并并入 verified）。行数是 Lead 真机跑的：
 #: `zcjj 4310 行 / xg_xgjx 10 行 / queryRandom 2 行 / jjs_jgxq 1 行 /
 #:  north_jg 8 行 / bzxj_sy_bkbd 1 行 / bzxj_sy_jgbd 1 行`。
+#: 2026-11-20 又两批实测复活（184 → 133 → 38），逐条记录在
+#: `tdxdata/_engine/catalog/revived_cmds.json`（共 146 条）；本节 7 条不受影响。
 _REVIVED_PRODUCTS = (
     ("zcjj", "CWServ.ph_jjzt_zcjj"),
     ("xg_xgjx", "CWServ.ph_zt_xg_xgjx"),
@@ -214,9 +222,11 @@ _REVIVED_PRODUCTS = (
 def test_revived_product_commands_are_no_longer_gated(name, cmd):
     """这 7 条**不再是 dead**：`get()` 也不许被 dead 闸拦（真机已实测有数据）。
 
-    2026-11-01 真机复验把 dead 名单从 191 条压到 184 条 —— **dead 档此后不含任何
-    产品命令**。这条守的是这个新不变量：一旦有人（或某次重生成）把这 7 条重新加回
-    `dead_cmds.json`，`tier_for` 立刻变回 `dead`、本用例立刻红。
+    2026-11-01 真机复验把 dead 名单从 191 条压到 184 条、2026-11-20 再压到 38 条 ——
+    **dead 档此后不含任何产品命令**（`get()` 可达的产品；`pb_products` 的
+    `CWSearch.search`(cwsearch) 还在名单里，但那条不算 `get()` 产品）。这条守的是这个
+    不变量：一旦有人（或某次重生成）把这 7 条重新加回 `dead_cmds.json`，
+    `tier_for` 立刻变回 `dead`、本用例立刻红。
 
     离线判据不是"取到数据"（假 Session 只能回假包），而是**请求真的发出去了**：
     `c._sess.calls` 非空 = 没有被本地 dead 闸拦在发请求之前。
