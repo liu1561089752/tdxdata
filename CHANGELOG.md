@@ -6,6 +6,12 @@
 ---
 
 ## [未发布]
+### 架构解耦与模块化重构（2026-12-17）
+
+- **抽离 `tdxdata/sections/pb_channels.py`**：将 `Client` 内 10 个扩展 PB 通道方法收口到统一 `_fetch_pb_table` 引擎（统一 `as_of` 提取、`EmptyResult` 检查与 `_FetchSpec` 组装），消除 `client.py` 180+ 行重复传输闭包。
+- **消除 `_engine/hq_pb.py` ↔ `_engine/hq_extra.py` 双向循环依赖**：将响应剥壳函数 `peel()` 独立抽至无环底层模块 `_engine/envelope.py`，移除 `hq_pb._call_peeled` 的函数内延迟 import；顺手清理 `hq_pb.decode_price_distribution` 重复解析 `head_cols` 的冗余代码。
+- **CLI 标准化扩展**：在 `tdxdata/cli.py` 提取 `_add_table_output_args` 公共参数注册 helper 并新增 `dde`、`tips` 实时取数子命令。
+
 ### APK 7615 深度盘口与历史逐笔产品化（2026-12-17）
 
 - **突破两项原不可用限制并补齐 5 条通道（`hq_pb` / `Client` / `AsyncClient` / `pb_specs.json` / `capabilities.py`）**：

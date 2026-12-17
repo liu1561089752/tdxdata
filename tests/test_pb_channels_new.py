@@ -276,3 +276,10 @@ def test_client_stage2_new_methods_and_empty_guard(monkeypatch):
     ):
         with pytest.raises(errors.EmptyResult):
             fn()
+
+
+def test_envelope_peel_shared_without_circular_import():
+    from tdxdata._engine import envelope, hq_extra
+
+    assert hq_pb._peel is envelope.peel
+    assert hq_extra.peel is envelope.peel

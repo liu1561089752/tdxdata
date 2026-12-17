@@ -91,6 +91,16 @@ def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
                          rows=[{"date": "2026-12-17", "time": "09:46", "code1": "002354", "name1": "天娱数科"}],
                          cmd="HQServ.PBPzxh")
 
+        def get_intraday_dde(self, symbol, *, kind=0):
+            return Table(cols=["minute_index", "code", "value"],
+                         rows=[{"minute_index": 0, "code": symbol, "value": 94787296.0}],
+                         cmd="HQServ.PBZSTDDE")
+
+        def get_stock_tips(self, symbol):
+            return Table(cols=["code", "type", "tip"],
+                         rows=[{"code": symbol, "type": 1, "tip": "分红提示"}],
+                         cmd="HQServ.PBTipinfo")
+
     monkeypatch.setattr(cli, "Client", _FakeCli)
 
     assert cli.main(["get", "lhb", "--date", "2026-10-30", "--format", "csv"]) == 0
@@ -117,3 +127,9 @@ def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
 
     assert cli.main(["signals", "--format", "csv"]) == 0
     assert capsys.readouterr().out.splitlines() == ["date,time,code1,name1", "2026-12-17,09:46,002354,天娱数科"]
+
+    assert cli.main(["dde", "600519", "--format", "csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["minute_index,code,value", "0,600519,94787296.0"]
+
+    assert cli.main(["tips", "600519", "--format", "csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["code,type,tip", "600519,1,分红提示"]

@@ -17,6 +17,7 @@
 | `xdxr.py` | 分红融资 | `get_xdxr` |
 | `boards.py` | 板块列表 / 成分股 | `get_boards` `get_board_members` |
 | `flow.py` | 资金流向 / 市场概览 | `get_capital_flow` `get_market_stat` |
+| `pb_channels.py` | 扩展 PB 通道产品层（分价/除权/竞价/盘口/逐笔等 10 通道） | `get_order_book` `get_history_ticks` 等 |
 | `macro.py` | **宏观域 typed 层**（18 个产品 / 44 个模式，列义逐条有算式证据） | `c.macro.*` |
 
 约定（见 `API设计.md` §2.7）

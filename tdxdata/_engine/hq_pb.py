@@ -113,6 +113,7 @@ import sys
 
 from . import pb as _pb                                        # noqa: E402
 from . import pb_api as tdx_pb_api                                       # noqa: E402
+from .envelope import peel as _peel                            # noqa: E402
 
 # 周期名 → PBFXT field4
 PERIOD = {
@@ -742,17 +743,11 @@ def intraday_samples(code: str, market=None, count=None, *, tries: int = 4):
 
 
 def _call_peeled(cmd: str, ctl: int, args: bytes, *, tries: int = 4):
-    """发一条 PB 命令并**剥壳**（`{"Length"}` / zlib / base64 可套娃）。
-
-    复用 `pb_api._raw_send`（它已经有重试/超时/限流闸门），本函数只多做一步 `peel`。
-    `hq_extra` 是**函数内导入**：`hq_extra` 模块级会 import 本模块，顶层导入会成环。
-    """
-    from . import hq_extra as _x
-
+    """发一条 PB 命令并剥壳（`{"Length"}` / zlib / base64 可套娃）。"""
     blob = tdx_pb_api._raw_send(ctl, cmd, args, tries=tries)
     if not blob:
         return None
-    return _x.peel(blob)
+    return _peel(blob)
 
 
 # ── PBFJB（分价表）────────────────────────────────────────────────────────
@@ -768,12 +763,10 @@ def decode_price_distribution(body: bytes) -> tuple[list[str], list[dict]]:
     """
     top = _read_fields(body)
     head_raw = _blob(top, 5)
-    head_cols = [_text([c], 1) or "" for c in _read_fields(head_raw)] if head_raw else []
-    # ListHead: repeated field 1 string
-    if head_raw:
-        head_cols = [v.decode("utf-8", "replace")
-                     for f, w, v, _o, _e in _read_fields(head_raw)
-                     if f == 1 and w == _WIRE_LEN]
+    head_cols = ([v.decode("utf-8", "replace")
+                  for f, w, v, _o, _e in _read_fields(head_raw)
+                  if f == 1 and w == _WIRE_LEN]
+                 if head_raw else [])
     rows = []
     for f, w, val, _o, _e in top:
         if f != 6 or w != _WIRE_LEN:

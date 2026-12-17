@@ -28,13 +28,12 @@ from __future__ import annotations
 import base64
 import json
 import struct
-import zlib
 
 from .. import errors
 from .. import symbols as _sym
 from . import datacenter as dc
 from . import pb_api as tdx_pb_api
-from . import zliblimit
+from .envelope import peel
 from .hq_pb import _bfield, _vfield      # 同一套手工 protobuf，别再造第三份
 
 __all__ = [
@@ -271,58 +270,8 @@ def _args_tickex(code, market, anchor="0", count=100):
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# 二、响应：剥外壳 + 平坦字段解析
+# 二、响应：剥外壳（委托 `envelope.peel`） + 平坦字段解析
 # ══════════════════════════════════════════════════════════════════════════
-_B64 = set(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")
-
-
-def peel(body: bytes) -> bytes:
-    """把响应外壳一层层剥掉：JSON 头 → zlib → base64 →（可能再一轮）。
-
-    实测三种外壳且会**套娃**（00-README §2.4）：
-
-    * `{"Length": "N","AttachLog": ""}` + `base64(protobuf)`
-    * `{"Length": "N","AttachLog": ""}` + `zlib(base64(protobuf))`  ← PBCombHQ 6 代码时是这层
-    * `{"AttachLog": ""}` + 裸 protobuf（请求体不带 `Base64:` 前缀时）
-
-    所以这里**循环剥到剥不动为止**（最多 4 轮），不假设层数。
-    """
-    for _ in range(4):
-        moved = False
-        if body[:1] == b"{":                       # 1) JSON 头
-            k = body.find(b"}")
-            if k > 0:
-                body = body[k + 1:]
-                moved = True
-        if body[:1] == b"\x78":                    # 2) zlib
-            try:
-                # SEC-2：这里原来是 `decompressobj().decompress(body)`（**无上限**），
-                # 探测链上同样能吃到炸弹。超限抛 ProtocolError → 上抛（不降级）。
-                body = zliblimit.inflate_limited(body, context="探测链剥 zlib 层时的")
-                moved = True
-            except errors.ProtocolError:
-                raise
-            except zlib.error:
-                # 探测链语义：「0x78 开头但解不开」= **不是 zlib**（形似而已），
-                # 继续走 base64/裸 protobuf 探测 —— 是控制流不是错误，
-                # 收窄成 zlib.error 保留静默（打 debug 会每帧噪声）。
-                pass
-        probe = body[:120]                         # 3) base64 文本
-        if probe and sum(1 for c in probe if c in _B64) > len(probe) * 0.95:
-            s = bytes(c for c in body if c in _B64)
-            for cut in range(4):
-                t = s[:len(s) - cut] if cut else s
-                try:
-                    dec = base64.b64decode(t + b"=" * ((4 - len(t) % 4) % 4))
-                except Exception:                  # noqa: BLE001
-                    continue
-                if len(dec) >= 4:
-                    body = dec
-                    moved = True
-                    break
-        if not moved:
-            break
-    return body
 
 
 def fields_raw(buf: bytes) -> list[tuple[int, int, object]]:

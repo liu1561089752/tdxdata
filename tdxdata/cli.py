@@ -3,7 +3,7 @@
 
 子命令分两类：
 * **纯离线（不建连）**：`doctor`、`products`、`cmds`、`caps`；
-* **实时取数（7615 TCP）**：`get`、`bars`、`pb`、`gbbq`、`ipo`、`book`、`signals`。
+* **实时取数（7615 TCP）**：`get`、`bars`、`pb`、`gbbq`、`ipo`、`book`、`signals`、`dde`、`tips`。
 """
 from __future__ import annotations
 
@@ -271,9 +271,31 @@ def _cmd_book(args: argparse.Namespace) -> int:
     return _emit_table(tbl, args.format, args.limit)
 
 
+def _add_table_output_args(parser: argparse.ArgumentParser, *,
+                           default_format: str = "table",
+                           default_limit: int = 30) -> None:
+    """为表格返回类子命令注册统一的 `--format` 与 `--limit` 参数。"""
+    parser.add_argument("--format", choices=("table", "json", "csv"), default=default_format,
+                        help=f"输出格式（默认 {default_format}）")
+    parser.add_argument("--limit", type=int, default=default_limit,
+                        help=f"table 模式最多显示行数（默认 {default_limit}）")
+
+
 def _cmd_signals(args: argparse.Namespace) -> int:
     with Client() as c:
         tbl = c.get_intraday_signals(kind=args.kind)
+    return _emit_table(tbl, args.format, args.limit)
+
+
+def _cmd_dde(args: argparse.Namespace) -> int:
+    with Client() as c:
+        tbl = c.get_intraday_dde(args.code, kind=args.kind)
+    return _emit_table(tbl, args.format, args.limit)
+
+
+def _cmd_tips(args: argparse.Namespace) -> int:
+    with Client() as c:
+        tbl = c.get_stock_tips(args.code)
     return _emit_table(tbl, args.format, args.limit)
 
 
@@ -336,9 +358,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_get.add_argument("--date", help="日期（替换 #date# 等日期占位符）")
     p_get.add_argument("--mapped", action="store_true", help="启用标准字段映射")
     p_get.add_argument("--allow-empty", action="store_true", help="0 行时不抛错")
-    p_get.add_argument("--format", choices=("table", "json", "csv"), default="table",
-                       help="输出格式（默认 table）")
-    p_get.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    _add_table_output_args(p_get)
     p_get.set_defaults(func=_cmd_get)
 
     p_bars = sub.add_parser("bars", help="实时读取 K 线（Client.get_bars）")
@@ -360,32 +380,35 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_gbbq = sub.add_parser("gbbq", help="实时读取股本变迁与真实除权除息（Client.get_gbbq）")
     p_gbbq.add_argument("code", help="6 位证券代码")
-    p_gbbq.add_argument("--format", choices=("table", "json", "csv"), default="table",
-                        help="输出格式（默认 table）")
-    p_gbbq.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    _add_table_output_args(p_gbbq)
     p_gbbq.set_defaults(func=_cmd_gbbq)
 
     p_ipo = sub.add_parser("ipo", help="实时读取新股申购日历（Client.get_ipo_calendar）")
     p_ipo.add_argument("--kind", type=int, choices=(0, 1), default=0,
                        help="0=A股（默认），1=港股")
-    p_ipo.add_argument("--format", choices=("table", "json", "csv"), default="table",
-                       help="输出格式（默认 table）")
-    p_ipo.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    _add_table_output_args(p_ipo)
     p_ipo.set_defaults(func=_cmd_ipo)
 
     p_book = sub.add_parser("book", help="实时读取个股五档盘口与详情（Client.get_order_book）")
     p_book.add_argument("code", help="6 位证券代码")
-    p_book.add_argument("--format", choices=("table", "json", "csv"), default="json",
-                        help="输出格式（默认 json）")
-    p_book.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    _add_table_output_args(p_book, default_format="json")
     p_book.set_defaults(func=_cmd_book)
 
     p_sig = sub.add_parser("signals", help="实时读取盘中异动信号流（Client.get_intraday_signals）")
     p_sig.add_argument("--kind", type=int, default=0, help="信号分类（默认 0）")
-    p_sig.add_argument("--format", choices=("table", "json", "csv"), default="table",
-                       help="输出格式（默认 table）")
-    p_sig.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    _add_table_output_args(p_sig)
     p_sig.set_defaults(func=_cmd_signals)
+
+    p_dde = sub.add_parser("dde", help="实时读取个股分时 DDE 序列（Client.get_intraday_dde）")
+    p_dde.add_argument("code", help="6 位证券代码")
+    p_dde.add_argument("--kind", type=int, default=0, help="统计口径（默认 0）")
+    _add_table_output_args(p_dde)
+    p_dde.set_defaults(func=_cmd_dde)
+
+    p_tips = sub.add_parser("tips", help="实时读取个股重要提示/除权预告（Client.get_stock_tips）")
+    p_tips.add_argument("code", help="6 位证券代码")
+    _add_table_output_args(p_tips)
+    p_tips.set_defaults(func=_cmd_tips)
 
     return parser
 
