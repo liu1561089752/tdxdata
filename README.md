@@ -40,27 +40,31 @@ with tdxdata.Client() as c:
 |---|---|
 | 日 / 周 / 月 / 季 K 线，前复权后复权 | `get_bars()` |
 | 1 / 5 / 15 / 30 / 60 分钟线 | `get_bars(period="1m")` |
-| 当日分时（最多 240 点，含均价） | `get_minutes()` |
-| **逐笔成交**（自动翻页） | `get_ticks()` |
-| 按代码批量报价（含量额） | `get_quotes()` |
-| 全市场代码枚举 | `get_market_page()` / `get_universe()` |
+| 当日分时（最多 240 点，含均价） | `get_minutes()` / `get_intraday_samples()` |
+| **五档买卖盘**（买一~卖五 + 内外盘/估值/笔数） | `get_order_book()` |
+| **当日与历史逐笔成交**（支持 `date=YYYYMMDD` 回溯） | `get_ticks()` / `get_history_ticks()` |
+| **分价表 / 集合竞价 / 分时 DDE / 异动信号** | `get_price_distribution()` / `get_auction()` / `get_intraday_dde()` / `get_intraday_signals()` |
+| **真实除权股本 / 新股日历 / 个股提示 / 个股资金流** | `get_gbbq()` / `get_ipo_calendar()` / `get_stock_tips()` / `get_stock_capital_flow()` |
+| 按代码批量报价（A 股 / 港股 15m 延时 / 美股 / 外汇 / 期货） | `get_quotes()` |
+| 期权 T 型链与期货日 K 线 | `get_option_chain()` / `get_futures_bars()` |
+| 全市场代码枚举与实时涨跌停家数 | `get_market_page()` / `iter_universe()` / `get_market_breadth()` |
 | 代码 → 名称 | `get_name()` |
 | 板块清单（6 类）与成分股 | `get_boards()` / `get_board_members()` |
 | 技术指标（EMA / RSI…） | `get_indicators()` |
 | 涨跌停价 | `get_price_limits()` |
-| 龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计…（502 个产品） | `get("产品名")` |
+| 龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计…（502 个产品 + 40 PB 通道） | `get("产品名")` / `call_pb("pb_...")` |
 | F10 / 财务报表 / 分红融资 | `get_f10()` / `get_finance()` / `get_xdxr()` |
 
 ### 取不到的（会明确抛异常，不返回假数据）
 
 | 不能取 | 原因 |
 |---|---|
-| **五档盘口**（买一卖一…） | 该通道没有买卖盘字段 |
-| **行业板块成分股** | 只有概念板块支持按板块取成分股 |
-| **年线 / 3 分钟线** | 服务端返回 0 行 |
-| **历史逐笔** | 只能取当日 |
-| **期货 / 期权 / 国债期货 / 外汇的合约 K 线/分时/五档** | **这些合约代码不在本数据源的证券表里** —— 库会抛 `OutOfScope`。⚠️ 注意归因：这**不是**「服务端不支持某个市场码」。已实证 `PBFXT` 的 `field3` 对已知代码是宽松的（`600519` 在 `field3=1/99/30` 三种下返回**逐位相同**的 K 线）。⚠️ 但也别读成「期货什么都没有」：**合约清单 / 会员持仓榜单 / 主力连续最新价快照**在数据中心侧实测可用（见「已知限制」第 17 条）。 |
-| **港股** | 港股**实时报价服务端是有的**（`PBCombHQ` + `setcode=31`），但**本库尚未实现**；港股 **K 线/分时没有通道**，港股清单也**无法枚举**。本库目前只覆盖 A 股 / 北交所 / 指数 / 板块 / 债券。 |
+| **行业板块成分股** | 只有概念板块支持按板块取成分股（行业板块走势走 `get_bars("881xxx")`） |
+| **年线 / 3 分钟线** | 服务端返回 0 行（客户端显式拒绝） |
+| **港股 K 线 / 分时与港股全量代码清单** | `get_quotes(["hk00700"])` 15 分钟延时报价与 `get_ipo_calendar(1)` 可用；7615 无港股 K 线通道、清单不可枚举 |
+| **商品期货分时/五档、国债期货、7727 专用外汇交叉盘** | 7615 主站已覆盖主力报价（`get_quotes(["28:MA2701"])`）与期货日 K（`get_futures_bars`）；7727 扩展市场与未锚定品种暂未接入 |
+| **日线中拆分盘后固定价格交易（15:05–15:30）** | 仅 `get_ticks` / `get_history_ticks` 可见 `InOutFlag=5` 的盘后成交 |
+| **单来源 IP 多连接并发提速** | 7615 按来源 IP 配额限流，`concurrency` 恒为 1 |
 
 ---
 
@@ -94,18 +98,39 @@ with tdxdata.Client() as c:
     # ② 当日分时（最多 240 点，盘中逐步给出）
     mins = c.get_minutes("000001")
 
-    # ③ 逐笔成交（自动翻页，按时间升序）
+    # ③ 五档盘口与详细估值（买一~卖五 + 内外盘 + 市盈率 + 总市值）
+    book = c.get_order_book("600519")
+    print(book.rows[0]["bid1"], book.rows[0]["ask1"], book.rows[0]["pe_ttm"])
+
+    # ④ 当日/历史逐笔成交（自动翻页，按时间升序）
     ticks = c.get_ticks("600519", count=300)
+    hist_ticks = c.get_history_ticks("600519", date=20261216, count=200)
 
-    # ④ 批量报价（含成交量/成交额）
-    qs = c.get_quotes(["600519", "000001", "399001", "881007"])
+    # ⑤ 批量报价（A股 / 港股延时 / 指数 / 板块）
+    qs = c.get_quotes(["600519", "000001", "399001", "hk00700"])
 
-    # ⑤ 数据中心产品（502 个之一）
+    # ⑥ 数据中心产品（502 个表格 + 40 个 PB 通道）
     d = c.get("holiday")
     print(d.table.shape, d.table.cols[:3])
     print(d.rows[0])            # Row 是 dict 语义，可按列名取值
     # (58, 6) ['N001', 'N002', 'N003']
     # Row{'N001': '2026-05-01', 'N002': '星期五', 'N003': '中国', ...}
+```
+
+### 零依赖命令行（CLI）
+
+安装后可直接在终端使用 `tdxdata` 或 `python -m tdxdata`：
+
+```bash
+tdxdata doctor                           # 离线自检版本、产品/命令目录与能力统计
+tdxdata products -s lhb                  # 关键词检索 502 个表格产品（--pb 查 40 个 PB 通道）
+tdxdata cmds --ns HQServ.PB --limit 20   # 检索 800 条命令目录
+tdxdata caps --instrument a_share        # 查看品种能力边界
+tdxdata get lhb --date 2026-10-30 --format csv
+tdxdata book 600519                      # 五档盘口与详情（JSON）
+tdxdata gbbq 600519 --format table       # 真实除权除息与股本变迁
+tdxdata signals --limit 20               # 盘中异动信号流
+tdxdata pb pb_zstdde --args '{"Head":{"Target":0},"Code":"600519","Setcode":"1","Type":0}'
 ```
 
 ### 返回类型
@@ -234,8 +259,12 @@ c.get_bars(("sh", "000300"))         # 沪深300 —— 与深市代码段冲突
 | 1 / 5 / 15 / 30 / 60 分钟线 | 1 分钟线约覆盖 2 个交易日 |
 | 当日分时 | 最多 240 点，含均价；盘中只给到当前时刻 |
 | 复权 | 前复权 / 后复权 / 不复权，服务端计算 |
-| 逐笔成交 | 自动翻页、去重、按时间升序 |
-| 批量报价 | 沪深/创业板/科创/北交所/指数/板块指数，含成交量与成交额 |
+| 五档盘口与详细详情 | `get_order_book` 返回买一~买五/卖一~卖五、内外盘、成交笔数、量比、换手率、涨跌停与 PE |
+| 当日与历史逐笔成交 | 自动翻页、去重、按时间升序；`get_history_ticks(date=YYYYMMDD)` 支持按日回溯 |
+| 分价 / 竞价 / 除权 / 新股 | 分价成交分布（`PBFJB`）、集合竞价试撮（`PBAuction`）、真除权股本（`PBGbbq`）、A/港新股日历（`PBXgsg`） |
+| 个股 DDE / 资金 / 提示 / 信号 | 分时 DDE（`PBZSTDDE`）、个股逐日资金流（`PBONEZJLX`）、个股提醒（`PBTipinfo`）、盘中异动（`PBPzxh`） |
+| 全资产批量报价 | A 股/北交所/港股(15m延时)/美股/外汇/期货/期权；支持 `batch=100~447` 与 `on_missing` 三态 |
+| 期权链与期货 K 线 | `get_option_chain`（三步期权 T 型链）、`get_futures_bars`（经典二进制期货日 K） |
 | 技术指标 | EMA / RSI 等，与 K 线逐行对齐 |
 | 涨跌停价 | 主板 ±10%、双创 ±20%、北交所 ±30%、转债 ±20%、基金与 B 股按 0.001 取整 |
 | 板块清单 | 六类：行业一/二/三级 30 / 128 / 345，概念 269，风格 158，地区 32 |
@@ -353,10 +382,23 @@ with tdxdata.Client() as c:
 
 | 方法 | 返回 | 说明 |
 |---|---|---|
-| `products(domain=None)` | `list[ProductInfo]` | 502 个数据产品，可按域过滤 |
+| `products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 502 个数据产品，支持按域或关键词过滤 |
+| `pb_products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 40 个非表格/PB 扩展通道清单 |
 | `domains()` | `list[str]` | 17 个域 |
 | `capabilities(*, instrument=None, available_only=False)` | `Table` | **能力边界表**：品种 × 接口 × 有无 × 依据 × 绕法；静态注册表，**一个请求都不发**；筛完为空抛 `EmptyResult` |
 | `get_bars(symbol, period, count, adjust)` | `list[Bar]` | K 线；`count > 416` 自动翻页 |
+| `get_futures_bars(symbol, market, count)` | `Table` | 商品期货日 K（经典二进制 `0x122E`） |
+| `get_order_book(symbol)` | `Table` | **五档买卖盘与个股详细盘口**（`PBHQInfo`：`bid1~5`/`ask1~5`/内外盘/CJBS/ZTPrice/PE/总市值） |
+| `get_history_ticks(symbol, *, date=0, count=200)` | `Table` | **按日回溯逐笔成交**（`PBEXTick`：`date=YYYYMMDD`，向前翻页去重） |
+| `get_price_distribution(symbol, *, date=0)` | `Table` | 分价表（`PBFJB`：价位 `price`、成交量 `vol`、主买 `buy_vol`、主卖 `sell_vol`） |
+| `get_gbbq(symbol)` | `Table` | 股本变迁与真实除权除息历史（`PBGbbq`：派现/送转/配股/流通与总股本） |
+| `get_auction(symbol, *, count=200)` | `Table` | 集合竞价逐秒试撮序列（`PBAuction`：`09:15–09:25`/`14:57–15:00`） |
+| `get_ipo_calendar(kind=0)` | `Table` | 新股申购与待上市日历（`PBXgsg`：`kind=0` A 股、`kind=1` 港股） |
+| `get_stock_capital_flow(symbol, *, only_today=False, count=30)` | `Table` | 单只个股历史/当日逐日资金流（`PBONEZJLX`：`vol_sum`/`amount_sum`/`trade_count`） |
+| `get_intraday_dde(symbol, *, kind=0)` | `Table` | 个股分时 DDE 240 节点累计成交额与分档统计（`PBZSTDDE`） |
+| `get_stock_tips(symbol)` | `Table` | 个股分红实施、风险提醒文本（`PBTipinfo`） |
+| `get_intraday_signals(*, kind=0, last_hms=0)` | `Table` | 全市场盘中异动与板块信号流（`PBPzxh`） |
+| `option_underlyings()` / `option_months()` / `get_option_chain()` | `list/Table` | 50ETF/300ETF 等期权标的、月份与 T 型报价链 |
 | `get_breadth(code, count, adjust)` | `Table` | 非价格序列（涨跌家数/停板家数/新低点位），命名字段；未登记代码抛 `NotSupportedError`；只支持日线 |
 | `get_market_breadth(view="summary")` | `Table` | **实时**涨跌家数（`summary` 五列：涨/跌/平/涨停/跌停；`minute` 逐分钟）；与 `get_market_stat("updown")` 的**历史 30 日**不是一回事，`meta["as_of"]` 恒 `None` 并带说明 |
 | `get_intraday_samples(symbols, count=None)` | `Table` | 多代码**当日分时点位**（`points` 为 list，逐点非抽样）；⚠️ 仅指数 `999999` 实证，个股未复核（实验性）；`count` 只做本地截尾 |
@@ -380,7 +422,9 @@ with tdxdata.Client() as c:
 | `get_xdxr(symbol)` | `Table` | 分红融资 |
 | `get_capital_flow(symbols=None)` | `Table` | 资金流排行 / 单码 / 批量 |
 | `get_market_stat(kind)` | `Table` | 涨跌停家数 / 行业涨跌 / 情绪 |
-| `get(name, allow_empty=False, *, mapped=False, **params)` | `Dataset` | 数据中心产品（表格在 `.table`）；`mapped=True` 时对**已登记列义**的产品返回标准字段 + 逐行 `raw`，未登记的产品抛 `ValueError`（默认 False，原始列契约不变） |
+| `get(name, allow_empty=False, *, mapped=False, **params)` | `Dataset` | 数据中心产品（表格在 `.table`）；支持 `.to_csv()`、`.head()`、`.tail()`、`.filter()` |
+| `call_cmd(cmd, *, code=None, date=None, params=None)` | `Table` | 按 800 条命令目录自动填 `ctl`/形态/占位符调用任意命令 |
+| `call_pb(cmd, ctl=None, args=None)` | `tuple/dict/list` | 直调 `pb_products()` 40 个扩展通道或自定义 `HQServ.PB*` |
 | `call(cmd, ctl, params)` | `Table` | 直调底层命令，参数给错抛 `ParamError` |
 | `timeliness(kind, **kw)` | `dict` | **取数前问时效**：四态 + 服务器时刻 + 收盘截止（15:35） |
 | `rate_stats()` | `dict` | 当前节流间隔、被限流次数、冷却主机数 |
@@ -398,10 +442,10 @@ with tdxdata.Client(cache="auto") as c:
 tdxdata.ttl_for_cmd("hg_gdp")      # 2592000（秒），可自查某个产品的缓存时长
 ```
 
-## 直接调命令目录里的任意命令（`Client.call_cmd`）
-> PB 通道（`pb_products` 的 40 条非表格接口）**不走这里、也不走 `get()`**：正确调法是 `pb_api.call_pb(cmd, ctl)`（`args=None` 让它内部套模板），详见 [docs/VERIFICATION.md §7.1](docs/VERIFICATION.md)。
+## 直接调命令目录里的任意命令（`Client.call_cmd` 与 `Client.call_pb`）
+> PB 通道（`pb_products` 的 40 条非表格接口及 `HQServ.PB*`）可直接用 `c.call_pb("pb_zstdde", args=...)` 或类型化方法（如 `get_order_book` / `get_history_ticks` / `get_gbbq`），详细抓包细节见 [docs/VERIFICATION.md §7.1](docs/VERIFICATION.md)。
 
-产品层 `get()` 只有**502 条**封装好的产品，而命令目录里有**740 条** —— 剩下那 300 多条以前只能手抄 `ctl` 加手拼参数。`call_cmd()` 把这两件事交给目录（`tdxdata.ctlmap`）查表：
+产品层 `get()` 只有**502 条**封装好的产品，而命令目录里有**800 条** —— 剩下近 300 条以前只能手抄 `ctl` 加手拼参数。`call_cmd()` 把这两件事交给目录（`tdxdata.ctlmap`）查表：
 
 ```python
 import tdxdata
@@ -566,16 +610,15 @@ per-host 桶机制本身工作正常（`hosts_tracked` 0→4），但**桶独立
 服务端有频率限制。库已内置节流（约 2.2 秒一次）和自动重连，正常使用不会触发；
 自己开多进程并发才是最常见原因，同一进程内多个 `Client` 是安全的。
 
-**Q：为什么没有五档盘口？**
-这条通道的服务端响应里没有买卖盘字段。库不会返回假数据，
-调用相关方法会抛 `NotSupportedError` 而不是给你一堆空值。
+**Q：能拿到五档盘口吗？**
+可以。请使用单股盘口接口 `c.get_order_book("600519")`，底层通过 `HQServ.PBHQInfo`（ctl `0x11`、`BspNum=5`）真实返回买一~买五、卖一~卖五及内外盘、成交笔数、PE 等字段；批量快照 `get_quotes` 所用的 `PBCombHQ` 仍不含五档列。
 
 **Q：为什么有些列名是 `N001` / `c3` / `f4`？**
 服务端不返回中文表头，库也不替它编名字 —— 编了你就分不清"真的是这个含义"还是"库猜的"。
 这类字段原值完整保留在 `raw` 里，`docs/VERIFICATION.md` 列了哪些字段为什么没定名。
 
 **Q：能取历史逐笔吗？**
-只能取当日。
+可以。`get_ticks` 走 `PBTickEx` 仅取当日；如需按指定历史日期回溯逐笔，请调用 `c.get_history_ticks("600519", date=20261216)`（底层走 `HQServ.PBEXTick`）。
 
 **Q：Windows 能用吗？**
 能，纯 socket，跨平台，无编译依赖。
@@ -668,34 +711,19 @@ with tdxdata.Client() as c:
 
 ### 二、拿不到的东西（品种与接口边界）
 
-**10. 期货 / 期权 / 国债期货 / 外汇的合约行情：不在数据源证券表内（专题数据另说，见第 17 条）**
-- 现象：`PBFXT`/`PBZST`/`PBCombHQ`/`PBMultiHQ` × 6 个市场码（7/8/28/29/30/31）× 30 个合约代码
-  = **全部为空**，且 `ERR_-1000` 出现 **0 次**；`get_bars("IF00")` 在 `symbols.parse` 层就报错
-  （一个字节都没发出）。
-- 为什么：**这些代码不在证券表里**。⚠️ 注意这**不是**"市场码被拒" —— `field3` 对已知代码是
-  **宽松**的：把铁定存在的 `600519` 塞进 `field3=99`（不存在的市场码）服务端照样回同一份 K 线
-  （`Close=1355.900024` 逐位相同）。所以别再归因到市场码上。
-- 怎么办：**行情类（K 线/分时/五档）无通道**，别再去试 7/8/28/29/30/31，那只会白烧请求还把主机打进冷却。
-  但**「期货完全没有」是错的**：合约清单 / 会员持仓榜单 / 主力连续最新价快照在 7615 数据中心侧实测可用
-  （`qhlhb_sy` / `qhlhb_jcgc` / `tdxrb_qh` / `qh_hqpd_qhhy`），详见第 17 条。
-- 补充（外汇现货另有线索，但只是笔记证据）：EX **扩展市场通道（端口 7727，另一套服务器）**的报价只**见于笔记/在线探针**
-  （《汇率抓包新增接口.md》§十二:286-307，2026-10-22，快照不是承诺）；**31 份 pcap 里 7709/7727/7708 各 0 帧、
-  `USDCNY` 字符串 0 次命中**，所以 7727 侧**不能当抓包实测**。本库未接入。
-  另注意 `ph_cfg_fx_sczb`（产品 `sczb`）/ `ph_cfg_fx_jjhqpd`（产品 `jjhqpd`）**不是外汇**：
-  `fx` 是「分析」，前者是 15 项 A 股市场指标、后者是 10 只境内 ETF 盘点，零汇率字段。
-- 依据：`§12.1` / `reports/refactor/probe/Q1Q2/` / `reports/eval3/findings/M4-fx-futures.md` §3-4
+**10. 期货 / 期权 / 国债期货 / 外汇的边界（已打通部分报价/日K/期权链，7727 扩展盘未接入）**
+- 现象：`get_bars("IF00")` 在 `symbols.parse` 层即显式拒绝；但 `get_quotes(["28:MA2701"])`、`get_quotes(["fxUSDCNH"])`、`get_quotes(["usNVDA"])`、`get_futures_bars("MA2612", 28)` 与 `get_option_chain("510050", 2611)` 已可正常取数。
+- 为什么：7615 主站实测支持带年月合约的 `PBCombHQ` 报价（28/29/30/66）、经典二进制 `0x122E` 期货日 K 与 `PBQQ*` 三步期权链，而商品期货分时/五档、国债期货与 7727 专用外汇交叉盘仍无已验证抓包通道（`ph_cfg_fx_sczb`/`jjhqpd` 为 A 股/ETF 指标而非外汇）。
+- 怎么办：全资产报价走 `get_quotes`，商品期货日线走 `get_futures_bars`，期权走 `get_option_chain`，专题榜单走 `qhlhb_sy`/`tdxrb_qh`；7727 专用通道暂不接入。
+- 依据：`§12.1` / `capabilities.py` / `reports/eval3/findings/M4-fx-futures.md` §3-4
 
-**11. 港股：报价通道存在但本库未实现；K 线/分时无通道；清单不可枚举**
-- 现象：`get_bars("00700")` 拿不到腾讯（5 位码会被**显式拒绝**，见第 12 条）。
+**11. 港股：实时报价与新股申购已打通；K 线/分时无通道；清单不可枚举**
+- 现象：`get_quotes(["hk00700"])` 与 `get_ipo_calendar(kind=1)` 可正常返回腾讯等港股延时报价（15 分钟延时）与港股新股日历；`get_bars("00700")` 仍拒绝（见第 12 条）。
 - 为什么：**三件事必须分开说** ——
-  ① `PBCombHQ` + `setcode=31` **实测能回港股实时报价**（腾讯控股 385.200、阿里巴巴－Ｗ 97.000、
-  汇丰控股 134.300，14 个码里 13 个正确解析并带中文名，**且支持批量**）→ 服务端有，**本库未实现**；
+  ① `PBCombHQ` + `setcode=31` 已接入 `get_quotes(["hk00700"])`（15 分钟延时 `DELAYMIN=15`）；
   ② `PBFXT`/`PBZST` **没有港股通道** → K 线/分时拿不到；
   ③ `PBMultiHQ` 所有域的 `Code` 长度**恒为 6**、5 位码出现 0 次 → **清单不可枚举**。
-  ⚠️ **不许把这句写成"服务端不支持港股"** —— 服务端明明回得出腾讯的价。
-- 怎么办：目前没有公开接口能取。也别指望用 `call()` 发 `PBCombHQ`（那是二进制 protobuf，
-  JSON 通道发不出去）。未经批量/延时/名称语义验证就开接口，本库不做（§8）。
-- 依据：`§12.1` / `§12.8` 第 4 条 / `probe/Q1Q2/`
+- 依据：`§12.1` / `§12.8` / `capabilities.py`
 
 **12. 非 6 位数字代码显式拒绝（不做左补零）**
 - 现象：`get_bars("00700")` 抛 `OutOfScope`，而不是返回别人的数据。
@@ -725,12 +753,11 @@ with tdxdata.Client() as c:
 - 怎么办：要指定板块请用 `get_board_members`（成分）或 `get_bars("881xxx")`（点位）。
 - 依据：`§13.1` 阶段 2 / 本库 `sections/boards.py`
 
-**16. 五档盘口（买一~卖五）不存在**
-- 现象：`Quote` 上没有 `bid*`/`ask*` 字段，也没有取盘口的公开方法。
-- 为什么：**协议层没有买卖盘字段** —— `HQServ` 回包里没有 bid/ask 列，且 `PBMultiHQ` 没有代码位
-  （2026-10-25 解构确认）。不是本库没解析。
-- 怎么办：最优价用 `get_quotes(...).NOW`；一页行情用 `get_market_page`。
-- 依据：`§3.2` / `__init__` 能力表
+**16. 批量快照不含五档盘口，单只五档请用 `get_order_book`**
+- 现象：`Quote`（`get_quotes` / `get_market_page`）上没有 `bid1~5` / `ask1~5` 字段，`PBCombHQ` 与 `PBMultiHQ` 协议列本身不含买卖盘。
+- 新进展（2026-12-17）：`HQServ.PBHQInfo` 在传入 `HasHQInfo=1,...,BspNum=5` 时会返回完整五档买卖盘（`BspInfo` 买一~买五/卖一~卖五）及内外盘/CJBS/PE，现已封装为 `Client.get_order_book(symbol)`。
+- 怎么办：多只股票批量报价用 `get_quotes`；单只股票五档盘口与估值详情用 `get_order_book`。
+- 依据：`capabilities.py` / APK `pb_hqinfo_req/ans` & 7615 实测
 
 **17. 期货：合约 K 线/分时/五档无通道，但合约清单 / 会员持仓榜单 / 主力连续快照在数据中心侧可用**
 - 现象：`c.products()` 里能看到 3 个 `qh_` 前缀产品（`qh_cdzl` / `qh_bkzs` / `qh_qhhy`），很容易被
