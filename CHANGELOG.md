@@ -6,6 +6,16 @@
 ---
 
 ## [未发布]
+### APK 7615 深度盘口与历史逐笔产品化（2026-12-17）
+
+- **突破两项原不可用限制并补齐 5 条通道（`hq_pb` / `Client` / `AsyncClient` / `pb_specs.json` / `capabilities.py`）**：
+  * `Client.get_order_book(symbol)`（`HQServ.PBHQInfo`，ctl `0x11` + `BspNum=5`）：打通**五档买卖盘**（`bid1`..`bid5` / `ask1`..`ask5` 及对应挂单量）、内外盘、成交笔数、量比、换手率、均价、涨跌停价、总市值与动态/TTM 市盈率（完整 `CwInfo`/`StatInfo` 保留在 `row["raw"]`）。
+  * `Client.get_history_ticks(symbol, *, date=0, count=200, max_pages=20)`（`HQServ.PBEXTick`，ctl `0x11`）：突破 `PBTickEx` 仅限当日的限制，支持传入 `date=YYYYMMDD` **按日期回溯历史逐笔成交**，自动向前翻页去重并按时间升序排列。
+  * `Client.get_intraday_dde(symbol, *, kind=0)`（`HQServ.PBZSTDDE`，ctl `0x11`）：个股分时 DDE 240 节点累计成交额与 4 组分档统计。
+  * `Client.get_stock_tips(symbol)`（`HQServ.PBTipinfo`，ctl `0x12`）：个股分红实施、退市风险等重要提示列表。
+  * `Client.get_intraday_signals(*, kind=0, last_hms=0)`（`HQServ.PBPzxh`，ctl `0x0F`）：盘中异动与板块信号流（触发时间、信号类型/描述、关联板块与标的）。
+- **CLI 与文档/门禁同步**：新增 `book`、`signals` 子命令；在 `tests/fixtures/pb_new/` 增补 6 份实网回包夹具并在 `test_pb_channels_new.py`、`test_symbol_scope.py`、`test_meta_coverage.py`、`test_fetch_contract.py`、`test_cli.py` 补充全套覆盖（`1794 → 1813 passed`）。
+
 ### APK 7615 通道产品化（2026-12-17）
 
 - **5 条实测 PB 通道完整产品化（`hq_pb` / `Client` / `AsyncClient` / `pb_specs.json` / `capabilities.py`）**：

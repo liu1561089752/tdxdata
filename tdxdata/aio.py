@@ -282,6 +282,26 @@ class AsyncClient:
         """`await` 版 `Client.get_stock_capital_flow`（单只个股资金流向 PBONEZJLX）。"""
         return await self._run(self._c.get_stock_capital_flow, symbol, *a, **kw)
 
+    async def get_order_book(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_order_book`（五档买卖盘与详细盘口 PBHQInfo）。"""
+        return await self._run(self._c.get_order_book, symbol, *a, **kw)
+
+    async def get_history_ticks(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_history_ticks`（按日期回溯逐笔成交 PBEXTick）。"""
+        return await self._run(self._c.get_history_ticks, symbol, *a, **kw)
+
+    async def get_intraday_dde(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_intraday_dde`（分时 DDE 累计成交额 PBZSTDDE）。"""
+        return await self._run(self._c.get_intraday_dde, symbol, *a, **kw)
+
+    async def get_stock_tips(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_stock_tips`（个股重要提示 PBTipinfo）。"""
+        return await self._run(self._c.get_stock_tips, symbol, *a, **kw)
+
+    async def get_intraday_signals(self, *a, **kw):
+        """`await` 版 `Client.get_intraday_signals`（盘中异动信号流 PBPzxh）。"""
+        return await self._run(self._c.get_intraday_signals, *a, **kw)
+
     async def get_market_page(self, *a, **kw):
         """`await` 版 `Client.get_market_page`（市场行情一页，2026-10-25 新增）。"""
         return await self._run(self._c.get_market_page, *a, **kw)

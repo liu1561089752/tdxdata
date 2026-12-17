@@ -178,3 +178,101 @@ def test_client_call_pb_dispatch_and_validation(monkeypatch):
     # 4) 未知命令且未传 ctl → NotSupportedError
     with pytest.raises(errors.NotSupportedError):
         c.call_pb("HQServ.UnknownPBCommand")
+
+
+def test_decode_order_book_fixture():
+    body = (_FIX_DIR / "pbhqinfo_600519.bin").read_bytes()
+    cols, rows = hq_pb.decode_order_book(body)
+    assert "bid1" in cols and "ask5_vol" in cols and "pe_ttm" in cols
+    assert len(rows) == 1
+    r = rows[0]
+    assert r["code"] == "600519" and r["name"] == "贵州茅台"
+    assert r["date"] == "2026-12-17" and r["time"] == "15:30:00"
+    assert r["bid1"] == 1512.0 and r["bid1_vol"] == 15
+    assert r["ask1"] == 1512.03 and r["ask1_vol"] == 1
+    assert r["inside"] == 11671 and r["outside"] == 12239
+    assert r["trade_count"] == 19270
+    assert len(r["bids"]) == 5 and len(r["asks"]) == 5
+
+
+def test_decode_history_ticks_fixture_and_pagination(monkeypatch):
+    body = (_FIX_DIR / "pbextick_600519_hist.bin").read_bytes()
+    page = hq_pb.decode_ext_ticks_page(body)
+    assert page["date"] == "2026-12-16"
+    assert page["start_idx"] == 4004 and page["total_num"] == 4054
+    assert len(page["rows"]) == 50
+    assert page["rows"][-1]["price"] == 1514.02
+
+    calls = []
+
+    def fake_call(cmd, ctl, args, tries=4):
+        calls.append((cmd, args))
+        if len(calls) == 1:
+            return body
+        return (_FIX_DIR / "pbextick_600519.bin").read_bytes()
+
+    monkeypatch.setattr(hq_pb, "_call_peeled", fake_call)
+    cols, rows = hq_pb.ext_ticks("600519", 1, date=20261216, count=60, max_pages=3)
+    assert cols == ["date", "time", "second", "price", "vol"]
+    assert len(rows) == 55
+    assert len(calls) == 3
+
+
+def test_decode_intraday_dde_fixture():
+    body = (_FIX_DIR / "pbzstdde_600519.bin").read_bytes()
+    cols, rows = hq_pb.decode_intraday_dde(body)
+    assert cols == ["minute_index", "code", "value"]
+    assert len(rows) == 240
+    assert rows[0]["minute_index"] == 0 and rows[0]["code"] == "600519"
+    assert abs(rows[-1]["value"] - 3616596480.0) < 10.0
+    assert len(rows[-1]["raw"]["rates"]) == 4
+
+
+def test_decode_stock_tips_and_signals_fixtures():
+    cols_t, rows_t = hq_pb.decode_stock_tips((_FIX_DIR / "pbtipinfo_600519.bin").read_bytes())
+    assert cols_t == ["code", "type", "tip"]
+    assert rows_t and "256.00" in rows_t[0]["tip"]
+
+    cols_s, rows_s = hq_pb.decode_intraday_signals((_FIX_DIR / "pbpzxh.bin").read_bytes())
+    assert "signal_desc" in cols_s and "code1" in cols_s
+    assert len(rows_s) == 200
+    assert rows_s[0]["date"] == "2026-12-17" and rows_s[0]["time"] == "09:46"
+    assert rows_s[0]["code1"] == "002354" and rows_s[0]["name1"] == "天娱数科"
+
+
+def test_client_stage2_new_methods_and_empty_guard(monkeypatch):
+    c = _bare_client()
+    mapping = {
+        "HQServ.PBHQInfo": (_FIX_DIR / "pbhqinfo_600519.bin").read_bytes(),
+        "HQServ.PBEXTick": (_FIX_DIR / "pbextick_600519_hist.bin").read_bytes(),
+        "HQServ.PBZSTDDE": (_FIX_DIR / "pbzstdde_600519.bin").read_bytes(),
+        "HQServ.PBTipinfo": (_FIX_DIR / "pbtipinfo_600519.bin").read_bytes(),
+        "HQServ.PBPzxh": (_FIX_DIR / "pbpzxh.bin").read_bytes(),
+    }
+    monkeypatch.setattr(hq_pb, "_call_peeled", lambda cmd, ctl, args, tries=4: mapping[cmd])
+
+    ob = c.get_order_book("600519")
+    assert ob.rows[0]["bid1"] == 1512.0 and ob.provenance.as_of == "2026-12-17 15:30:00"
+
+    ht = c.get_history_ticks("600519", date=20261216, count=50)
+    assert len(ht) == 50 and ht.provenance.as_of.startswith("2026-12-16 ")
+
+    dde = c.get_intraday_dde("600519")
+    assert len(dde) == 240 and dde.provenance.as_of is None
+
+    tips = c.get_stock_tips("600519")
+    assert len(tips) >= 1 and tips.provenance.as_of is None
+
+    sigs = c.get_intraday_signals()
+    assert len(sigs) == 200 and sigs.provenance.as_of.startswith("2026-12-17 ")
+
+    monkeypatch.setattr(hq_pb, "_call_peeled", lambda *a, **k: None)
+    for fn in (
+        lambda: c.get_order_book("600519"),
+        lambda: c.get_history_ticks("600519", date=20261216),
+        lambda: c.get_intraday_dde("600519"),
+        lambda: c.get_stock_tips("600519"),
+        lambda: c.get_intraday_signals(),
+    ):
+        with pytest.raises(errors.EmptyResult):
+            fn()

@@ -189,6 +189,33 @@ CAPABILITIES: tuple[Capability, ...] = (
         workaround="分档净流入数组（Vol/Amo/VolNum）口未在服务端标注，原样保留在 row['raw']",
     ),
     Capability(
+        name="个股分时 DDE 累计成交额与分档统计（PBZSTDDE）",
+        instrument="a_share",
+        interface="get_intraday_dde",
+        available=True,
+        reason="HQServ.PBZSTDDE（ctl=0x11）：返回当日 240 个分时节点累计成交额（value）及 4 组分档统计",
+        evidence="APK pb_zstdde_req/ans + 7615 实测 600519（240 点，末点 3616596480.0 与成交额一致）",
+        workaround="4 组 Rate 分档桶序未在服务端标注，原样保留在 row['raw']['rates']",
+    ),
+    Capability(
+        name="个股重要提示 / 分红除权预告（PBTipinfo）",
+        instrument="a_share",
+        interface="get_stock_tips",
+        available=True,
+        reason="HQServ.PBTipinfo（ctl=0x12）：返回单只个股分红实施、退市风险等即时提示文本列表",
+        evidence="APK pb_tipinfo_req/ans + 7615 实测 600519（回包含 12 月 18 日分红提示）",
+        workaround="提示文本按条展示，无统一表级日期",
+    ),
+    Capability(
+        name="盘中异动与板块信号流（PBPzxh）",
+        instrument="a_share",
+        interface="get_intraday_signals",
+        available=True,
+        reason="HQServ.PBPzxh（ctl=0x0F）：返回全市场实时盘中异动触发时刻、信号类型、板块名称与关联标的",
+        evidence="APK pb_pzxh_ans + pb_signaldata + 7615 实测（单页 200 条异动记录）",
+        workaround="最多关联 3 只标的，第 2/3 只及板块码保留在 row['raw']",
+    ),
+    Capability(
         name="创业板（30xxxx）板块域枚举",
         instrument="a_share",
         interface="get_universe",
@@ -228,24 +255,24 @@ CAPABILITIES: tuple[Capability, ...] = (
         workaround="年线用日线自己聚合；3 分钟线用 1 分钟线重采样（本库不代做）",
     ),
     Capability(
-        name="历史逐笔（非当日）",
+        name="历史逐笔成交（按日期回溯）",
         instrument="a_share",
-        interface="",
-        available=False,
-        reason="`PBTickEx` 只回**当日**逐笔：协议入参里没有「按日期取历史逐笔」这一位，"
-               "不是本库没实现",
-        evidence="§13.1 / README 能力表（「历史逐笔：只能取当日」）",
-        workaround="要历史只能自己每天落盘累积（别把缺数据填 0）",
+        interface="get_history_ticks",
+        available=True,
+        reason="HQServ.PBEXTick（ctl=0x11）支持 `Date=YYYYMMDD` 按日查询并向前翻页（`get_ticks` 所用 "
+               "PBTickEx 仍只取当日；两通道行结构一致）",
+        evidence="APK pb_tick1_req/ans + 7615 实测 600519（date=20261216 实测 4054 笔可分页回溯）",
+        workaround="只查当日且需 `Tick` 模型列表请用 get_ticks；按日期回溯请用 get_history_ticks",
     ),
     Capability(
-        name="五档盘口（买一~卖五）",
+        name="五档盘口（买一~卖五）与个股详细盘口",
         instrument="a_share",
-        interface="",
-        available=False,
-        reason="协议层没有买卖盘字段：HQServ 回包里没有 bid/ask 列，且 PBMultiHQ 没有代码位"
-               "（2026-10-25 解构确认）；不是本库没解析，是服务端不给",
-        evidence="§3.2 / __init__ 能力表",
-        workaround="最优价用 get_quotes(...).NOW；行情列表用 get_market_page",
+        interface="get_order_book",
+        available=True,
+        reason="HQServ.PBHQInfo（ctl=0x11）传入 BspNum=5 时返回真实买一~买五、卖一~卖五与内外盘/"
+               "成交笔数/换手率/涨跌停/总市值/PE（批量快照 PBCombHQ 仍不含买卖盘）",
+        evidence="APK pb_hqinfo_req/ans + 7615 实测 600519（5 档 bid/ask 与 CJBS=19270）",
+        workaround="批量取多股基础现价请继续用 get_quotes；单股五档盘口请用 get_order_book",
     ),
     # ── 北交所 ────────────────────────────────────────────────────────────
     Capability(

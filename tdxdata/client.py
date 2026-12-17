@@ -3129,6 +3129,140 @@ class Client:
             extra={"code": code, "market": market, "only_today": only_today},
         ))
 
+    def get_order_book(self, symbol: str | tuple) -> Table:
+        """**五档买卖盘与个股详细盘口**（`HQServ.PBHQInfo`，ctl `0x11`）。
+
+        返回单行 `Table`，包含买一~买五（`bid1`..`bid5` / `bid1_vol`..`bid5_vol`）、
+        卖一~卖五（`ask1`..`ask5` / `ask1_vol`..`ask5_vol`）、内外盘、成交笔数、
+        量比、换手率、均价、涨跌停价、总市值、动态/TTM 市盈率与总/流通股本；
+        完整 `CwInfo` / `StatInfo` 等原样保留在 `row["raw"]`。
+        """
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+
+        def transport():
+            got = _pb.order_book(code, market=market)
+            if not got or not got[1]:
+                return ([], []), None
+            cols, rows = got
+            r0 = rows[0]
+            d = r0.get("date")
+            t = r0.get("time")
+            as_of_str = ("%s %s" % (d, t)) if (d and t) else d
+            return (cols, rows), as_of_str
+
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBHQInfo", ctl=_pb.HQINFO_FULL_CTL,
+            transport=transport,
+            codec=lambda got: (got[0][0], got[0][1]),
+            empty_msg="PBHQInfo 未返回盘口数据（%s）" % code,
+            judge=lambda info: timeliness.judge_intraday(
+                info, cutoff=timeliness.CLOSE_CUTOFF),
+            as_of=lambda got: got[1],
+            as_of_note="PBHQInfo 无日期字段时 as_of 为 None",
+            extra={"code": code, "market": market},
+        ))
+
+    def get_history_ticks(self, symbol: str | tuple, *, date: int = 0,
+                          count: int = 200, max_pages: int = 20) -> Table:
+        """**历史 / 当日逐笔成交**（`HQServ.PBEXTick`，ctl `0x11`）。
+
+        支持传入 `date=YYYYMMDD`（默认 `0` 为最近交易日）按日期回溯逐笔明细，
+        自动向前翻页去重并按时间升序排列（`date`/`time`/`second`/`price`/`vol`，
+        未锚定扩展字段留在 `row["raw"]`）。
+        """
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+
+        def transport():
+            got = _pb.ext_ticks(code, market=market, date=date,
+                                count=count, max_pages=max_pages)
+            if not got or not got[1]:
+                return ([], []), None
+            cols, rows = got
+            last = rows[-1]
+            d = last.get("date")
+            t = last.get("time")
+            as_of_str = ("%s %s" % (d, t)) if (d and t) else d
+            return (cols, rows), as_of_str
+
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBEXTick", ctl=_pb.EXTICK_CTL,
+            transport=transport,
+            codec=lambda got: (got[0][0], got[0][1]),
+            empty_msg="PBEXTick 未返回逐笔数据（%s, date=%s）" % (code, date),
+            as_of=lambda got: got[1],
+            as_of_note="PBEXTick 无日期行时 as_of 为 None",
+            extra={"code": code, "market": market, "date": date, "count": count},
+        ))
+
+    def get_intraday_dde(self, symbol: str | tuple, *, kind: int = 0) -> Table:
+        """**个股分时 DDE 累计成交额与分档统计**（`HQServ.PBZSTDDE`，ctl `0x11`）。
+
+        返回逐分钟 `minute_index`、`code` 与 `value`（累计成交额，元），
+        4 组未定分档数组（`Rate`）原样保留在 `row["raw"]["rates"]`。
+        """
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBZSTDDE", ctl=_pb.ZSTDDE_CTL,
+            transport=lambda: _pb.intraday_dde(code, market=market, kind=kind) or ([], []),
+            empty_msg="PBZSTDDE 未返回分时 DDE 数据（%s）" % code,
+            judge=lambda info: timeliness.judge_intraday(
+                info, cutoff=timeliness.CLOSE_CUTOFF),
+            as_of=None,
+            as_of_note="PBZSTDDE 回包不含日期时间字段，as_of 无法确定",
+            extra={"code": code, "market": market, "kind": kind},
+        ))
+
+    def get_stock_tips(self, symbol: str | tuple) -> Table:
+        """**个股重要提示 / 分红除权预告**（`HQServ.PBTipinfo`，ctl `0x12`）。"""
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBTipinfo", ctl=_pb.TIPINFO_CTL,
+            transport=lambda: _pb.stock_tips(code, market=market) or ([], []),
+            empty_msg="PBTipinfo 未返回个股提示（%s）" % code,
+            as_of=None,
+            as_of_note="PBTipinfo 提示文本按条展示，无统一表级 as_of",
+            extra={"code": code, "market": market},
+        ))
+
+    def get_intraday_signals(self, *, kind: int = 0, last_hms: int = 0) -> Table:
+        """**盘中异动与板块信号流**（`HQServ.PBPzxh`，ctl `0x0F`）。
+
+        返回触发 `date`、`time`、`signal_type`、`signal_desc`、`sector`、`value`、
+        首只关联标的 `code1`/`name1`/`market1`（完整多关联标的留在 `row["raw"]`）。
+        """
+        from ._engine import hq_pb as _pb
+
+        def transport():
+            got = _pb.intraday_signals(kind=kind, last_hms=last_hms)
+            if not got or not got[1]:
+                return ([], []), None
+            cols, rows = got
+            last = rows[-1]
+            d = last.get("date")
+            t = last.get("time")
+            as_of_str = ("%s %s" % (d, t)) if (d and t) else d
+            return (cols, rows), as_of_str
+
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBPzxh", ctl=_pb.PZXH_CTL,
+            transport=transport,
+            codec=lambda got: (got[0][0], got[0][1]),
+            empty_msg="PBPzxh 未返回盘中异动信号（kind=%s）" % kind,
+            judge=lambda info: timeliness.judge_intraday(
+                info, cutoff=timeliness.CLOSE_CUTOFF),
+            as_of=lambda got: got[1],
+            as_of_note="PBPzxh 无日期行时 as_of 为 None",
+            extra={"kind": kind, "last_hms": last_hms},
+        ))
+
     # ── 能力边界（阶段 6）────────────────────────────────────────────────
     def capabilities(self, *, instrument: str | None = None,
                      available_only: bool = False) -> Table:

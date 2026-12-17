@@ -144,23 +144,16 @@
   "用途": "一次拿多只股票的现价与昨收，比逐只请求省 19 倍"
  },
  "HQServ.PBZSTDDE": {
-  "kind": "json",
+  "kind": "pb",
   "ctl": [
    17
   ],
-  "verified": "2026-10-23",
-  "内容": "DDE 大单数据",
-  "响应": "**JSON**（不是 protobuf）",
-  "规模": "40 KB",
-  "参数": "JSON 字符串 {\"Head\":{\"Target\":0},\"Code\":\"880001\",\"Setcode\":\"1\",\"Type\":0}",
-  "结构": {
-   "Code": "证券代码",
-   "Setcode": "市场代码",
-   "num": "条数（实测 240）",
-   "zstddeDataList": "[{Value: float, Rate: [{value: [4 个数]}]}]"
-  },
-  "示例": "{\"Code\":\"880001\",\"Setcode\":1,\"num\":240,\"zstddeDataList\":[{\"Value\":7.23795722e+10,...}]}",
-  "用途": "大单资金流向"
+  "verified": "2026-12-17（hq_pb.intraday_dde → Client.get_intraday_dde）",
+  "内容": "个股分时 DDE 累计成交额与分档统计（支持 protobuf/JSON 双请求形态）",
+  "响应": "protobuf（pb_zstdde_ans：240 个分时节点 Value 累计成交额 + 4 组 Rate uint32_array）",
+  "规模": "240 节点",
+  "参数": "pb_zstdde_req：field1=Head, field2=Code, field3=Setcode, field4=Type(0)",
+  "用途": "个股分时 DDE 资金序列（hq_pb.intraday_dde → Client.get_intraday_dde / pb_zstdde）"
  },
  "HQServ.PBSdstat": {
   "kind": "pb",
@@ -243,12 +236,12 @@
   "ctl": [
    17
   ],
-  "verified": "2026-10-27（hq_extra.py 已实装公开，Client.get_name 底层）",
-  "内容": "代码 → 名称",
-  "响应": "protobuf（空包/无中文串 = 查不到）",
-  "参数": "protobuf：field1=0a022800、field2=varint 品种域（推荐 3：个股/指数/板块都对）、field3=代码、field4=市场 varint、field9=5 要多字段",
-  "注意": "field2 必须是 varint（10 03），写成 bytes（12 01 03）深市代码查不到（399001 直接回 15B 空包）",
-  "用途": "名称查询（hq_extra.name_of / Client.get_name）"
+  "verified": "2026-12-17（hq_extra.name_of → get_name；hq_pb.order_book → get_order_book 五档盘口）",
+  "内容": "代码→名称及完整五档买卖盘口/估值/即时财务",
+  "响应": "protobuf（pb_hqinfo_ans：HQInfo/ExtInfo/CwInfo/BspInfo[5]/BaseInfo/ProInfo）",
+  "参数": "pb_hqinfo_req：field1=Head, field2=Setcode, field3=Code, field4..8=1, field9=BspNum(5)",
+  "注意": "field2 必须是 varint（10 03），写成 bytes 深市代码查不到；置 BspNum=5 可取回买一~买五与卖一~卖五",
+  "用途": "名称查询（Client.get_name）与五档买卖盘口详情（Client.get_order_book）"
  },
  "HQServ.PBXmlBlock": {
   "kind": "json",
@@ -341,6 +334,39 @@
   "响应": "protobuf（repeated field3=pb_exdaydata_sim：Date/VolSum/AmoSum/CJBS/Vol[]/Amo[]/VolNum[]）",
   "参数": "pb_onezjlx_req：field1=Head, field2=market, field3=code, field4=type(0历史/1今日), field5=count",
   "用途": "个股资金流向（hq_pb.stock_capital_flow → Client.get_stock_capital_flow）"
+ },
+ "HQServ.PBEXTick": {
+  "kind": "pb",
+  "ctl": [
+   17
+  ],
+  "verified": "2026-12-17（hq_pb.ext_ticks → Client.get_history_ticks）",
+  "内容": "支持按日回溯的逐笔成交",
+  "响应": "protobuf（pb_tick1_ans：Date/Startxh/TotalNum/ListHead/ListItem）",
+  "参数": "pb_tick1_req：field1=Head, field2=Code, field3=Setcode, field4=Date(YYYYMMDD), field5=Startxh, field6=WantNum, field8=bReverse",
+  "用途": "历史与当日逐笔成交（hq_pb.ext_ticks → Client.get_history_ticks）"
+ },
+ "HQServ.PBTipinfo": {
+  "kind": "pb",
+  "ctl": [
+   18
+  ],
+  "verified": "2026-12-17（hq_pb.stock_tips → Client.get_stock_tips）",
+  "内容": "个股重要提示/分红除权预告",
+  "响应": "protobuf（pb_tipinfo_ans：Code/Type/Txt JSON 列表）",
+  "参数": "pb_tipinfo_req：field1=Head, field2=Setcode, field3=Code",
+  "用途": "个股重要提示（hq_pb.stock_tips → Client.get_stock_tips）"
+ },
+ "HQServ.PBPzxh": {
+  "kind": "pb",
+  "ctl": [
+   15
+  ],
+  "verified": "2026-12-17（hq_pb.intraday_signals → Client.get_intraday_signals）",
+  "内容": "盘中异动与板块信号流",
+  "响应": "protobuf（pb_pzxh_ans：PzListDate/List=repeated pb_signaldata）",
+  "参数": "pb_pzxh_req：field1=Head, field2=Type, field3=LastHMS",
+  "用途": "盘中异动信号（hq_pb.intraday_signals → Client.get_intraday_signals）"
  },
  "未打通": {
   "PBDeepWarn": {

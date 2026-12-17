@@ -3,7 +3,7 @@
 
 子命令分两类：
 * **纯离线（不建连）**：`doctor`、`products`、`cmds`、`caps`；
-* **实时取数（7615 TCP）**：`get`、`bars`、`pb`、`gbbq`、`ipo`。
+* **实时取数（7615 TCP）**：`get`、`bars`、`pb`、`gbbq`、`ipo`、`book`、`signals`。
 """
 from __future__ import annotations
 
@@ -265,6 +265,18 @@ def _cmd_ipo(args: argparse.Namespace) -> int:
     return _emit_table(tbl, args.format, args.limit)
 
 
+def _cmd_book(args: argparse.Namespace) -> int:
+    with Client() as c:
+        tbl = c.get_order_book(args.code)
+    return _emit_table(tbl, args.format, args.limit)
+
+
+def _cmd_signals(args: argparse.Namespace) -> int:
+    with Client() as c:
+        tbl = c.get_intraday_signals(kind=args.kind)
+    return _emit_table(tbl, args.format, args.limit)
+
+
 def _cmd_bars(args: argparse.Namespace) -> int:
     adj_map = {"none": Adjust.NONE, "qfq": Adjust.QFQ, "hfq": Adjust.HFQ}
     adjust = adj_map[args.adjust]
@@ -360,6 +372,20 @@ def build_parser() -> argparse.ArgumentParser:
                        help="输出格式（默认 table）")
     p_ipo.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
     p_ipo.set_defaults(func=_cmd_ipo)
+
+    p_book = sub.add_parser("book", help="实时读取个股五档盘口与详情（Client.get_order_book）")
+    p_book.add_argument("code", help="6 位证券代码")
+    p_book.add_argument("--format", choices=("table", "json", "csv"), default="json",
+                        help="输出格式（默认 json）")
+    p_book.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    p_book.set_defaults(func=_cmd_book)
+
+    p_sig = sub.add_parser("signals", help="实时读取盘中异动信号流（Client.get_intraday_signals）")
+    p_sig.add_argument("--kind", type=int, default=0, help="信号分类（默认 0）")
+    p_sig.add_argument("--format", choices=("table", "json", "csv"), default="table",
+                       help="输出格式（默认 table）")
+    p_sig.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    p_sig.set_defaults(func=_cmd_signals)
 
     return parser
 

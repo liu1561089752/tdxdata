@@ -80,6 +80,11 @@ ARGS = {
     "get_auction": ("600519",),
     "get_ipo_calendar": (0,),
     "get_stock_capital_flow": ("600519",),
+    "get_order_book": ("600519",),
+    "get_history_ticks": ("600519",),
+    "get_intraday_dde": ("600519",),
+    "get_stock_tips": ("600519",),
+    "get_intraday_signals": (),
 }
 
 
@@ -302,6 +307,24 @@ def offline(monkeypatch):
                         lambda *a, **k: (["date", "vol_sum", "amount_sum", "trade_count"],
                                          [{"date": "2026-12-17", "vol_sum": 23909.63,
                                            "amount_sum": 3616596480.0, "trade_count": 19270}]))
+    monkeypatch.setattr(hq_pb, "order_book",
+                        lambda *a, **k: (["code", "date", "time", "price", "bid1", "ask1"],
+                                         [{"code": "600519", "date": "2026-12-17", "time": "15:30:00",
+                                           "price": 1512.0, "bid1": 1512.0, "ask1": 1512.03}]))
+    monkeypatch.setattr(hq_pb, "ext_ticks",
+                        lambda *a, **k: (["date", "time", "second", "price", "vol"],
+                                         [{"date": "2026-12-16", "time": "15:00:00",
+                                           "second": 54000, "price": 1514.02, "vol": 10}]))
+    monkeypatch.setattr(hq_pb, "intraday_dde",
+                        lambda *a, **k: (["minute_index", "code", "value"],
+                                         [{"minute_index": 0, "code": "600519", "value": 94787296.0}]))
+    monkeypatch.setattr(hq_pb, "stock_tips",
+                        lambda *a, **k: (["code", "type", "tip"],
+                                         [{"code": "600519", "type": 0, "tip": "分红提示"}]))
+    monkeypatch.setattr(hq_pb, "intraday_signals",
+                        lambda *a, **k: (["date", "time", "signal_type", "signal_desc", "sector"],
+                                         [{"date": "2026-12-17", "time": "09:46",
+                                           "signal_type": 1, "signal_desc": "积", "sector": "Test"}]))
     return monkeypatch
 
 

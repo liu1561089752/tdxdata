@@ -296,6 +296,8 @@ def test_public_api_surface_unchanged_37_methods():
         "get_market_breadth", "get_market_stat",
         "get_price_distribution", "get_gbbq", "get_auction",
         "get_ipo_calendar", "get_stock_capital_flow",
+        "get_order_book", "get_history_ticks", "get_intraday_dde",
+        "get_stock_tips", "get_intraday_signals",
         "capabilities",
         "option_underlyings", "option_months", "get_option_chain",
         "rate_stats", "timeliness", "close",

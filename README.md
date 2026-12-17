@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1794%20passed-success)
+![Tests](https://img.shields.io/badge/tests-1813%20passed-success)
 ![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-502-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -274,12 +274,15 @@ with tdxdata.Client() as c:
 | A 股（沪/深）（`a_share`） | 集合竞价逐秒试撮序列（09:15–09:25 / 14:57–15:00） | `get_auction` | ✅ | HQServ.PBAuction（ctl=0x12）：返回每秒试撮 price（元）、vol、leave_qty（未匹配量） | APK pb_auction_req/ans + 7615 实测 600519（09:15:02 起 20 条） | 仅含当日秒偏移无日期字段，provenance.as_of 为 None |
 | A 股（沪/深）（`a_share`） | 新股申购日历（A 股 / 港股） | `get_ipo_calendar` | ✅ | HQServ.PBXgsg（ctl=0x0F）：kind=0 A股 / kind=1 港股，返回申购代码、申购日期、发行价、申购上限、市盈率等字段 | APK pb_xgsg_req/ans + 7615 实测 kind=0（8 条）/ kind=1（10 条） | 港股新股申购请传 kind=1 |
 | A 股（沪/深）（`a_share`） | 单只个股历史/当日逐日资金流向（PBONEZJLX） | `get_stock_capital_flow` | ✅ | HQServ.PBONEZJLX（ctl=0x12）：与市场级 get_capital_flow 互补，返回个股逐日 vol_sum（手）、amount_sum（元）、trade_count（成交笔数） | APK pb_onezjlx_req/ans + 7615 实测 600519（vol_sum=23909.63 与 VOL 一致） | 分档净流入数组（Vol/Amo/VolNum）口未在服务端标注，原样保留在 row['raw'] |
+| A 股（沪/深）（`a_share`） | 个股分时 DDE 累计成交额与分档统计（PBZSTDDE） | `get_intraday_dde` | ✅ | HQServ.PBZSTDDE（ctl=0x11）：返回当日 240 个分时节点累计成交额（value）及 4 组分档统计 | APK pb_zstdde_req/ans + 7615 实测 600519（240 点，末点 3616596480.0 与成交额一致） | 4 组 Rate 分档桶序未在服务端标注，原样保留在 row['raw']['rates'] |
+| A 股（沪/深）（`a_share`） | 个股重要提示 / 分红除权预告（PBTipinfo） | `get_stock_tips` | ✅ | HQServ.PBTipinfo（ctl=0x12）：返回单只个股分红实施、退市风险等即时提示文本列表 | APK pb_tipinfo_req/ans + 7615 实测 600519（回包含 12 月 18 日分红提示） | 提示文本按条展示，无统一表级日期 |
+| A 股（沪/深）（`a_share`） | 盘中异动与板块信号流（PBPzxh） | `get_intraday_signals` | ✅ | HQServ.PBPzxh（ctl=0x0F）：返回全市场实时盘中异动触发时刻、信号类型、板块名称与关联标的 | APK pb_pzxh_ans + pb_signaldata + 7615 实测（单页 200 条异动记录） | 最多关联 3 只标的，第 2/3 只及板块码保留在 row['raw'] |
 | A 股（沪/深）（`a_share`） | 创业板（30xxxx）板块域枚举 | `get_universe` | ✅ | PBMultiHQ field4=14 实测有数据（旧表未登记）；⚠️ field4=2 是「深A全部」，不是「只有创业板」 | §12.2 / _core.MARKET_DOMAINS | — |
 | A 股（沪/深）（`a_share`） | 科创板（68xxxx）板块域枚举 | `get_universe` | ✅ | PBMultiHQ field4=8 只含 68xxxx，是 field4=0 的**真子集**；field4=0 是沪A全部 | §12.2 / _core.MARKET_DOMAINS | — |
 | A 股（沪/深）（`a_share`） | 全 A 股枚举（5577 只） | `iter_universe` | ✅ | field4=6 = set(0) ∪ set(2) ∪ set(12) = **5577 只**（沪A 2319 + 深A 2904 + 北A 354，重复 0）；page_size=80、max_pages>=70，实测 ≈158.6 s 翻到底 | §12.2 / probe/Q1Q2 | 别用 0+2 自己拼（会漏北交所 354 只）；只要沪深A 就用 0+2 |
 | A 股（沪/深）（`a_share`） | 年线 / 3 分钟线 | — | ❌ | 服务端返回 0 行：`MIN_3` / `YEAR` 这两档 period 实测是空结果，所以 client 层**显式拒绝**（`_PERIOD_DEAD`）而不是返回空表 —— 空表会被读成「今天没数据」 | §13.1 / `client._PERIOD_DEAD` / README 能力表 | 年线用日线自己聚合；3 分钟线用 1 分钟线重采样（本库不代做） |
-| A 股（沪/深）（`a_share`） | 历史逐笔（非当日） | — | ❌ | `PBTickEx` 只回**当日**逐笔：协议入参里没有「按日期取历史逐笔」这一位，不是本库没实现 | §13.1 / README 能力表（「历史逐笔：只能取当日」） | 要历史只能自己每天落盘累积（别把缺数据填 0） |
-| A 股（沪/深）（`a_share`） | 五档盘口（买一~卖五） | — | ❌ | 协议层没有买卖盘字段：HQServ 回包里没有 bid/ask 列，且 PBMultiHQ 没有代码位（2026-10-25 解构确认）；不是本库没解析，是服务端不给 | §3.2 / __init__ 能力表 | 最优价用 get_quotes(...).NOW；行情列表用 get_market_page |
+| A 股（沪/深）（`a_share`） | 历史逐笔成交（按日期回溯） | `get_history_ticks` | ✅ | HQServ.PBEXTick（ctl=0x11）支持 `Date=YYYYMMDD` 按日查询并向前翻页（`get_ticks` 所用 PBTickEx 仍只取当日；两通道行结构一致） | APK pb_tick1_req/ans + 7615 实测 600519（date=20261216 实测 4054 笔可分页回溯） | 只查当日且需 `Tick` 模型列表请用 get_ticks；按日期回溯请用 get_history_ticks |
+| A 股（沪/深）（`a_share`） | 五档盘口（买一~卖五）与个股详细盘口 | `get_order_book` | ✅ | HQServ.PBHQInfo（ctl=0x11）传入 BspNum=5 时返回真实买一~买五、卖一~卖五与内外盘/成交笔数/换手率/涨跌停/总市值/PE（批量快照 PBCombHQ 仍不含买卖盘） | APK pb_hqinfo_req/ans + 7615 实测 600519（5 档 bid/ask 与 CJBS=19270） | 批量取多股基础现价请继续用 get_quotes；单股五档盘口请用 get_order_book |
 | 北交所（`bj`） | 北交所行情与 K 线 | `get_bars` | ✅ | 与沪深同一条 PBFXT/PBCombHQ；354 只**全部在 920 段**（430/830/870/820 一个都没有，430047 实测 EmptyResult） | §12.2 / probe/Q1Q2 | 别按 430/830 前缀判断北交所；批量报价用 get_quotes |
 | 指数（`index`） | 指数行情与 K 线（999999 等） | `get_bars` | ✅ | PBFXT 同样支持指数；`get_bars("999999")` 的 raw["up"]/raw["down"] 就是当日涨跌家数且历史可回溯（免费彩蛋） | §12.3 E 组 / golden: quotes_indices | 要家数序列用 get_breadth("880005") |
 | 指数（`index`） | 当日分时点位（多代码一次取，轻量抽样通道） | `get_intraday_samples` | ✅ | HQServ.PBSample（ctl=0x11）：回「代码/市场/全天点数/昨收/本帧点数/float32[]」。语义已锚定 n_points(field7) ≡ len(points)（**逐点非抽样**，25/25 帧），points[0] 是 09:30 首点，pre_close ↔ PBCombHQ.CLOSE（**昨收**）；实测 999999 一帧回 139 点 = 09:30–11:30 的 121 + 13:00–13:18 的 18 | eval3/M6-pb-undecoded.md §PBSample / tests/test_pb_sample.py（27 例）/ 离线回放：tools/m6_replay.py | ⚠️ 实证标的只有指数 999999，**个股未复核**（个股 field5 是否仍 240、是否仍每分钟一点没有证据）→ docstring 与 meta 标实验性；只要单只股票当日分时请用get_minutes；count 只是本地截尾（field7 发 1 仍回 139 点，不是服务端上限） |
@@ -1194,7 +1197,7 @@ with tdxdata.Client() as c:
 <!-- BEGIN: instrument_stats（由 tdxdata/_docgen.py:instrument_stats_table() 生成，勿手改） -->
 | 品种码 | 品种 | 能力条目 | 可用 | 不可用 |
 |---|---|---|---|---|
-| `a_share` | A 股（沪/深） | 17 | 14 | 3 |
+| `a_share` | A 股（沪/深） | 20 | 19 | 1 |
 | `bj` | 北交所 | 1 | 1 | 0 |
 | `index` | 指数 | 2 | 2 | 0 |
 | `board` | 板块 | 2 | 2 | 0 |

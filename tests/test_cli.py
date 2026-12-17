@@ -81,6 +81,16 @@ def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
         def get_ipo_calendar(self, kind=0):
             return Table(cols=["code", "name"], rows=[{"code": "920316", "name": "鑫巨宏"}], cmd="HQServ.PBXgsg")
 
+        def get_order_book(self, symbol):
+            return Table(cols=["code", "price", "bid1", "ask1"],
+                         rows=[{"code": "600519", "price": 1512.0, "bid1": 1512.0, "ask1": 1512.03}],
+                         cmd="HQServ.PBHQInfo")
+
+        def get_intraday_signals(self, *, kind=0):
+            return Table(cols=["date", "time", "code1", "name1"],
+                         rows=[{"date": "2026-12-17", "time": "09:46", "code1": "002354", "name1": "天娱数科"}],
+                         cmd="HQServ.PBPzxh")
+
     monkeypatch.setattr(cli, "Client", _FakeCli)
 
     assert cli.main(["get", "lhb", "--date", "2026-10-30", "--format", "csv"]) == 0
@@ -101,3 +111,9 @@ def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
 
     assert cli.main(["ipo", "--kind", "0", "--format", "csv"]) == 0
     assert capsys.readouterr().out.splitlines() == ["code,name", "920316,鑫巨宏"]
+
+    assert cli.main(["book", "600519", "--format", "csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["code,price,bid1,ask1", "600519,1512.0,1512.0,1512.03"]
+
+    assert cli.main(["signals", "--format", "csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["date,time,code1,name1", "2026-12-17,09:46,002354,天娱数科"]

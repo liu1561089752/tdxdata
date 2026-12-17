@@ -237,6 +237,10 @@ SYMBOL_METHODS = {
     "get_gbbq": ("{}",),
     "get_auction": ("{}",),
     "get_stock_capital_flow": ("{}",),
+    "get_order_book": ("{}",),
+    "get_history_ticks": ("{}",),
+    "get_intraday_dde": ("{}",),
+    "get_stock_tips": ("{}",),
 }
 
 
@@ -312,7 +316,9 @@ def test_symbol_method_rejects_out_of_scope_before_network(name, monkeypatch):
     for mod, fname in ((hq_pb, "get_bars"), (hq_pb, "get_minutes"),
                        (hq_pb, "get_market_page"), (hq_pb, "price_distribution"),
                        (hq_pb, "gbbq"), (hq_pb, "auction"),
-                       (hq_pb, "stock_capital_flow"),
+                       (hq_pb, "stock_capital_flow"), (hq_pb, "order_book"),
+                       (hq_pb, "ext_ticks"), (hq_pb, "intraday_dde"),
+                       (hq_pb, "stock_tips"),
                        (hq_extra, "get_quotes"),
                        (hq_extra, "name_of"), (hq_extra, "block_data")):
         monkeypatch.setattr(mod, fname, boom)

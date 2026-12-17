@@ -106,6 +106,7 @@ PBSample 参数位（2026-10-28 解构，ctl 0x11）
 """
 from __future__ import annotations
 
+import json
 import os
 import struct
 import sys
@@ -884,6 +885,14 @@ def gbbq(code: str, market: int = 1, *, tries: int = 4):
 AUCTION_CTL = 0x12
 
 
+def _fmt_hhmmss(sec: int | None) -> str | None:
+    if sec is None or sec < 0:
+        return None
+    hh, rem = divmod(int(sec), 3600)
+    mm, ss = divmod(rem, 60)
+    return "%02d:%02d:%02d" % (hh, mm, ss)
+
+
 def decode_auction(body: bytes) -> tuple[list[str], list[dict]]:
     """解码 `HQServ.PBAuction` 集合竞价回包 → `(cols, rows)`。
 
@@ -896,12 +905,7 @@ def decode_auction(body: bytes) -> tuple[list[str], list[dict]]:
             continue
         sub = _read_fields(val)
         sec = _vint(sub, 1)
-        if sec is not None and sec >= 0:
-            hh, rem = divmod(sec, 3600)
-            mm, ss = divmod(rem, 60)
-            time_str = "%02d:%02d:%02d" % (hh, mm, ss)
-        else:
-            time_str = None
+        time_str = _fmt_hhmmss(sec)
         price = _f32(sub, 2, digits=3)
         vol = _vint(sub, 3)
         leave = _vint(sub, 4)
@@ -1049,6 +1053,361 @@ def stock_capital_flow(code: str, market: int = 1, *, only_today: bool = False,
     if body is None:
         return None
     return decode_stock_capital_flow(body)
+
+
+# ── PBHQInfo 完整盘口（五档买卖盘 + 详细行情/估值/涨跌停）────────────────────
+HQINFO_FULL_CTL = 0x11
+
+
+def _fmt_hq_hms(hms: int | None) -> str | None:
+    if hms is None or hms < 0:
+        return None
+    s = "%06d" % int(hms)
+    return "%s:%s:%s" % (s[:2], s[2:4], s[4:6]) if len(s) == 6 else s
+
+
+def decode_order_book(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBHQInfo` 完整盘口回包 → `(cols, rows)`（含五档买卖盘与估值基本面）。
+
+    字段来源：`classes.dex` `pb_hqinfo_ans`（`HQInfo`/`ExtInfo`/`CwInfo`/`BspInfo`/`BaseInfo`/`ProInfo`）。
+    """
+    top = _read_fields(body)
+    hq_sub = _read_fields(_blob(top, 2) or b"")
+    ext_sub = _read_fields(_blob(top, 3) or b"")
+    cw_sub = _read_fields(_blob(top, 5) or b"")
+    base_sub = _read_fields(_blob(top, 7) or b"")
+    pro_sub = _read_fields(_blob(top, 8) or b"")
+
+    bsps = []
+    for f, w, v, _o, _e in top:
+        if f == 6 and w == _WIRE_LEN:
+            bf = _read_fields(v)
+            bsps.append({
+                "bid": _f32(bf, 1, digits=3),
+                "ask": _f32(bf, 2, digits=3),
+                "bid_vol": _vint(bf, 3),
+                "ask_vol": _vint(bf, 4),
+            })
+
+    if not hq_sub and not bsps and not base_sub:
+        return [], []
+
+    date_iso = _fmt_yyyymmdd(_vint(hq_sub, 1))
+    time_str = _fmt_hq_hms(_vint(hq_sub, 2))
+    row: dict = {
+        "code": _text(base_sub, 2),
+        "name": _text(base_sub, 3),
+        "date": date_iso,
+        "time": time_str,
+        "price": _f32(hq_sub, 8, digits=3),
+        "pre_close": _f32(hq_sub, 4, digits=3),
+        "open": _f32(hq_sub, 5, digits=3),
+        "high": _f32(hq_sub, 6, digits=3),
+        "low": _f32(hq_sub, 7, digits=3),
+        "vol": _vint(hq_sub, 10),
+        "amount": _f32(hq_sub, 11, digits=2),
+        "inside": _vint(hq_sub, 12),
+        "outside": _vint(hq_sub, 13),
+        "trade_count": _vint(hq_sub, 18),
+        "volume_ratio": _f32(hq_sub, 19, digits=3),
+        "turnover_rate": _f32(hq_sub, 20, digits=3),
+        "avg_price": _f32(hq_sub, 21, digits=3),
+        "limit_up": _f32(ext_sub, 1, digits=3),
+        "limit_down": _f32(ext_sub, 2, digits=3),
+        "market_cap": _f32(ext_sub, 8, digits=2),
+        "pe_ttm": _f32(pro_sub, 16, digits=3),
+        "pe_static": _f32(pro_sub, 15, digits=3),
+        "total_shares_wan": _f32(ext_sub, 3, digits=3) or _f32(cw_sub, 2, digits=3),
+        "float_shares_wan": _f32(ext_sub, 4, digits=3) or _f32(cw_sub, 1, digits=3),
+        "eps": _f32(ext_sub, 5, digits=3),
+        "bvps": _f32(ext_sub, 6, digits=3),
+        "bids": [(b["bid"], b["bid_vol"]) for b in bsps],
+        "asks": [(b["ask"], b["ask_vol"]) for b in bsps],
+    }
+    for i in range(5):
+        lvl = bsps[i] if i < len(bsps) else {}
+        idx = i + 1
+        row[f"bid{idx}"] = lvl.get("bid")
+        row[f"bid{idx}_vol"] = lvl.get("bid_vol")
+        row[f"ask{idx}"] = lvl.get("ask")
+        row[f"ask{idx}_vol"] = lvl.get("ask_vol")
+
+    row["raw"] = {
+        "base": {k: (v.decode("utf-8", "replace") if w == 2 else v)
+                 for k, w, v, _, _ in base_sub if w != 5},
+        "bsps": bsps,
+        "hq_raw": {k: (round(struct.unpack("<f", v)[0], 4) if w == 5 else v)
+                   for k, w, v, _, _ in hq_sub if w in (0, 5)},
+        "ext_raw": {k: (round(struct.unpack("<f", v)[0], 4) if w == 5 else v)
+                    for k, w, v, _, _ in ext_sub if w in (0, 5)},
+        "cw_raw": {k: (round(struct.unpack("<f", v)[0], 4) if w == 5 else v)
+                   for k, w, v, _, _ in cw_sub if w in (0, 5)},
+        "pro_raw": {k: (round(struct.unpack("<f", v)[0], 4) if w == 5 else v)
+                    for k, w, v, _, _ in pro_sub if w in (0, 5)},
+    }
+    cols = [
+        "code", "name", "date", "time", "price", "pre_close", "open", "high", "low",
+        "vol", "amount", "inside", "outside", "trade_count", "volume_ratio",
+        "turnover_rate", "avg_price", "limit_up", "limit_down", "market_cap",
+        "pe_ttm", "pe_static", "total_shares_wan", "float_shares_wan", "eps", "bvps",
+        "bid1", "bid1_vol", "bid2", "bid2_vol", "bid3", "bid3_vol",
+        "bid4", "bid4_vol", "bid5", "bid5_vol",
+        "ask1", "ask1_vol", "ask2", "ask2_vol", "ask3", "ask3_vol",
+        "ask4", "ask4_vol", "ask5", "ask5_vol",
+    ]
+    return cols, [row]
+
+
+def order_book(code: str, market: int = 1, *, tries: int = 4):
+    """取 `HQServ.PBHQInfo` 五档买卖盘与个股盘口详情；返回 `(cols, rows)` 或 `None`。"""
+    args = (_pb_head() + _vfield(2, int(market)) + _bfield(3, str(code))
+            + _vfield(4, 1) + _vfield(5, 1) + _vfield(6, 1)
+            + _vfield(7, 1) + _vfield(8, 1) + _vfield(9, 5))
+    body = _call_peeled("HQServ.PBHQInfo", HQINFO_FULL_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_order_book(body)
+
+
+# ── PBEXTick（支持按日查询的历史逐笔成交）────────────────────────────────────
+EXTICK_CTL = 0x11
+
+
+def decode_ext_ticks_page(body: bytes) -> dict:
+    """解码单页 `HQServ.PBEXTick` → `{"date", "start_idx", "total_num", "cols", "rows"}`。"""
+    top = _read_fields(body)
+    date_iso = _fmt_yyyymmdd(_vint(top, 4))
+    start_s = _text(top, 5)
+    start_idx = int(start_s) if (start_s and start_s.isdigit()) else None
+    total_num = _vint(top, 6)
+    head_raw = _blob(top, 7)
+    head_cols = ([v.decode("utf-8", "replace")
+                  for f, w, v, _o, _e in _read_fields(head_raw)
+                  if f == 1 and w == _WIRE_LEN]
+                 if head_raw else [])
+    rows = []
+    for f, w, val, _o, _e in top:
+        if f != 8 or w != _WIRE_LEN:
+            continue
+        cells = [v.decode("utf-8", "replace")
+                 for sf, sw, v, _so, _se in _read_fields(val)
+                 if sf == 1 and sw == _WIRE_LEN]
+        raw_row = dict(zip(head_cols, cells)) if head_cols else {str(i): c for i, c in enumerate(cells)}
+        try:
+            sec = int(raw_row["Second"]) if "Second" in raw_row else None
+        except (ValueError, TypeError):
+            sec = None
+        try:
+            price = round(float(raw_row["Now"]), 3) if "Now" in raw_row else None
+        except (ValueError, TypeError):
+            price = None
+        try:
+            vol = int(float(raw_row["NowVol"])) if "NowVol" in raw_row else None
+        except (ValueError, TypeError):
+            vol = None
+        rows.append({
+            "date": date_iso,
+            "time": _fmt_hhmmss(sec),
+            "second": sec,
+            "price": price,
+            "vol": vol,
+            "raw": raw_row,
+        })
+    return {
+        "date": date_iso,
+        "start_idx": start_idx,
+        "total_num": total_num,
+        "cols": ["date", "time", "second", "price", "vol"],
+        "rows": rows,
+    }
+
+
+def ext_ticks(code: str, market: int = 1, *, date: int = 0,
+              count: int = 200, max_pages: int = 20, tries: int = 4):
+    """分页获取 `HQServ.PBEXTick`（支持当日或指定 `YYYYMMDD` 历史逐笔），按时间升序返回 `(cols, rows)`。"""
+    want = max(1, int(count))
+    chunks: list[tuple[int, list[dict]]] = []
+    anchor = ""
+    collected = 0
+    cols_out: list[str] = ["date", "time", "second", "price", "vol"]
+    seen_starts: set[int] = set()
+
+    for _page in range(max(1, int(max_pages))):
+        page_want = min(500, want - collected)
+        if page_want <= 0:
+            break
+        args = (_pb_head() + _bfield(2, str(code)) + _vfield(3, int(market))
+                + _vfield(4, int(date)))
+        if anchor != "":
+            args += _bfield(5, anchor)
+        args += _vfield(6, page_want) + _vfield(7, 0) + _vfield(8, 1)
+
+        body = _call_peeled("HQServ.PBEXTick", EXTICK_CTL, args, tries=tries)
+        if body is None:
+            return None if collected == 0 else (cols_out, _merge_ext_tick_chunks(chunks, want))
+        page = decode_ext_ticks_page(body)
+        if not page["rows"]:
+            break
+        s_idx = page["start_idx"] if page["start_idx"] is not None else 0
+        if s_idx in seen_starts:
+            break
+        seen_starts.add(s_idx)
+        chunks.append((s_idx, page["rows"]))
+        collected += len(page["rows"])
+        if s_idx <= 0:
+            break
+        anchor = str(s_idx)
+
+    if not chunks:
+        return cols_out, []
+    return cols_out, _merge_ext_tick_chunks(chunks, want)
+
+
+def _merge_ext_tick_chunks(chunks: list[tuple[int, list[dict]]], want: int) -> list[dict]:
+    """按协议行序号升序去重合并多页逐笔，超出 `want` 时保留最新 `want` 笔。"""
+    indexed: dict[int, dict] = {}
+    for start_idx, rows in chunks:
+        for offset, row in enumerate(rows):
+            indexed[start_idx + offset] = row
+    ordered = [indexed[k] for k in sorted(indexed)]
+    return ordered[-want:] if len(ordered) > want else ordered
+
+
+# ── PBZSTDDE（个股分时 DDE 累计成交额与分档统计）───────────────────────────
+ZSTDDE_CTL = 0x11
+
+
+def decode_intraday_dde(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBZSTDDE` protobuf 回包 → `(cols, rows)`。"""
+    top = _read_fields(body)
+    code = _text(top, 2)
+    rows = []
+    idx = 0
+    for f, w, val, _o, _e in top:
+        if f != 6 or w != _WIRE_LEN:
+            continue
+        sub = _read_fields(val)
+        value = _f32(sub, 1, digits=2)
+        rates = [_u32_array_list(sv) for sf, sw, sv, _so, _se in sub if sf == 2 and sw == _WIRE_LEN]
+        rows.append({
+            "minute_index": idx,
+            "code": code,
+            "value": value,
+            "raw": {"rates": rates},
+        })
+        idx += 1
+    return ["minute_index", "code", "value"], rows
+
+
+def intraday_dde(code: str, market: int = 1, *, kind: int = 0, tries: int = 4):
+    """取 `HQServ.PBZSTDDE` 个股分时 DDE 序列；返回 `(cols, rows)` 或 `None`。"""
+    args = _pb_head() + _bfield(2, str(code)) + _vfield(3, int(market)) + _vfield(4, int(kind))
+    body = _call_peeled("HQServ.PBZSTDDE", ZSTDDE_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_intraday_dde(body)
+
+
+# ── PBTipinfo（个股重要提示 / 分红除权预告）───────────────────────────────────
+TIPINFO_CTL = 0x12
+
+
+def decode_stock_tips(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBTipinfo` 个股提示回包 → `(cols, rows)`。"""
+    top = _read_fields(body)
+    code = _text(top, 3)
+    tip_type = _vint(top, 4)
+    raw_txt = (_text(top, 5) or "").strip()
+    if not raw_txt:
+        return ["code", "type", "tip"], []
+    try:
+        parsed = json.loads(raw_txt)
+        items = parsed if isinstance(parsed, list) else [parsed]
+    except json.JSONDecodeError:
+        items = [line.strip() for line in raw_txt.splitlines() if line.strip()]
+    rows = [{"code": code, "type": tip_type, "tip": str(it), "raw": {"raw_txt": raw_txt}}
+            for it in items]
+    return ["code", "type", "tip"], rows
+
+
+def stock_tips(code: str, market: int = 1, *, tries: int = 4):
+    """取 `HQServ.PBTipinfo` 个股重要提示；返回 `(cols, rows)` 或 `None`。"""
+    args = _pb_head() + _vfield(2, int(market)) + _bfield(3, str(code))
+    body = _call_peeled("HQServ.PBTipinfo", TIPINFO_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_stock_tips(body)
+
+
+# ── PBPzxh（盘中异动与板块信号流）────────────────────────────────────────────
+PZXH_CTL = 0x0F
+
+
+def _fmt_signal_time(val: int | None) -> str | None:
+    if val is None or val < 0:
+        return None
+    if val <= 2400:
+        hh, mm = divmod(int(val), 100)
+        return "%02d:%02d" % (hh, mm)
+    return _fmt_hq_hms(val)
+
+
+def decode_intraday_signals(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBPzxh` 盘中信号回包 → `(cols, rows)`。
+
+    字段来源：`classes.dex` `pb_pzxh_ans` + `pb_signaldata`。
+    """
+    top = _read_fields(body)
+    date_iso = _fmt_yyyymmdd(_vint(top, 3))
+    rows = []
+    for f, w, val, _o, _e in top:
+        if f != 6 or w != _WIRE_LEN:
+            continue
+        sub = _read_fields(val)
+        raw_sig = {
+            "SignalType": _vint(sub, 1),
+            "SignalTime": _vint(sub, 2),
+            "Name": _text(sub, 3),
+            "SignalDesc": _text(sub, 4),
+            "BkType": _vint(sub, 5),
+            "Bkzscode": _vint(sub, 6),
+            "Data": _f32(sub, 7, digits=3),
+            "SetCode1": _vint(sub, 8),
+            "Code1": _text(sub, 9),
+            "Zaf1": _f32(sub, 10, digits=3),
+            "Name1": _text(sub, 11),
+            "SetCode2": _vint(sub, 12),
+            "Code2": _text(sub, 13),
+            "Zaf2": _f32(sub, 14, digits=3),
+            "Name2": _text(sub, 15),
+            "SetCode3": _vint(sub, 16),
+            "Code3": _text(sub, 17),
+            "Zaf3": _f32(sub, 18, digits=3),
+            "Name3": _text(sub, 19),
+        }
+        rows.append({
+            "date": date_iso,
+            "time": _fmt_signal_time(raw_sig["SignalTime"]),
+            "signal_type": raw_sig["SignalType"],
+            "signal_desc": raw_sig["SignalDesc"],
+            "sector": raw_sig["Name"],
+            "value": raw_sig["Data"],
+            "code1": raw_sig["Code1"],
+            "name1": raw_sig["Name1"],
+            "market1": raw_sig["SetCode1"],
+            "raw": raw_sig,
+        })
+    cols = ["date", "time", "signal_type", "signal_desc", "sector", "value", "code1", "name1", "market1"]
+    return cols, rows
+
+
+def intraday_signals(*, kind: int = 0, last_hms: int = 0, tries: int = 4):
+    """取 `HQServ.PBPzxh` 盘中信号/异动榜；返回 `(cols, rows)` 或 `None`。"""
+    args = _pb_head() + _vfield(2, int(kind)) + _vfield(3, int(last_hms))
+    body = _call_peeled("HQServ.PBPzxh", PZXH_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_intraday_signals(body)
 
 
 if __name__ == "__main__":                                   # 自检
