@@ -3,7 +3,7 @@
 
 子命令分两类：
 * **纯离线（不建连）**：`doctor`、`products`、`cmds`、`caps`；
-* **实时取数（7615 TCP）**：`get`、`bars`。
+* **实时取数（7615 TCP）**：`get`、`bars`、`pb`、`gbbq`、`ipo`。
 """
 from __future__ import annotations
 
@@ -197,6 +197,24 @@ def _cmd_caps(args: argparse.Namespace) -> int:
     return 0
 
 
+def _emit_table(table: Any, fmt: str, limit: int) -> int:
+    """按 table/json/csv 格式输出 Table 或 Dataset 对象。"""
+    if fmt == "json":
+        print(table.to_json(indent=2))
+    elif fmt == "csv":
+        sys.stdout.write(table.to_csv())
+    else:
+        rows = table.rows[:limit] if limit and limit > 0 else table.rows
+        if not table.cols:
+            name = getattr(table, "name", None) or getattr(table, "cmd", "table")
+            print(f"{name}: 0 列 × {len(table)} 行")
+            return 0
+        print(_format_grid(table.cols, [[r.get(col) for col in table.cols] for r in rows]))
+        if len(rows) < len(table.rows):
+            print(f"... 显示 {len(rows)}/{len(table.rows)} 行")
+    return 0
+
+
 def _cmd_get(args: argparse.Namespace) -> int:
     kw: dict[str, Any] = {}
     if args.code is not None:
@@ -206,19 +224,45 @@ def _cmd_get(args: argparse.Namespace) -> int:
     with Client() as c:
         ds = c.get(args.product, allow_empty=args.allow_empty,
                    mapped=args.mapped, **kw)
-    if args.format == "json":
-        print(ds.to_json(indent=2))
-    elif args.format == "csv":
-        sys.stdout.write(ds.to_csv())
+    return _emit_table(ds, args.format, args.limit)
+
+
+def _cmd_pb(args: argparse.Namespace) -> int:
+    raw_args: Any = None
+    if args.args is not None:
+        try:
+            raw_args = json.loads(args.args)
+        except json.JSONDecodeError:
+            raw_args = args.args
+    with Client() as c:
+        res = c.call_pb(args.target, ctl=args.ctl, args=raw_args)
+    if args.json:
+        if isinstance(res, tuple) and len(res) == 2:
+            _print_json({"cols": res[0], "rows": res[1]})
+        else:
+            _print_json(res)
+        return 0
+    if isinstance(res, tuple) and len(res) == 2 and isinstance(res[0], list):
+        cols, rows = res
+        show = rows[:args.limit] if args.limit and args.limit > 0 else rows
+        print(_format_grid(cols, [[r.get(col) for col in cols] for r in show]))
+        if len(show) < len(rows):
+            print(f"... 显示 {len(show)}/{len(rows)} 行")
     else:
-        rows = ds.rows[:args.limit] if args.limit and args.limit > 0 else ds.rows
-        if not ds.cols:
-            print(f"{ds.name}: 0 列 × {len(ds)} 行")
-            return 0
-        print(_format_grid(ds.cols, [[r.get(col) for col in ds.cols] for r in rows]))
-        if len(rows) < len(ds.rows):
-            print(f"... 显示 {len(rows)}/{len(ds.rows)} 行")
+        _print_json(res)
     return 0
+
+
+def _cmd_gbbq(args: argparse.Namespace) -> int:
+    with Client() as c:
+        tbl = c.get_gbbq(args.code)
+    return _emit_table(tbl, args.format, args.limit)
+
+
+def _cmd_ipo(args: argparse.Namespace) -> int:
+    with Client() as c:
+        tbl = c.get_ipo_calendar(kind=args.kind)
+    return _emit_table(tbl, args.format, args.limit)
 
 
 def _cmd_bars(args: argparse.Namespace) -> int:
@@ -293,6 +337,29 @@ def build_parser() -> argparse.ArgumentParser:
                         help="复权方式（默认 none）")
     p_bars.add_argument("--json", action="store_true", help="以 JSON 格式输出")
     p_bars.set_defaults(func=_cmd_bars)
+
+    p_pb = sub.add_parser("pb", help="直调 PB / 非表格通道（Client.call_pb）")
+    p_pb.add_argument("target", help="pb_products 键名或原始命令名（如 pb_zstdde / HQServ.PBAuction）")
+    p_pb.add_argument("--ctl", type=int, help="覆盖通道 ctl（十进制整数）")
+    p_pb.add_argument("--args", help="请求参数：JSON 字符串或 Base64:... 原文")
+    p_pb.add_argument("--limit", type=int, default=30, help="表格输出最多显示行数（默认 30）")
+    p_pb.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+    p_pb.set_defaults(func=_cmd_pb)
+
+    p_gbbq = sub.add_parser("gbbq", help="实时读取股本变迁与真实除权除息（Client.get_gbbq）")
+    p_gbbq.add_argument("code", help="6 位证券代码")
+    p_gbbq.add_argument("--format", choices=("table", "json", "csv"), default="table",
+                        help="输出格式（默认 table）")
+    p_gbbq.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    p_gbbq.set_defaults(func=_cmd_gbbq)
+
+    p_ipo = sub.add_parser("ipo", help="实时读取新股申购日历（Client.get_ipo_calendar）")
+    p_ipo.add_argument("--kind", type=int, choices=(0, 1), default=0,
+                       help="0=A股（默认），1=港股")
+    p_ipo.add_argument("--format", choices=("table", "json", "csv"), default="table",
+                       help="输出格式（默认 table）")
+    p_ipo.add_argument("--limit", type=int, default=30, help="table 模式最多显示行数（默认 30）")
+    p_ipo.set_defaults(func=_cmd_ipo)
 
     return parser
 

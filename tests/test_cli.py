@@ -70,6 +70,17 @@ def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
                     low=9.5, close=10.5, vol=100.0, amount=105000.0, period=period),
             ])
 
+        def call_pb(self, target, ctl=None, args=None, *, tries=2):
+            if target == "pb_table":
+                return (["k", "v"], [{"k": "a", "v": 1}])
+            return {"target": target, "ctl": ctl, "args": args}
+
+        def get_gbbq(self, symbol):
+            return Table(cols=["date", "category"], rows=[{"date": "2026-06-26", "category": 1}], cmd="HQServ.PBGbbq")
+
+        def get_ipo_calendar(self, kind=0):
+            return Table(cols=["code", "name"], rows=[{"code": "920316", "name": "鑫巨宏"}], cmd="HQServ.PBXgsg")
+
     monkeypatch.setattr(cli, "Client", _FakeCli)
 
     assert cli.main(["get", "lhb", "--date", "2026-10-30", "--format", "csv"]) == 0
@@ -80,3 +91,13 @@ def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
     bars_payload = json.loads(capsys.readouterr().out)
     assert bars_payload["data"][0]["code"] == "600519"
     assert bars_payload["data"][0]["close"] == 10.5
+
+    assert cli.main(["pb", "pb_zstdde", "--ctl", "17", "--args", '{"Code":"600519"}', "--json"]) == 0
+    pb_payload = json.loads(capsys.readouterr().out)
+    assert pb_payload == {"target": "pb_zstdde", "ctl": 17, "args": {"Code": "600519"}}
+
+    assert cli.main(["gbbq", "600519", "--format", "csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["date,category", "2026-06-26,1"]
+
+    assert cli.main(["ipo", "--kind", "0", "--format", "csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["code,name", "920316,鑫巨宏"]

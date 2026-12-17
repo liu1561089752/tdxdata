@@ -75,6 +75,11 @@ ARGS = {
     "get_futures_bars": ("MA2612", 28, 700),
     "get_samples": (["600519", "000001"],),
     "get_xdxr": ("600519",),
+    "get_price_distribution": ("600519",),
+    "get_gbbq": ("600519",),
+    "get_auction": ("600519",),
+    "get_ipo_calendar": (0,),
+    "get_stock_capital_flow": ("600519",),
 }
 
 
@@ -278,6 +283,25 @@ def offline(monkeypatch):
                         lambda *a, **k: (hq_classic.BARS_COLS,
                                          [(20261029, 3588.0, 3595.0, 3527.0, 3544.0,
                                            224522.0, 131596.0, 3537.0)]))
+    monkeypatch.setattr(hq_pb, "price_distribution",
+                        lambda *a, **k: (["price", "vol", "buy_vol", "sell_vol"],
+                                         [{"price": 1500.0, "vol": 100, "buy_vol": 60, "sell_vol": 40}]))
+    monkeypatch.setattr(hq_pb, "gbbq",
+                        lambda *a, **k: (["date", "category", "f1", "f2", "f3", "f4"],
+                                         [{"date": "2026-06-26", "category": 1, "f1": 276.73,
+                                           "f2": 0.0, "f3": 0.0, "f4": 0.0}]))
+    monkeypatch.setattr(hq_pb, "auction",
+                        lambda *a, **k: (["time", "second", "price", "vol", "leave_qty"],
+                                         [{"time": "09:15:02", "second": 33302, "price": 1505.0,
+                                           "vol": 15, "leave_qty": 0}]))
+    monkeypatch.setattr(hq_pb, "ipo_calendar",
+                        lambda *a, **k: (["code", "sg_code", "name", "sg_date"],
+                                         [{"code": "920316", "sg_code": "920316",
+                                           "name": "鑫巨宏", "sg_date": "2026-12-18"}]))
+    monkeypatch.setattr(hq_pb, "stock_capital_flow",
+                        lambda *a, **k: (["date", "vol_sum", "amount_sum", "trade_count"],
+                                         [{"date": "2026-12-17", "vol_sum": 23909.63,
+                                           "amount_sum": 3616596480.0, "trade_count": 19270}]))
     return monkeypatch
 
 

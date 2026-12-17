@@ -287,6 +287,61 @@
   "注意": "f3=-1 编码为二补码 varint（18ffffffffffffffffff01）；f5 无条件写出（f5=0 也写 28 00）；Other 列量纲随 f5 变，原样返回",
   "用途": "板块统计（hq_extra.board_stat → Client.get_board_stat）"
  },
+ "HQServ.PBFJB": {
+  "kind": "pb",
+  "ctl": [
+   14
+  ],
+  "verified": "2026-12-17（hq_pb.price_distribution → Client.get_price_distribution）",
+  "内容": "分价表（按价格档位汇总成交量/主动买/主动卖）",
+  "响应": "protobuf（repeated field4：每项 field1=Price×1000, field2=Volume手, field3=BuyVol手, field4=SellVol手）",
+  "参数": "pb_fjb_req：field2=code, field3=market(0深/1沪/2北), field4=date(0=最新), field5=0",
+  "用途": "分价成交分布（hq_pb.price_distribution → Client.get_price_distribution）"
+ },
+ "HQServ.PBGbbq": {
+  "kind": "pb",
+  "ctl": [
+   15
+  ],
+  "verified": "2026-12-17（hq_pb.gbbq → Client.get_gbbq）",
+  "内容": "股本变迁与除权除息历史",
+  "响应": "protobuf（repeated field3=日期YYYYMMDD, repeated field4=float32 4项[category=1分红/送股/配股价/配股比例；category!=1前流通/前总股本/后流通/后总股本]）",
+  "参数": "pb_gbbq_req：field1=Head(0a022800), field2=code, field3=market",
+  "用途": "真除权除息与股本变更（hq_pb.gbbq → Client.get_gbbq）"
+ },
+ "HQServ.PBAuction": {
+  "kind": "pb",
+  "ctl": [
+   18
+  ],
+  "verified": "2026-12-17（hq_pb.auction → Client.get_auction）",
+  "内容": "集合竞价逐秒试撮序列",
+  "响应": "protobuf（repeated field2=pb_sim_auction：Second/Price×1000/Volume/LeaveQty）",
+  "参数": "pb_auction_req：field1=Head, field2=market, field3=code, field4=count, field5=flag",
+  "用途": "开盘/尾盘集合竞价试撮轨迹（hq_pb.auction → Client.get_auction）"
+ },
+ "HQServ.PBXgsg": {
+  "kind": "pb",
+  "ctl": [
+   15
+  ],
+  "verified": "2026-12-17（hq_pb.ipo_calendar → Client.get_ipo_calendar）",
+  "内容": "新股申购与待上市日历（A股/港股）",
+  "响应": "protobuf（repeated field2=XGSGCfg：Name/Code/SGCode/Date/Price/UpperLimit/PeRatio 等）",
+  "参数": "pb_xgsg_req：field1=Type(0=A股/1=港股)",
+  "用途": "新股申购日历（hq_pb.ipo_calendar → Client.get_ipo_calendar）"
+ },
+ "HQServ.PBONEZJLX": {
+  "kind": "pb",
+  "ctl": [
+   18
+  ],
+  "verified": "2026-12-17（hq_pb.stock_capital_flow → Client.get_stock_capital_flow）",
+  "内容": "单只个股历史/当日逐日资金流与分档汇总",
+  "响应": "protobuf（repeated field3=pb_exdaydata_sim：Date/VolSum/AmoSum/CJBS/Vol[]/Amo[]/VolNum[]）",
+  "参数": "pb_onezjlx_req：field1=Head, field2=market, field3=code, field4=type(0历史/1今日), field5=count",
+  "用途": "个股资金流向（hq_pb.stock_capital_flow → Client.get_stock_capital_flow）"
+ },
  "未打通": {
   "PBDeepWarn": {
    "ctl": [
@@ -300,12 +355,6 @@
     17
    ],
    "现象": "有响应但空"
-  },
-  "PBONEZJLX": {
-   "ctl": [
-    18
-   ],
-   "现象": "无响应"
   },
   "PBSYSINFO": {
    "ctl": [

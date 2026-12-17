@@ -6,6 +6,18 @@
 ---
 
 ## [未发布]
+### APK 7615 通道产品化（2026-12-17）
+
+- **5 条实测 PB 通道完整产品化（`hq_pb` / `Client` / `AsyncClient` / `pb_specs.json` / `capabilities.py`）**：
+  * `Client.get_price_distribution(symbol, *, date=0)`（`HQServ.PBFJB`，ctl `0x0E`）：分价表，归一化 `price`（元，原值÷1000）与 `vol` / `buy_vol` / `sell_vol`（手），实测 `600519` `vol_sum=23910` 手与 `get_quotes` VOL 一致。
+  * `Client.get_gbbq(symbol)`（`HQServ.PBGbbq`，ctl `0x0F`）：真除权除息与股本变迁历史明细（区分 `category=1` 派现/送转/配股与 `category!=1` 前后流通/总股本万股）。
+  * `Client.get_auction(symbol, *, count=200, include_close=True)`（`HQServ.PBAuction`，ctl `0x12`）：集合竞价逐秒试撮序列（`time`、`second`、`price`、`vol`、`leave_qty`）。
+  * `Client.get_ipo_calendar(kind=0)`（`HQServ.PBXgsg`，ctl `0x0F`）：A 股（`kind=0`）/ 港股（`kind=1`）新股申购与待上市日历。
+  * `Client.get_stock_capital_flow(symbol, *, only_today=False, count=30)`（`HQServ.PBONEZJLX`，ctl `0x12`）：单只个股历史/当日逐日资金流与成交汇总（未锚定的分档数组 `Vol`/`Amo`/`VolNum` 保留在 `row["raw"]`）。
+- **PB 通道统一入口（`Client.call_pb` / `AsyncClient.call_pb`）**：支持传入 `pb_products()` 键名或原始命令名，自动处理 JSON 与 `Base64:...` 参数及 `pb_specs.json` 的 `ctl` 解析。
+- **CLI 扩展（`tdxdata/cli.py`）**：新增 `pb`、`gbbq`、`ipo` 实时取数子命令。
+- **离线实包测试与契约覆盖（`1772 → 1794 passed`）**：保存 `tests/fixtures/pb_new/*.bin` 5 份 7615 真实服务器回包夹具，新增 `tests/test_pb_channels_new.py` 并同步 `test_meta_coverage.py`、`test_fetch_contract.py`、`test_symbol_scope.py`、`test_cli.py` 与 `README.md`。
+
 ### 工程化与易用性优化（2026-12-17）
 
 - **产品层占位符补齐（`client._fill`）**：支持 `ctlmap.DATE_PLACEHOLDER`（修复 `lzzdscj` 的 `#dateTime#` 残留）、`#SelfStock#`（`tdxrb_zxg`）等占位符及 `extra=` / `searchText=` 传参（`kb_ag` / `kb_ag_v2` 未传时仍保留 `{{searchText}}` App JS 模板语义）；升级 `test_all_products_fill_without_leftover` 全量正则守卫 502 个产品无残留。

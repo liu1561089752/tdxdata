@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1772%20passed-success)
+![Tests](https://img.shields.io/badge/tests-1794%20passed-success)
 ![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-502-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -269,6 +269,11 @@ with tdxdata.Client() as c:
 | A 股（沪/深）（`a_share`） | A 股 逐笔成交（自动翻页） | `get_ticks` | ✅ | PBTickEx（ctl=0x11）自动翻页并按时间升序；`trade_count`/`bs_flag` 声明式不可用（协议里没有笔数字段，`InOutFlag` 与涨跌只有 65.9%/76.8% 相关） | §13.1 阶段 1 / golden: ticks、models.UNPROVIDED_TICK_FIELDS | 要笔数用 len(ticks)；方向字段没有可靠来源，别自己映射 |
 | A 股（沪/深）（`a_share`） | 涨跌家数 / 停板家数 / 新低点位（880005/880006/880866/880641） | `get_breadth` | ✅ | 这 4 个代码的 OHLC 是「家数」或「指标点位」、**不是价格**，所以 get_bars 会拒绝并指路；get_breadth 给命名字段（up_count/down_count/limit_up_count/value…） | §12.3 / series_kinds.NON_PRICE_SERIES / golden: breadth_880005 等 4 份 | 只支持日线；分钟级家数序列未实证 |
 | A 股（沪/深）（`a_share`） | 实时涨跌家数（涨/跌/平 + 涨停/跌停，含逐分钟序列） | `get_market_breadth` | ✅ | HQServ.PBSdstat（ctl=0x11）：summary 回 5 个家数（up_count/down_count/flat_count/limit_up_count/limit_down_count），抓包回放实测 1637/3775/160/35/15，且 up+down+flat ≡ 5572（= 当日有价证券总数，27 帧恒等）；view='minute' 回逐分钟序列。⚠️ 与 get_market_stat('updown') **不是一回事**：后者走 CWServ.ph_datacenter_zdt_zdfx，是**历史近 30 个交易日**，本条是**实时快照** | eval3/M6-pb-undecoded.md §PBSdstat / tests/test_pb_breadth.py / pcap: PBSdstat 27 帧 f1+f2+f3≡5572 | 回包不含日期/时间字段 → provenance.as_of 恒 None 并带说明 note；要历史逐日请用 get_market_stat('updown')。view='minute' 的标的列与 10 个 uint32 语义未定，只进 row['raw'] |
+| A 股（沪/深）（`a_share`） | 分价表（按价位汇总成交量/主动买/主动卖） | `get_price_distribution` | ✅ | HQServ.PBFJB（ctl=0x0E）：实测 600519 返回 988 档价位，Price=元×1000、vol/buy_vol/sell_vol 为手，vol 合计与 get_quotes VOL 一致 | APK pb_fjb_req/ans + 7615 实测 cross-check VOL（600519=23910 手） | 回包不含时间戳，provenance.as_of 为 None；可传 date=YYYYMMDD 查指定日 |
+| A 股（沪/深）（`a_share`） | 真实除权除息 / 股本变迁明细（PBGbbq） | `get_gbbq` | ✅ | HQServ.PBGbbq（ctl=0x0F）：相比 get_xdxr() 仅回累计统计，本接口返回逐次除权除息（每10股派现/送转/配股）与股本变动（前后流通/总股本，万股） | APK pb_gbbq_req/ans + 7615 实测 600519（46 条，2023-2026 分红与股本变动） | 只需历次分红送转融资累计概览可用 get_xdxr |
+| A 股（沪/深）（`a_share`） | 集合竞价逐秒试撮序列（09:15–09:25 / 14:57–15:00） | `get_auction` | ✅ | HQServ.PBAuction（ctl=0x12）：返回每秒试撮 price（元）、vol、leave_qty（未匹配量） | APK pb_auction_req/ans + 7615 实测 600519（09:15:02 起 20 条） | 仅含当日秒偏移无日期字段，provenance.as_of 为 None |
+| A 股（沪/深）（`a_share`） | 新股申购日历（A 股 / 港股） | `get_ipo_calendar` | ✅ | HQServ.PBXgsg（ctl=0x0F）：kind=0 A股 / kind=1 港股，返回申购代码、申购日期、发行价、申购上限、市盈率等字段 | APK pb_xgsg_req/ans + 7615 实测 kind=0（8 条）/ kind=1（10 条） | 港股新股申购请传 kind=1 |
+| A 股（沪/深）（`a_share`） | 单只个股历史/当日逐日资金流向（PBONEZJLX） | `get_stock_capital_flow` | ✅ | HQServ.PBONEZJLX（ctl=0x12）：与市场级 get_capital_flow 互补，返回个股逐日 vol_sum（手）、amount_sum（元）、trade_count（成交笔数） | APK pb_onezjlx_req/ans + 7615 实测 600519（vol_sum=23909.63 与 VOL 一致） | 分档净流入数组（Vol/Amo/VolNum）口未在服务端标注，原样保留在 row['raw'] |
 | A 股（沪/深）（`a_share`） | 创业板（30xxxx）板块域枚举 | `get_universe` | ✅ | PBMultiHQ field4=14 实测有数据（旧表未登记）；⚠️ field4=2 是「深A全部」，不是「只有创业板」 | §12.2 / _core.MARKET_DOMAINS | — |
 | A 股（沪/深）（`a_share`） | 科创板（68xxxx）板块域枚举 | `get_universe` | ✅ | PBMultiHQ field4=8 只含 68xxxx，是 field4=0 的**真子集**；field4=0 是沪A全部 | §12.2 / _core.MARKET_DOMAINS | — |
 | A 股（沪/深）（`a_share`） | 全 A 股枚举（5577 只） | `iter_universe` | ✅ | field4=6 = set(0) ∪ set(2) ∪ set(12) = **5577 只**（沪A 2319 + 深A 2904 + 北A 354，重复 0）；page_size=80、max_pages>=70，实测 ≈158.6 s 翻到底 | §12.2 / probe/Q1Q2 | 别用 0+2 自己拼（会漏北交所 354 只）；只要沪深A 就用 0+2 |
@@ -296,6 +301,7 @@ with tdxdata.Client() as c:
 | 期权（`option`） | 期权（旧结论，已作废） | — | ❌ | 当时写「4 条命令 × 6 个市场码 × 30 个合约码全空 ⇒ 期权无通道」，**错在探针**：期权不走那 4 条命令，而是 PBQQ* 三步链 | §12.1 / probe/Q1Q2（结论作废），更正见 notes/19 | 别再用「命令 × 市场码 × 合约码」笛卡尔积猜通道；先看抓包里 App 发了什么 |
 | 国债期货（`cbt`） | 国债期货 | — | ❌ | 同期货：不在证券表内，4×6×30 组合全空；合约码形态在 symbols.parse 层就被拒（OutOfScope/ValueError），请求根本发不出去 | §12.1 / probe/Q1Q2 | 无通道 |
 | 外汇（`forex`） | 外汇（7727 专用通道 / 其他交叉货币对） | — | ❌ | **7615 主通道已覆盖 13 个货币对报价（见上条），其余纯交叉盘（EURJPY 等）与 7727 专用通道无公开接口；`fx` 是「分析」不是「外汇」**：`ph_cfg_fx_sczb`（产品 `sczb`）实测 15 项全是 A 股市场/流动性指标（央行净投放 -650 亿、LPR 1Y/5Y 3.00/3.50、M2 359.63 万亿、两融 24533.74 亿、道指/纳指/标普点位…），`ph_cfg_fx_jjhqpd`（产品 `jjhqpd`）是 10 只境内 ETF 行情盘点（510300/511880…），**两者零汇率字段**；行情类 4 命令 × 6 市场码 × 30 代码全空、代码不在数据源证券表内（不是市场码被拒，同期货）。7727 侧 USDCNY 6.6746 / USDCNH 6.67267 / CNHHKD 1.17471 / CNYHKD 1.17377 只是《汇率抓包新增接口.md》§十二:286-307（2026-10-22，4 台 EX 服务器当时 2 台可用 —— 快照不是承诺）的**笔记/在线探针证据**，**不是抓包实测** —— 全部 31 份 pcap 里 7709/7727/7708 各 0 帧、`USDCNY` 字符串 0 次命中。本库未接入 7727、未实测 | 7615 侧：§12.1 / probe/Q1Q2；7727 侧仅笔记：notes/archive/接口文档/《汇率抓包新增接口.md》§十二:286-307（2026-10-22 在线探针）；抓包侧：31 份 pcap 端口直方图 7709/7727/7708 = 0 帧（reports/eval3/findings/M4-fx-futures.md §3-4） | 本库暂无公开接口。⚠️ 别把 `ph_cfg_fx_*`（`sczb`/`jjhqpd`）当外汇：那是 A 股指标面板与境内 ETF 盘点。是否接入 EX 7727 属通道攻关决策（期货/期权行情出路同此通道），不默认施工 |
+| 与品种无关（全局）（`all`） | PB / 非表格通道直调（40 条 pb_products 或自定义 cmd） | `call_pb` | ✅ | 支持传入 pb_products() 产品键名（如 pb_zstdde / pb_copilot）或原始 PB 命令名（如 HQServ.PBAuction），自动完成 JSON / Base64 参数编码与 protobuf 解码 | pb_api.call_pb + pb_specs.json + Client.call_pb 封装 | 常用个股 PB 通道推荐优先使用类型化方法 get_price_distribution / get_gbbq / get_auction / get_ipo_calendar / get_stock_capital_flow |
 | 与品种无关（全局）（`all`） | 非 6 位数字代码（K 线等非报价接口） | — | ❌ | **显式拒绝、不做左补零**：00700 会被补成 000700 静默返回「模塑科技」的 K 线（与 get_bars("000700") 逐条相同、无任何报错）；02800→002800、00005→000005 同理 | §12.1 红线缺陷 / §13.1 阶段 3 修复 | **报价**已能表达：get_quotes(["hk00700"]) 走 symbols.parse_quote()，港股按 5 位校验、美股/期货按字母数字放行；但 get_bars/get_minutes 等 K 线接口仍只认 6 位 A 股代码 —— 那里继续显式拒绝，不做左补零 |
 | 与品种无关（全局）（`all`） | 日线里含「盘后固定价格交易」（15:05–15:30）的量 | — | ❌ | 盘后成交**存在但不在日线里**：逐笔能看到 InOutFlag=5 的 15:05–15:29:50 成交（30–1588 手 = 日线量的 0.013%–0.119%，逐票都在日线之外）；而日线 vol == 分时 240 点合计（\|Δ\|≤0.48 手），Bar.raw 12 个键没有一个能区分盘后成交 | §12.3 E1/E4/E8 / probe/Q3Q6 | 只能 get_ticks 自聚合（≈100 s/只）；注意 status=final 只表示「日线口径定稿」 |
 | 与品种无关（全局）（`all`） | 并发取数（靠多主机提速） | — | ❌ | **实测不可行，特性已删除**：concurrency=4（4 条 lane 各钉一台主机）头 5 秒就被重置 3 条连接，limited_events 0→3、current 2.2→12.0、175 s 内 0 次成功取数 —— 配额按**来源 IP**，换服务器不换配额。2026-10 起 `Client` 不再接受 `concurrency` 参数（传了直接 `TypeError`） | probe/phase5/CONCLUSION.md（原始输出 probe_phase5.out.txt） | 要更快只能减少调用次数，或跨进程/跨机分摊（后者需自行验证配额口径） |
@@ -1188,7 +1194,7 @@ with tdxdata.Client() as c:
 <!-- BEGIN: instrument_stats（由 tdxdata/_docgen.py:instrument_stats_table() 生成，勿手改） -->
 | 品种码 | 品种 | 能力条目 | 可用 | 不可用 |
 |---|---|---|---|---|
-| `a_share` | A 股（沪/深） | 12 | 9 | 3 |
+| `a_share` | A 股（沪/深） | 17 | 14 | 3 |
 | `bj` | 北交所 | 1 | 1 | 0 |
 | `index` | 指数 | 2 | 2 | 0 |
 | `board` | 板块 | 2 | 2 | 0 |
@@ -1200,7 +1206,7 @@ with tdxdata.Client() as c:
 | `cbt` | 国债期货 | 1 | 0 | 1 |
 | `forex` | 外汇 | 2 | 1 | 1 |
 | `us` | 美股 | 1 | 1 | 0 |
-| `all` | 与品种无关（全局） | 3 | 0 | 3 |
+| `all` | 与品种无关（全局） | 4 | 1 | 3 |
 <!-- END: instrument_stats -->
 
 ### A15 数据中心的数据域统计（`tdxdata/domains.py` + `data/products.json`）

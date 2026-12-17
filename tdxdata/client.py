@@ -1072,16 +1072,18 @@ class Client:
                 cols, rows = shaped["cols"], shaped["rows"]
                 extra = shaped.get("extra")
                 notes = shaped.get("notes")
+                as_of = shaped.get("as_of", spec.as_of)
             else:
                 cols, rows = shaped
                 extra = (spec.extra(got) if callable(spec.extra) else spec.extra)
                 notes = (spec.notes(got) if callable(spec.notes) else spec.notes)
+                as_of = (spec.as_of(got) if callable(spec.as_of) else spec.as_of)
             table = Table(cols=list(cols), rows=rows,
                           cmd=spec.table_cmd or spec.cmd)
             if not table.rows and spec.shape == "table":
                 raise errors.EmptyResult(spec.empty_msg or spec.cmd)
             self._finish_table(table, rec, status=status,
-                               as_of=spec.as_of,
+                               as_of=as_of,
                                as_of_note=spec.as_of_note or None,
                                notes=notes, extra=extra)
             return table
@@ -1281,6 +1283,39 @@ class Client:
             if ctlmap.tier_for(cmd) == "probe_ok" and _PROBE_OK_HINT not in str(exc):
                 exc.args = (str(exc) + _PROBE_OK_HINT,)
             raise
+
+    def call_pb(self, cmd: str, ctl: int | None = None, args: Any = None,
+                *, tries: int = 2) -> Any:
+        """调用 PB / 非表格通道（支持 `pb_products()` 40 个产品名或原始命令名）。
+
+        * `cmd` 可给 `pb_products` 键名（如 `"pb_copilot"` / `"expand_list"` / `"pb_zstdde"`），
+          也可直接给命令名（如 `"HQServ.PBZSTDDE"` / `"JNLPSE.expandList"`）；
+        * `args=None` 时优先用 `pb_products` 登记的参数，其次走 `pb_api.args_for(cmd)`；
+          显式传 `dict` / `list` 会自动编码为 UTF-8 JSON，`"Base64:..."` 自动解成二进制；
+        * 返回 `(cols, rows)`（表格型 PB）或 `dict` / `list`（JSON 型）或解码 tree。
+        """
+        import base64
+        from ._engine import pb_api as _pb_api
+
+        spec = self._pb_products.get(cmd)
+        real_cmd = spec["cmd"] if spec is not None else cmd
+        use_ctl = ctl if ctl is not None else (spec["ctl"] if spec is not None else None)
+        if use_ctl is None and real_cmd not in _pb_api.PB:
+            raise errors.NotSupportedError(
+                "%s 不在 pb_products 或 pb_specs 中，且未传入 ctl" % (cmd,))
+
+        payload = args if args is not None else (spec.get("params") if spec is not None else None)
+        if payload is None:
+            raw_args = None
+        elif isinstance(payload, (bytes, bytearray)):
+            raw_args = bytes(payload)
+        elif isinstance(payload, str):
+            raw_args = (base64.b64decode(payload[7:])
+                        if payload.startswith("Base64:") else payload.encode("utf-8"))
+        else:
+            raw_args = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+        return _pb_api.call_pb(real_cmd, ctl=use_ctl, args=raw_args, tries=tries)
 
     def call(self, cmd: str, ctl: int, params: Any = None,
              *, retry: int = 3, idle: float = 4.0,
@@ -2978,6 +3013,121 @@ class Client:
         from .sections import flow as _flow
 
         return _flow.get_market_stat(self, kind=kind)
+
+    def get_price_distribution(self, symbol: str | tuple, *,
+                               date: int = 0) -> Table:
+        """**分价表**（`HQServ.PBFJB`，ctl `0x0E`）：按价格档位汇总成交量/主动买/主动卖。
+
+        `price` 单位为元（协议原值÷1000），`vol`/`buy_vol`/`sell_vol` 单位为手。
+        """
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBFJB", ctl=_pb.FJB_CTL,
+            transport=lambda: _pb.price_distribution(code, market=market, date=date) or ([], []),
+            empty_msg="PBFJB 未返回分价数据（%s, date=%s）" % (code, date),
+            judge=lambda info: timeliness.judge_intraday(
+                info, cutoff=timeliness.CLOSE_CUTOFF),
+            as_of=None,
+            as_of_note="PBFJB 分价表回包不含时间戳字段，as_of 无法确定",
+            extra={"code": code, "market": market, "date": date},
+        ))
+
+    def get_gbbq(self, symbol: str | tuple) -> Table:
+        """**股本变迁 / 真实除权除息**（`HQServ.PBGbbq`，ctl `0x0F`）。
+
+        相比 `get_xdxr()`（仅分红融资累计统计），本方法返回逐次除权除息（`category=1`：
+        每10股派现/送转/配股）与股本变动（`category!=1`：前后流通/总股本，万股）历史记录。
+        """
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+
+        def transport():
+            got = _pb.gbbq(code, market=market)
+            if not got:
+                return ([], []), None
+            cols, rows = got
+            last_d = rows[-1].get("date") if rows else None
+            return (cols, rows), last_d
+
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBGbbq", ctl=_pb.GBBQ_CTL,
+            transport=transport,
+            codec=lambda got: (got[0][0], got[0][1]),
+            empty_msg="PBGbbq 未返回除权除息数据（%s）" % code,
+            as_of=lambda got: got[1],
+            as_of_note="无除权记录日期时 as_of 为 None",
+            extra={"code": code, "market": market},
+        ))
+
+    def get_auction(self, symbol: str | tuple, *, count: int = 200,
+                    include_close: bool = True) -> Table:
+        """**集合竞价逐秒试撮序列**（`HQServ.PBAuction`，ctl `0x12`）。
+
+        返回 `time`（`HH:MM:SS`）、`second`、`price`（元）、`vol`、`leave_qty`。
+        """
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBAuction", ctl=_pb.AUCTION_CTL,
+            transport=lambda: _pb.auction(
+                code, market=market, count=count, include_close=include_close) or ([], []),
+            empty_msg="PBAuction 未返回集合竞价数据（%s）" % code,
+            judge=lambda info: timeliness.judge_intraday(
+                info, cutoff=timeliness.CLOSE_CUTOFF),
+            as_of=None,
+            as_of_note="PBAuction 只有当日秒数（无日期字段），as_of 无法确定",
+            extra={"code": code, "market": market, "count": count},
+        ))
+
+    def get_ipo_calendar(self, kind: int = 0) -> Table:
+        """**新股申购日历**（`HQServ.PBXgsg`，ctl `0x0F`）：`kind=0` A 股、`1` 港股。"""
+        from ._engine import hq_pb as _pb
+
+        if kind not in (0, 1):
+            raise errors.ParamError("kind 只支持 0（A股）或 1（港股），收到 %r" % (kind,))
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBXgsg", ctl=_pb.XGSG_CTL,
+            transport=lambda: _pb.ipo_calendar(kind=kind) or ([], []),
+            empty_msg="PBXgsg 未返回新股申购数据（kind=%s）" % kind,
+            as_of=None,
+            as_of_note="PBXgsg 按申购日/上市日列于行内，无单一表格 as_of",
+            extra={"kind": kind},
+        ))
+
+    def get_stock_capital_flow(self, symbol: str | tuple, *,
+                               only_today: bool = False,
+                               count: int = 30) -> Table:
+        """**单只个股历史/当日资金流向**（`HQServ.PBONEZJLX`，ctl `0x12`）。
+
+        返回逐日 `date`、`vol_sum`（手）、`amount_sum`（元）、`trade_count`（成交笔数），
+        原始分档数组（`Vol`/`Amo`/`VolNum`）原样保留在 `row["raw"]`。
+        """
+        from ._engine import hq_pb as _pb
+
+        market, code = self._check_symbol(symbol)
+
+        def transport():
+            got = _pb.stock_capital_flow(
+                code, market=market, only_today=only_today, count=count)
+            if not got:
+                return ([], []), None
+            cols, rows = got
+            first_d = rows[0].get("date") if rows else None
+            return (cols, rows), first_d
+
+        return self._fetch(self._FetchSpec(
+            cmd="HQServ.PBONEZJLX", ctl=_pb.ONEZJLX_CTL,
+            transport=transport,
+            codec=lambda got: (got[0][0], got[0][1]),
+            empty_msg="PBONEZJLX 未返回资金流数据（%s）" % code,
+            as_of=lambda got: got[1],
+            as_of_note="PBONEZJLX 无日期行时 as_of 为 None",
+            extra={"code": code, "market": market, "only_today": only_today},
+        ))
 
     # ── 能力边界（阶段 6）────────────────────────────────────────────────
     def capabilities(self, *, instrument: str | None = None,

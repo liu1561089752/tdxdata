@@ -553,13 +553,40 @@ def _text(fields, no):
     return None if raw is None else raw.decode("utf-8", "replace")
 
 
-def _f32(fields, no):
+def _f32(fields, no, *, digits: int | None = 3):
     for f, w, v, _o, _e in fields:
         if f == no and w == _WIRE_32:
-            # float32 转 double 会带出 551.4000244140625 这种噪声，统一 round 到 3 位
-            # （TDX 报价就是 3 位小数）
-            return round(struct.unpack("<f", v)[0], 3)
+            val = struct.unpack("<f", v)[0]
+            return round(val, digits) if digits is not None else float(val)
     return None
+
+
+def _packed_varints(raw: bytes) -> list[int]:
+    """解 protobuf packed/repeated varints（不按子消息递归）。"""
+    out = []
+    pos, n = 0, len(raw)
+    while pos < n:
+        v, pos = _pb.read_varint(raw, pos)
+        out.append(int(v))
+    return out
+
+
+def _u32_array_list(raw: bytes) -> list[int]:
+    """解 `.tdxmobile.uint32_array` 消息（field 1 为 packed 或 repeated varint）。"""
+    out = []
+    for f, w, v, _o, _e in _read_fields(raw):
+        if f != 1:
+            continue
+        if w == _WIRE_LEN:
+            out.extend(_packed_varints(v))
+        elif w == _WIRE_VARINT:
+            out.append(int(v))
+    return out
+
+
+def _pb_head() -> bytes:
+    """标准 `PBPublicReqHead{Target: 0}`（`0a 02 28 00`）。"""
+    return _bfield(1, _vfield(5, 0))
 
 
 def _u32_list(raw: bytes) -> list:
@@ -725,6 +752,303 @@ def _call_peeled(cmd: str, ctl: int, args: bytes, *, tries: int = 4):
     if not blob:
         return None
     return _x.peel(blob)
+
+
+# ── PBFJB（分价表）────────────────────────────────────────────────────────
+FJB_CTL = 0x0E
+
+
+def decode_price_distribution(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBFJB` 分价表回包 → `(cols, rows)`。
+
+    实测与 `PBCombHQ` 对拍（2026-12-17 600519）：
+      * `Price` 服务端按厘（元 × 1000）编码，归一化为 `price`（元）；
+      * `Volume` / `BuyVol` / `SellVol` 为「手」（988 档合计 23910 手 ≈ Quote.VOL 23909）。
+    """
+    top = _read_fields(body)
+    head_raw = _blob(top, 5)
+    head_cols = [_text([c], 1) or "" for c in _read_fields(head_raw)] if head_raw else []
+    # ListHead: repeated field 1 string
+    if head_raw:
+        head_cols = [v.decode("utf-8", "replace")
+                     for f, w, v, _o, _e in _read_fields(head_raw)
+                     if f == 1 and w == _WIRE_LEN]
+    rows = []
+    for f, w, val, _o, _e in top:
+        if f != 6 or w != _WIRE_LEN:
+            continue
+        cells = [v.decode("utf-8", "replace")
+                 for sf, sw, v, _so, _se in _read_fields(val)
+                 if sf == 1 and sw == _WIRE_LEN]
+        raw_row = dict(zip(head_cols, cells)) if head_cols else {str(i): c for i, c in enumerate(cells)}
+        try:
+            price = round(int(raw_row["Price"]) / 1000.0, 3) if "Price" in raw_row else None
+        except (ValueError, TypeError):
+            price = None
+        def _int_or_none(k):
+            v = raw_row.get(k)
+            if v is None or v == "":
+                return None
+            try:
+                return int(v)
+            except (ValueError, TypeError):
+                return None
+        rows.append({
+            "price": price,
+            "vol": _int_or_none("Volume"),
+            "buy_vol": _int_or_none("BuyVol"),
+            "sell_vol": _int_or_none("SellVol"),
+            "raw": raw_row,
+        })
+    return ["price", "vol", "buy_vol", "sell_vol"], rows
+
+
+def price_distribution(code: str, market: int = 1, *, date: int = 0, tries: int = 4):
+    """取 `HQServ.PBFJB` 分价表；返回 `(cols, rows)` 或 `None`。"""
+    args = (_pb_head() + _vfield(2, int(market)) + _bfield(3, str(code))
+            + _vfield(4, int(date)) + _vfield(5, 1) + _vfield(6, 0) + _vfield(7, 0))
+    body = _call_peeled("HQServ.PBFJB", FJB_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_price_distribution(body)
+
+
+# ── PBGbbq（除权除息 / 股本变迁）──────────────────────────────────────────
+GBBQ_CTL = 0x0F
+
+
+def decode_gbbq(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBGbbq` 除权除息/股本变迁回包 → `(cols, rows)`。
+
+    2026-12-17 `600519` 实测 46 条与真实历史分红/回购注销逐一吻合：
+      * `category == 1`（除权除息）：`f6`=每10股派现(元)、`f7`=配股价、`f8`=每10股送转、`f9`=每10股配股；
+      * `category != 1`（股本变动等）：`f6`/`f7`/`f8`/`f9` 为前流通/前总/后流通/后总股本（万股）。
+    """
+    top = _read_fields(body)
+    rows = []
+    for f, w, val, _o, _e in top:
+        if f != 6 or w != _WIRE_LEN:
+            continue
+        sub = _read_fields(val)
+        cat = _vint(sub, 5)
+        raw_d = _vint(sub, 4)
+        s_date = str(raw_d) if raw_d is not None else None
+        if s_date and len(s_date) == 8:
+            date_iso = "%s-%s-%s" % (s_date[:4], s_date[4:6], s_date[6:8])
+        else:
+            date_iso = s_date
+        f6 = _f32(sub, 6, digits=4)
+        f7 = _f32(sub, 7, digits=4)
+        f8 = _f32(sub, 8, digits=4)
+        f9 = _f32(sub, 9, digits=4)
+        is_div = (cat == 1)
+        raw_item = {
+            "market": _vint(sub, 2),
+            "code": _text(sub, 3),
+            "date": raw_d,
+            "category": cat,
+            "f6": f6, "f7": f7, "f8": f8, "f9": f9,
+        }
+        rows.append({
+            "date": date_iso,
+            "category": cat,
+            "cash_dividend_per_10": f6 if is_div else None,
+            "bonus_shares_per_10": f8 if is_div else None,
+            "rights_issue_per_10": f9 if is_div else None,
+            "rights_price": f7 if is_div else None,
+            "pre_float_wan": None if is_div else f6,
+            "pre_total_wan": None if is_div else f7,
+            "post_float_wan": None if is_div else f8,
+            "post_total_wan": None if is_div else f9,
+            "raw": raw_item,
+        })
+    cols = [
+        "date", "category",
+        "cash_dividend_per_10", "bonus_shares_per_10",
+        "rights_issue_per_10", "rights_price",
+        "pre_float_wan", "pre_total_wan", "post_float_wan", "post_total_wan",
+    ]
+    return cols, rows
+
+
+def gbbq(code: str, market: int = 1, *, tries: int = 4):
+    """取 `HQServ.PBGbbq` 除权除息/股本变迁；返回 `(cols, rows)` 或 `None`。"""
+    args = _pb_head() + _vfield(2, int(market)) + _bfield(3, str(code))
+    body = _call_peeled("HQServ.PBGbbq", GBBQ_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_gbbq(body)
+
+
+# ── PBAuction（集合竞价逐秒试撮）──────────────────────────────────────────
+AUCTION_CTL = 0x12
+
+
+def decode_auction(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBAuction` 集合竞价回包 → `(cols, rows)`。
+
+    字段来源：`classes.dex` `pb_sim_auction` descriptor（`Second`/`Price`/`Volume`/`LeaveQty`）。
+    """
+    top = _read_fields(body)
+    rows = []
+    for f, w, val, _o, _e in top:
+        if f != 5 or w != _WIRE_LEN:
+            continue
+        sub = _read_fields(val)
+        sec = _vint(sub, 1)
+        if sec is not None and sec >= 0:
+            hh, rem = divmod(sec, 3600)
+            mm, ss = divmod(rem, 60)
+            time_str = "%02d:%02d:%02d" % (hh, mm, ss)
+        else:
+            time_str = None
+        price = _f32(sub, 2, digits=3)
+        vol = _vint(sub, 3)
+        leave = _vint(sub, 4)
+        rows.append({
+            "time": time_str,
+            "second": sec,
+            "price": price,
+            "vol": vol,
+            "leave_qty": leave,
+            "raw": {"Second": sec, "Price": price, "Volume": vol, "LeaveQty": leave},
+        })
+    return ["time", "second", "price", "vol", "leave_qty"], rows
+
+
+def auction(code: str, market: int = 1, *, count: int = 200,
+            include_close: bool = True, tries: int = 4):
+    """取 `HQServ.PBAuction` 集合竞价序列；返回 `(cols, rows)` 或 `None`。"""
+    args = (_pb_head() + _vfield(2, int(market)) + _bfield(3, str(code))
+            + _vfield(4, 0) + _vfield(5, int(count))
+            + _vfield(6, 1 if include_close else 0))
+    body = _call_peeled("HQServ.PBAuction", AUCTION_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_auction(body)
+
+
+# ── PBXgsg（新股申购日历）──────────────────────────────────────────────────
+XGSG_CTL = 0x0F
+
+
+def _fmt_yyyymmdd(val: int | None) -> str | None:
+    if val is None or val <= 0:
+        return None
+    s = str(val)
+    return "%s-%s-%s" % (s[:4], s[4:6], s[6:8]) if len(s) == 8 else s
+
+
+def decode_ipo_calendar(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBXgsg` 新股申购回包 → `(cols, rows)`。
+
+    字段来源：`classes.dex` `pb_xgsg_ans.XGSGCfg` descriptor（1–15 号字段）。
+    """
+    top = _read_fields(body)
+    rows = []
+    for f, w, val, _o, _e in top:
+        if f != 4 or w != _WIRE_LEN:
+            continue
+        sub = _read_fields(val)
+        raw_item = {
+            "Setcode": _vint(sub, 1),
+            "Code": _text(sub, 2),
+            "Name": _text(sub, 3),
+            "SGDate": _vint(sub, 4),
+            "SGPrice": _f32(sub, 5, digits=3),
+            "PEIssue": _f32(sub, 6, digits=2),
+            "PublicDate": _vint(sub, 7),
+            "SuccessRate": _f32(sub, 8, digits=4),
+            "SGCode": _vint(sub, 9),
+            "MaxSG": _f32(sub, 10, digits=2),
+            "SuccessDate": _vint(sub, 11),
+            "SGPriceMaybe": _f32(sub, 12, digits=3),
+            "MaxSGMaybe": _f32(sub, 13, digits=2),
+            "PEIssueMaybe": _f32(sub, 14, digits=2),
+            "Type": _vint(sub, 15),
+        }
+        rows.append({
+            "market": raw_item["Setcode"],
+            "code": raw_item["Code"],
+            "name": raw_item["Name"],
+            "apply_date": _fmt_yyyymmdd(raw_item["SGDate"]),
+            "issue_price": raw_item["SGPrice"],
+            "pe_issue": raw_item["PEIssue"],
+            "list_date": _fmt_yyyymmdd(raw_item["PublicDate"]),
+            "success_rate": raw_item["SuccessRate"],
+            "apply_code": str(raw_item["SGCode"]) if raw_item["SGCode"] is not None else None,
+            "max_apply": raw_item["MaxSG"],
+            "success_date": _fmt_yyyymmdd(raw_item["SuccessDate"]),
+            "raw": raw_item,
+        })
+    cols = [
+        "market", "code", "name", "apply_date", "issue_price",
+        "pe_issue", "list_date", "success_rate", "apply_code",
+        "max_apply", "success_date",
+    ]
+    return cols, rows
+
+
+def ipo_calendar(kind: int = 0, *, tries: int = 4):
+    """取 `HQServ.PBXgsg` 新股申购日历（`kind=0` A股 / `1` 港股）。"""
+    args = _pb_head() + _vfield(2, int(kind))
+    body = _call_peeled("HQServ.PBXgsg", XGSG_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_ipo_calendar(body)
+
+
+# ── PBONEZJLX（单只个股资金流向）──────────────────────────────────────────
+ONEZJLX_CTL = 0x12
+
+
+def decode_stock_capital_flow(body: bytes) -> tuple[list[str], list[dict]]:
+    """解码 `HQServ.PBONEZJLX` 个股资金流向 → `(cols, rows)`。
+
+    字段来源：`classes.dex` `pb_exdaydata_sim`（`Date`/`VolSum`/`AmoSum`/`Vol`/`Amo`/`CJBS`/`VolNum`）。
+    2026-12-17 `600519` 对拍：`VolSum=23909.63`（手 ↔ Quote.VOL 23909）、`AmoSum=3616596480.0`（元）。
+    `Vol`/`Amo`/`VolNum` 四个分档数组暂未锚定桶序，只保留解码结果在 `raw` 里。
+    """
+    top = _read_fields(body)
+    rows = []
+    for f, w, val, _o, _e in top:
+        if f != 5 or w != _WIRE_LEN:
+            continue
+        sub = _read_fields(val)
+        raw_d = _vint(sub, 1)
+        vol_sum = _f32(sub, 2, digits=2)
+        amo_sum = _f32(sub, 3, digits=2)
+        cjbs = _f32(sub, 6, digits=0)
+        vol_arrs = [_u32_array_list(sv) for sf, sw, sv, _so, _se in sub if sf == 4 and sw == _WIRE_LEN]
+        amo_arrs = [_u32_array_list(sv) for sf, sw, sv, _so, _se in sub if sf == 5 and sw == _WIRE_LEN]
+        num_arrs = [_u32_array_list(sv) for sf, sw, sv, _so, _se in sub if sf == 7 and sw == _WIRE_LEN]
+        rows.append({
+            "date": _fmt_yyyymmdd(raw_d),
+            "vol_sum": vol_sum,
+            "amount_sum": amo_sum,
+            "trade_count": int(cjbs) if cjbs is not None else None,
+            "raw": {
+                "Date": raw_d,
+                "VolSum": vol_sum,
+                "AmoSum": amo_sum,
+                "CJBS": cjbs,
+                "Vol": vol_arrs,
+                "Amo": amo_arrs,
+                "VolNum": num_arrs,
+            },
+        })
+    return ["date", "vol_sum", "amount_sum", "trade_count"], rows
+
+
+def stock_capital_flow(code: str, market: int = 1, *, only_today: bool = False,
+                       count: int = 30, tries: int = 4):
+    """取 `HQServ.PBONEZJLX` 单只个股历史/当日资金流向；返回 `(cols, rows)` 或 `None`。"""
+    args = (_pb_head() + _vfield(2, int(market)) + _bfield(3, str(code))
+            + _vfield(4, 1 if only_today else 0) + _vfield(5, int(count)))
+    body = _call_peeled("HQServ.PBONEZJLX", ONEZJLX_CTL, args, tries=tries)
+    if body is None:
+        return None
+    return decode_stock_capital_flow(body)
 
 
 if __name__ == "__main__":                                   # 自检

@@ -160,6 +160,10 @@ class AsyncClient:
         """
         return await self._run(self._c.call_cmd, cmd, **kw)
 
+    async def call_pb(self, cmd, ctl=None, args=None, **kw):
+        """`await` 版 `Client.call_pb`（调用 40 个 `pb_products` 或原始 PB 命令）。"""
+        return await self._run(self._c.call_pb, cmd, ctl, args, **kw)
+
     async def get(self, name, **kw):
         """`await` 版 `Client.get`（按产品名取数）。"""
         return await self._run(self._c.get, name, **kw)
@@ -257,6 +261,26 @@ class AsyncClient:
     async def get_market_stat(self, *a, **kw):
         """`await` 版 `Client.get_market_stat`（市场概览）。"""
         return await self._run(self._c.get_market_stat, *a, **kw)
+
+    async def get_price_distribution(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_price_distribution`（分价表 PBFJB）。"""
+        return await self._run(self._c.get_price_distribution, symbol, *a, **kw)
+
+    async def get_gbbq(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_gbbq`（股本变迁/真实除权除息 PBGbbq）。"""
+        return await self._run(self._c.get_gbbq, symbol, *a, **kw)
+
+    async def get_auction(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_auction`（集合竞价试撮序列 PBAuction）。"""
+        return await self._run(self._c.get_auction, symbol, *a, **kw)
+
+    async def get_ipo_calendar(self, *a, **kw):
+        """`await` 版 `Client.get_ipo_calendar`（新股申购日历 PBXgsg）。"""
+        return await self._run(self._c.get_ipo_calendar, *a, **kw)
+
+    async def get_stock_capital_flow(self, symbol, *a, **kw):
+        """`await` 版 `Client.get_stock_capital_flow`（单只个股资金流向 PBONEZJLX）。"""
+        return await self._run(self._c.get_stock_capital_flow, symbol, *a, **kw)
 
     async def get_market_page(self, *a, **kw):
         """`await` 版 `Client.get_market_page`（市场行情一页，2026-10-25 新增）。"""

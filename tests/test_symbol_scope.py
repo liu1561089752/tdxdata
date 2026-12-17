@@ -233,6 +233,10 @@ SYMBOL_METHODS = {
     "get_f10": ("{}",),
     "get_finance": ("{}",),
     "get_xdxr": ("{}",),
+    "get_price_distribution": ("{}",),
+    "get_gbbq": ("{}",),
+    "get_auction": ("{}",),
+    "get_stock_capital_flow": ("{}",),
 }
 
 
@@ -306,7 +310,10 @@ def test_symbol_method_rejects_out_of_scope_before_network(name, monkeypatch):
         raise AssertionError("不许发网络请求")
 
     for mod, fname in ((hq_pb, "get_bars"), (hq_pb, "get_minutes"),
-                       (hq_pb, "get_market_page"), (hq_extra, "get_quotes"),
+                       (hq_pb, "get_market_page"), (hq_pb, "price_distribution"),
+                       (hq_pb, "gbbq"), (hq_pb, "auction"),
+                       (hq_pb, "stock_capital_flow"),
+                       (hq_extra, "get_quotes"),
                        (hq_extra, "name_of"), (hq_extra, "block_data")):
         monkeypatch.setattr(mod, fname, boom)
 

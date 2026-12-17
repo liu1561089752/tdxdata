@@ -140,6 +140,55 @@ CAPABILITIES: tuple[Capability, ...] = (
                    "10 个 uint32 语义未定，只进 row['raw']",
     ),
     Capability(
+        name="分价表（按价位汇总成交量/主动买/主动卖）",
+        instrument="a_share",
+        interface="get_price_distribution",
+        available=True,
+        reason="HQServ.PBFJB（ctl=0x0E）：实测 600519 返回 988 档价位，"
+               "Price=元×1000、vol/buy_vol/sell_vol 为手，vol 合计与 get_quotes VOL 一致",
+        evidence="APK pb_fjb_req/ans + 7615 实测 cross-check VOL（600519=23910 手）",
+        workaround="回包不含时间戳，provenance.as_of 为 None；可传 date=YYYYMMDD 查指定日",
+    ),
+    Capability(
+        name="真实除权除息 / 股本变迁明细（PBGbbq）",
+        instrument="a_share",
+        interface="get_gbbq",
+        available=True,
+        reason="HQServ.PBGbbq（ctl=0x0F）：相比 get_xdxr() 仅回累计统计，本接口返回"
+               "逐次除权除息（每10股派现/送转/配股）与股本变动（前后流通/总股本，万股）",
+        evidence="APK pb_gbbq_req/ans + 7615 实测 600519（46 条，2023-2026 分红与股本变动）",
+        workaround="只需历次分红送转融资累计概览可用 get_xdxr",
+    ),
+    Capability(
+        name="集合竞价逐秒试撮序列（09:15–09:25 / 14:57–15:00）",
+        instrument="a_share",
+        interface="get_auction",
+        available=True,
+        reason="HQServ.PBAuction（ctl=0x12）：返回每秒试撮 price（元）、vol、leave_qty（未匹配量）",
+        evidence="APK pb_auction_req/ans + 7615 实测 600519（09:15:02 起 20 条）",
+        workaround="仅含当日秒偏移无日期字段，provenance.as_of 为 None",
+    ),
+    Capability(
+        name="新股申购日历（A 股 / 港股）",
+        instrument="a_share",
+        interface="get_ipo_calendar",
+        available=True,
+        reason="HQServ.PBXgsg（ctl=0x0F）：kind=0 A股 / kind=1 港股，"
+               "返回申购代码、申购日期、发行价、申购上限、市盈率等字段",
+        evidence="APK pb_xgsg_req/ans + 7615 实测 kind=0（8 条）/ kind=1（10 条）",
+        workaround="港股新股申购请传 kind=1",
+    ),
+    Capability(
+        name="单只个股历史/当日逐日资金流向（PBONEZJLX）",
+        instrument="a_share",
+        interface="get_stock_capital_flow",
+        available=True,
+        reason="HQServ.PBONEZJLX（ctl=0x12）：与市场级 get_capital_flow 互补，"
+               "返回个股逐日 vol_sum（手）、amount_sum（元）、trade_count（成交笔数）",
+        evidence="APK pb_onezjlx_req/ans + 7615 实测 600519（vol_sum=23909.63 与 VOL 一致）",
+        workaround="分档净流入数组（Vol/Amo/VolNum）口未在服务端标注，原样保留在 row['raw']",
+    ),
+    Capability(
         name="创业板（30xxxx）板块域枚举",
         instrument="a_share",
         interface="get_universe",
@@ -483,6 +532,17 @@ CAPABILITIES: tuple[Capability, ...] = (
                    "不默认施工",
     ),
     # ── 与品种无关 ────────────────────────────────────────────────────────
+    Capability(
+        name="PB / 非表格通道直调（40 条 pb_products 或自定义 cmd）",
+        instrument="all",
+        interface="call_pb",
+        available=True,
+        reason="支持传入 pb_products() 产品键名（如 pb_zstdde / pb_copilot）或原始 PB 命令名"
+               "（如 HQServ.PBAuction），自动完成 JSON / Base64 参数编码与 protobuf 解码",
+        evidence="pb_api.call_pb + pb_specs.json + Client.call_pb 封装",
+        workaround="常用个股 PB 通道推荐优先使用类型化方法 get_price_distribution / get_gbbq / "
+                   "get_auction / get_ipo_calendar / get_stock_capital_flow",
+    ),
     Capability(
         name="非 6 位数字代码（K 线等非报价接口）",
         instrument="all",
