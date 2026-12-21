@@ -2290,18 +2290,13 @@
     },
     "CWServ.ph_agf10_rdtc_bkztdb": {
       "ctl": 29,
-      "form": "base",
+      "form": "call",
       "params": [
-        {
-          "ctl": 29,
-          "args_hex": "7b2243616c6c4e616d65223a2270685f61676631305f726474635f626b7a746462222c22506172616d73223a5b22303031222c22363033303238222c22222c22222c305d7d",
-          "pcap": "cap_1023_174801.pcap"
-        },
-        {
-          "ctl": 29,
-          "args_hex": "7b22506172616d73223a5b22303032222c22363033303238222c223233222c22303035222c2231225d7d",
-          "pcap": "cap_1023_174801.pcap"
-        }
+        "001",
+        "603028",
+        "",
+        "",
+        0
       ],
       "verified": true
     },
@@ -6676,8 +6671,14 @@
       "probe_shape": "ResultSets"
     },
     "DataAggregation.queryBigDataEffect": {
-      "ctl": 35,
-      "form": "base"
+      "ctl": 36,
+      "form": "base",
+      "params": [
+        {
+          "year": 2025,
+          "timetype": "3"
+        }
+      ]
     },
     "JNLPSE.hotStockDetailNow": {
       "ctl": 25,

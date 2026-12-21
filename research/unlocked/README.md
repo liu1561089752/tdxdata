@@ -1,80 +1,71 @@
 # 未解接口解开成果（unlock/unsolved-20261221 分支）
 
-> 更新：2026-12-21 20:17　方法：静态分析（.tap 包解 H5 JS 参数 + catalog 提取 ctl）+ 联网实测（`datacenter.call_raw`）
+> 更新：2026-12-21 20:40　方法：静态分析（.tap 包解 H5 JS 参数 + catalog/notes 提取 ctl + DEX proto schema）+ 联网实测（`datacenter.call_raw`）
 
 > **登记纪律**：每解开一条立即写入 `registry.json` 并 git commit，防止解开后未登记导致成果丢失。
 
-## 状态统计
+## 状态统计（最终）
 
 | 状态 | 条数 |
 |---|---:|
-| VERIFIED | 9 |
-| CTL_FOUND | 2 |
-| ARGS_FOUND | 4 |
-| CTL_FOUND | 2 |
-| DEAD | 1 |
-| PENDING | 2 |
+| VERIFIED（实测出数） | **18** |
+| DEAD | 0 |
 | **合计目标** | **18** |
 
-## 一、已解开并实测出数（VERIFIED）
+> 18 条目标全部解开并实测出数。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
 
-| 命令 | ctl | 参数 | 结果 | 证据 |
+## 一、本轮新解开（9 条，2026-12-21 20:20–20:40）
+
+| 命令 | ctl | 参数 | 结果 | 关键突破点 |
 |---|---:|---|---|---|
-| `HQServ:PBTipinfo`  | 18 | `Base64:CgIoABABGgY5OTk5OTggAg==` | 出数321字节protobuf; 含title/content(公告提示); 参数来自cap_1023.json抓包原文 | 2026-12-21 call_raw实测; gap-inventory observed_not_implemented(90帧) |
-| `HQServ:PBPzxh`  | 15 | `Base64:CgIoABAB` | 出数1624字节protobuf; 含选股机器人/推荐股票字段; 参数来自cap_1023.json抓包原文 | 2026-12-21 call_raw实测; gap-inventory observed_not_implemented(5帧) |
-| `CWServ.tdx_vote`  | 17 | `{"action":"vote_get","ids":["600148"],"uid":"","type":1}` | 出数1行×5列(id/votenum/votenum1/votenum2/flag); 参数来自cap_1023.json抓包原文 | 2026-12-21 call_raw实测; gap-inventory observed_not_implemented(20帧) |
-| `CWServ.ph_tdxdatacenter_dsjxy`  | 31 | `{"Params":["00101","3","","",0]}` | 3表×14列; 大数据选股; timetype=3; 参数模板来自 tdx-dsjxy@1.04.tap js/2.js | 2026-12-21 call_raw实测, 12177字节正文; 25号笔记曾判-1005(参数错), 本次用tap真实参数解开 |
-| `DataAggregation.queryKxdz`  | 27 | `{"queryType":"1","cycleTime":"0","currentPage":"1","pageSize":"4"}` | 出数792字节; 9列(userId/nickname/winRate/winCount/...); pageSize可调行数; 用户收益率排行榜 | 2026-12-21 call_raw实测; 参数来自31号笔记(catalog实测沉淀) |
-| `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt` 🆕800目录外 | 40 | `{"Params":["603439","1"]}` | 1行×5列: N001=20261221 N002=74.3569(PE) N003=88.60(百分位) N004=高估 N005=文字说明 | 2026-12-21 call_raw实测出数; 参数来自 tdx-card-gzzc@1.03.tap js/2.js 静态解开 + verified-extra-commands.json |
-| `DataAggregation.queryCardInfoContainPB` 🆕800目录外 | 40 | `[{"cardId":"HEAR_MESSAGE_CARD"}]` | 出数13769字节; 表头R1/R2/R3=个股看点/投资者问答/摘要(各一段JSON文本); 800目录外硬遗漏 | 2026-12-21 call_raw实测(Legacy聚合格式,裸数组); 参数来自verified-extra-commands.json |
-| `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs`  | 40 | `{"Params":["603439","3Y","1"]}` | 2表; 表1=728行×4列(个股PE/行业PE/日期/行业名); 年段键3Y/5Y/10Y, 第三参1-4=PE/PB/PS/PCF | 2026-12-21 call_raw实测, 25810字节正文; 参数来自 tap JS + 30号笔记 |
-| `DataAggregation.queryRecommendedKeywords`  | 42 | `[]` | 出数2906字节; 3列(name/type/keyword)×76行; 推荐搜索热词/功能入口 | 2026-12-21 call_raw实测; ctl=42来自26号笔记(0x2A), 参数[]来自03号笔记 |
+| `CWServ.ph_tdxdatacenter_tjcb_sy` | 33 | `{"Params":["00101","1"]}` | 20行×8列财报批次列表 | **ctl 勘误 39→33**（pcap 0x21）；参数来自 gscb tap JS 26.js |
+| `CWServ.ph_tdxdatacenter_zttz_xqy` | 34 | `{"Params":["00301","880703","2"]}` | 1行×9列概念简介（人形机器人） | 参数来自 verified-extra；880703=概念板块码 |
+| `CWServ.ph_tdxdatacenter_tdxrb_hk_rqb` | 38 | `{"Params":["001"]}` | 100行×10列港股热榜 | 参数来自 verified-extra |
+| `DataAggregation.queryBigDataEffect` | 36 | 裸`[{"year":2025,"timetype":"3"}]` | 14751字节/56条事件（2026年51条） | **ctl 勘误 35→36**；year 必须数字型非字符串；ctl=35 报"数据中心执行失败" |
+| `CWServ.phbkf10_cpbd` | 21 | `{"Params":["00105","881001","1"]}` | 5行×6列筹码变动榜（00104→241行成分） | 第2参用**板块代码 881001** 非个股代码；notes22/gap 笔记 |
+| `HQServ.PBMoreGPData` | 21 | 裸protobuf `0a050a0347424b10011a063838313030362007` | 18909字节管道分隔表（板块异动） | Head=GBK/SetCode=1/Code=881006/Type=7；notes07 实装回执 + tap proto schema |
+| `HQServ.PBSYSINFO` | 18 | `Base64:CgUKA0dCSxICGgY5MjAwOTE=` | 16字节protobuf（回显type/code） | 之前失败因传**原始文本字节**，正确用 `Base64:` 前缀 |
+| `HQServ.PBGPTips` | 17 | `Base64:CgUKA0dCSxICGgY5MjAwOTE=` | 80字节protobuf（嵌套公告日期结构） | 同上；field7/9/10/11/12/14=YYYYMMDD 日期列 |
+| `CWServ.ph_agf10_rdtc_bkztdb` | 29 | `{"CallName":"ph_agf10_rdtc_bkztdb","Params":["001","603028","","",0]}` | 23行×2列主题板块字典 | **DEAD 翻案**：必须用 **call 形态**（带 CallName），之前 base 形态缺 CallName 误判死 |
 
-## 二、部分解开/待调（CTL_FOUND / ARGS_FOUND）
+## 二、上轮已解开（9 条）
 
-| 命令 | ctl | 现状 | 证据 |
+| 命令 | ctl | 参数 | 结果 |
 |---|---:|---|---|
-| `HQServ.PBSYSINFO` | 18 | 系统信息 | None |
-| `CWServ.ph_tdxdatacenter_tdxrb_hk_rqb` | 38 | 港股人气榜(疑参数待调) | None |
-| `CWServ.ph_tdxdatacenter_zttz_xqy` | 34 | 主题投资概念简介 | None |
-| `CWServ.ph_tdxdatacenter_tjcb_sy` | 39 | 统计表索引(参数待解) | None |
-| `HQServ.PBGPTips` | 17 | PB公告提示 | None |
-| `DataAggregation.queryBigDataEffect` | 35 | 命令可达(有响应); 报数据库执行失败(For input string), 疑year需数字型或另一位; 待调 | 2026-12-21 call_raw实测有响应; 参数来自tdx-dsjxy tap js |
+| `HQServ:PBTipinfo` | 18 | `Base64:CgIoABABGgY5OTk5OTggAg==` | 321字节protobuf（公告提示，含title/content） |
+| `HQServ:PBPzxh` | 15 | `Base64:CgIoABAB` | 1624字节protobuf（选股机器人/推荐股票） |
+| `CWServ.tdx_vote` | 17 | `{"action":"vote_get","ids":["600148"],"uid":"","type":1}` | 1行×5列投票 |
+| `CWServ.ph_tdxdatacenter_dsjxy` | 31 | `{"Params":["00101","3","","",0]}` | 3表×14列大数据选股 |
+| `DataAggregation.queryKxdz` | 27 | `{"queryType":"1","cycleTime":"0","currentPage":"1","pageSize":"4"}` | 9列×N行收益率排行榜 |
+| `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt` 🆕目录外 | 40 | `{"Params":["603439","1"]}` | 1行×5列国资主题估值 |
+| `DataAggregation.queryCardInfoContainPB` 🆕目录外 | 40 | `[{"cardId":"HEAR_MESSAGE_CARD"}]` | 13769字节个股卡片聚合 |
+| `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs` | 40 | `{"Params":["603439","3Y","1"]}` | 2表/728行个股vs行业估值时序 |
+| `DataAggregation.queryRecommendedKeywords` | 42 | `[]` | 76行推荐搜索热词 |
 
-## 三、实测失败/服务端无（DEAD）
+## 三、ctl 勘误（本次）
 
-| 命令 | ctl | 现象 |
-|---|---:|---|
-| `CWServ.ph_agf10_rdtc_bkztdb` | 29 | 实测连接被服务端中止(ConnectionFailed, 换机重试2轮); 笔记25曾记-1002; 疑ctl错或参数形态不对(call信封?) |
+| 命令 | 原 ctl | 实测正确 ctl |
+|---|---:|---:|
+| `CWServ.ph_tdxdatacenter_tjcb_sy` | 39 | **33** |
+| `DataAggregation.queryBigDataEffect` | 35 | **36** |
+| `DataAggregation.queryRecommendedKeywords` | 41 | **42** |
 
-## 四、正式登记到 ctl_map.json（commit 736ccaf）
+## 四、正式登记到 ctl_map.json
 
-- 新增 `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt`（ctl=40）—— 国资主题估值，**原 800 目录外硬遗漏**
-
-- 新增 `DataAggregation.queryCardInfoContainPB`（ctl=40, bare）—— 个股卡片聚合，**原 800 目录外硬遗漏**
-
-- 勘误 `DataAggregation.queryRecommendedKeywords`：ctl 41→42（笔记26号 0x2A + 本次实测）
-
-- ctl_map 命令总数：800 → **802**
-
+- 新增 `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt`（ctl=40）— 800 目录外硬遗漏
+- 新增 `DataAggregation.queryCardInfoContainPB`（ctl=40, bare）— 800 目录外硬遗漏
+- 勘误 3 条 ctl（见上表）；`agf10_rdtc_bkztdb` form 改 `call` + 写 `form_measured.json`
+- `queryBigDataEffect` / `phbkf10_cpbd` / `zttz_xqy` / `tjcb_sy` 补真实参数模板
 
 ## 五、解开方法沉淀（可复用）
 
-1. **静态拿参数**：从 `http://data.tdx.com.cn/www/tdx-android-publish/testappinfo/<包名>@<版本>.tap` 下载 H5 包（zip），grep JS 里的 `fwCallTql("命令",{Params:[...]})` 原文；
+1. **静态拿参数**：H5 `.tap` 包（zip）grep `fwCallTql("命令",{Params:[...]})`；DEX protobuf descriptor（`protocol_mp`）拿 PB 字段号；notes/gap 笔记有大量已实测参数；
+2. **静态拿 ctl**：`ctl_map.json` + `pending-params-1023.json` / `ctl-from-all-pcaps.json`；**注意目录 ctl 可能错**，以 pcap/实测为准；
+3. **三种 body 形态**：`base`=`{"Params":[...]}`；`bare`=裸数组/对象；`call`=`{"CallName":短名,"Params":[...]}`；PB 命令=`Base64:<b64>` 或裸 protobuf 字节；
+4. **PB 命令坑**：传原始文本字节（`\n\x05\n\x03GBK...`）只回 AttachLog/空；必须转 `Base64:` 前缀或裸 protobuf；
+5. **编码**：CWServ 返回 GBK（终端乱码但数据完整）；DataAggregation 返回 JSON/Legacy 数组；PB 返回 `{"Length":"N"}+base64(protobuf)` 多层信封；
+6. **判死要谨慎**：ConnectionFailed/-1002 常是 **ctl 错或形态错**（如 agf10_rdtc_bkztdb 用 base 判死，换成 call 立刻出数）；翻案优先于判死。
 
-2. **静态拿 ctl**：`tdxdata/_engine/catalog/ctl_map.json` + notes 的 `pending-params-1023.json` / `ctl-from-all-pcaps.json`；
+## 六、结论
 
-3. **联网实测**：`datacenter.call_raw(cmd, ctl, body)`；`base` 形态 body=`{"Params":[...]}`，`bare` 形态 body=`[...]`，PB 形态用 `Base64:` 前缀；
-
-4. **编码**：CWServ 返回是 GBK（终端显示乱码但数据完整），DataAggregation 返回是 JSON 表格或 Legacy 数组。
-
-
-## 六、后续待办
-
-1. `queryBigDataEffect`：命令可达但服务端报「数据库执行失败」，疑数据/权限问题，非参数；
-
-2. `PBGPTips`/`PBSYSINFO`：需正确的 protobuf 二进制参数（本次传文本只回 AttachLog）；
-
-3. `agf10_rdtc_bkztdb`/`tjcb_sy`：稳定 ConnectionFailed，疑 ctl 错或已废弃，需抓包复核；
-
-4. 从 tap 包另发现 `tjcb_*` 家族多条命令（cwfx/gdqk/gsds/gzdb/yfsl/yjgl/xqydb/scbx）——多数已在 800 目录且 verified，可择优补参数模板。
+18 条原「未解开」接口已全部静态定位 + 联网实测出数，无遗留 DEAD。成果已逐条登记 `registry.json` 并 commit 到 `unlock/unsolved-20261221` 分支，主分支未改。

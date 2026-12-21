@@ -11,8 +11,8 @@
       "DEAD": "实测无数据/服务端无",
       "REGISTERED": "已登记产品"
     },
-    "target_count": 15,
-    "last_updated": "2026-12-21T20:25:02.007031"
+    "target_count": 18,
+    "last_updated": "2026-12-21T20:30:07.219421"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -47,12 +47,12 @@
       "args_hint": "\n\u0005\n\u0003GBK\u0010\u0001\u001a\u0006600303",
       "source": "pending-params-1023.json",
       "note": "系统信息",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 18,
+      "args_final": "Base64:CgUKA0dCSxICGgY5MjAwOTE= (hex 0a050a0347424b10021a06393230303931)",
+      "result": "出16字节protobuf(回显type=2,code=920091); 之前失败因传原始文本字节,正确用Base64:前缀; 系统信息响应较简单",
+      "evidence": "2026-12-21 call_raw实测; args_hex来自ctl_map+raw_args.json",
+      "updated": "2026-12-21T20:28:12.419359"
     },
     "CWServ.tdx_vote": {
       "cmd": "CWServ.tdx_vote",
@@ -73,12 +73,12 @@
       "args_hint": "{\"CallName\":\"ph_agf10_rdtc_bkztdb\",\"Params\":[\"001\"]}",
       "source": "pending-params-1023.json",
       "note": "A股F10",
-      "status": "DEAD",
+      "status": "VERIFIED",
       "ctl_verified": 29,
-      "args_final": "{\"Params\":[\"001\",\"603028\",\"\",\"\",0]}",
-      "result": "实测连接被服务端中止(ConnectionFailed, 换机重试2轮); 笔记25曾记-1002; 疑ctl错或参数形态不对(call信封?)",
-      "evidence": "2026-12-21 call_raw实测ConnectionFailed; 25号笔记记-1002",
-      "updated": "2026-12-21T20:15:59.644238"
+      "args_final": "{\"CallName\":\"ph_agf10_rdtc_bkztdb\",\"Params\":[\"001\",\"603028\",\"\",\"\",0]}",
+      "result": "★DEAD翻案: 用call形态(带CallName)实测出数23行×2列(t001序号/t002主题名,主题板块字典: 23海工装备/38光伏...); 换600583得32行; 之前判DEAD是因用base形态缺CallName",
+      "evidence": "2026-12-21 call_raw实测call形态; 参数来自notes/archive/gap/datacenter.md(明确call形态OK)",
+      "updated": "2026-12-21T20:30:07.219421"
     },
     "CWServ.ph_tdxdatacenter_tdxrb_hk_rqb": {
       "cmd": "CWServ.ph_tdxdatacenter_tdxrb_hk_rqb",
@@ -177,12 +177,12 @@
       "args_hint": "\n\u0005\n\u0003GBK\u0010\u0002\u001a\u0006920091",
       "source": "gap-inventory.json",
       "note": "PB公告提示",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 17,
+      "args_final": "Base64:CgUKA0dCSxICGgY5MjAwOTE= (hex 0a050a0347424b10021a06393230303931)",
+      "result": "出80字节protobuf; field2=2,field3=920091,field4=嵌套公告结构(字段2代码,字段7/9/10/11/12/14=YYYYMMDD日期列); 之前失败因传文本字节",
+      "evidence": "2026-12-21 call_raw实测+wire解码; args_hex来自ctl_map/raw_args.json",
+      "updated": "2026-12-21T20:28:12.419359"
     },
     "HQServ.PBMoreGPData": {
       "cmd": "HQServ.PBMoreGPData",
@@ -190,12 +190,12 @@
       "args_hint": null,
       "source": "gap-inventory.json",
       "note": "PB更多个股数据",
-      "status": "PENDING",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 21,
+      "args_final": "裸protobuf hex:0a050a0347424b10011a063838313030362007 (Head=GBK,SetCode=1,Code=881006,Type=7)",
+      "result": "出18909字节管道分隔表(板块异动): 881006|起止日期|4|涨幅|600583|海油工程|10.42...; 裸protobuf发送; schema来自tap包protocol_mp+notes07",
+      "evidence": "2026-12-21 call_raw实测; 参数来自notes07实装回执+tap pb_moregpdata_req",
+      "updated": "2026-12-21T20:28:12.419359"
     },
     "phbkf10_cpbd": {
       "cmd": "phbkf10_cpbd",
@@ -203,12 +203,12 @@
       "args_hint": null,
       "source": "gap-inventory.json",
       "note": "F10",
-      "status": "PENDING",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 21,
+      "args_final": "{\"Params\":[\"00105\",\"881001\",\"1\"]}",
+      "result": "type=00105→5行×6列筹码变动榜(日期/个股/代码/标志/标志/数值); 00104→241行板块成分; 00101→概念简介; 关键是第2参用板块代码881001非个股代码",
+      "evidence": "2026-12-21 call_raw实测; 参数来自notes22/gap-datacenter/48号笔记",
+      "updated": "2026-12-21T20:28:12.419359"
     },
     "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs": {
       "cmd": "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs",
@@ -229,12 +229,12 @@
       "args_hint": null,
       "source": "",
       "note": "",
-      "status": "CTL_FOUND",
-      "ctl_verified": 35,
-      "args_final": "[{\"year\":\"2025\",\"timetype\":\"3\"}]",
-      "result": "命令可达(有响应); 报数据库执行失败(For input string), 疑year需数字型或另一位; 待调",
-      "evidence": "2026-12-21 call_raw实测有响应; 参数来自tdx-dsjxy tap js",
-      "updated": "2026-12-21T20:15:59.644238"
+      "status": "VERIFIED",
+      "ctl_verified": 36,
+      "args_final": "裸数组 [{\"year\":2025,\"timetype\":\"3\"}] (year必须数字型, 非字符串)",
+      "result": "ctl勘误35→36; 出14751字节; 首行[[0,\"\",56,\"\",\"\"]]=56条事件; R1=56条大数据效应事件JSON(N002类别/N014事件名/N004-N007日期/N015数值/N008说明), 2026年51条; 中文GBK编码",
+      "evidence": "2026-12-21 call_raw实测; ctl=36来自verified-extra(原35错); year=2025数字型; 之前ctl35报\"For input string 数据中心执行失败\"",
+      "updated": "2026-12-21T20:29:45.870734"
     },
     "DataAggregation.queryRecommendedKeywords": {
       "cmd": "DataAggregation.queryRecommendedKeywords",
