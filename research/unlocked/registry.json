@@ -11,8 +11,8 @@
       "DEAD": "实测无数据/服务端无",
       "REGISTERED": "已登记产品"
     },
-    "target_count": 25,
-    "last_updated": "2026-12-21T20:45:47.539043"
+    "target_count": 26,
+    "last_updated": "2026-12-21T20:50:43.711884"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -317,6 +317,16 @@
       "evidence": "2026-12-21实测; 参数来自notes19(期权链打通, ctl=0x15)",
       "status": "VERIFIED",
       "updated": "2026-12-21T20:45:47.539043",
+      "source": "105条未验证攻关卡"
+    },
+    "CWServ.ph_agf10_slsqy": {
+      "cmd": "CWServ.ph_agf10_slsqy",
+      "ctl_verified": 23,
+      "args_final": "{\"Params\":[\"600519\"]}",
+      "result": "1行×6列(N001日期/N002代码/N003贵州茅台/N004高风险/N005=15/N006报告期); A股F10风险/提示; 第1参直接传个股代码",
+      "evidence": "2026-12-21实测; 批量参数模板扫出",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:50:43.711884",
       "source": "105条未验证攻关卡"
     }
   }
