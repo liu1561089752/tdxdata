@@ -8,11 +8,34 @@
 
 | 状态 | 条数 |
 |---|---:|
-| VERIFIED（实测出数） | **28** |
+| VERIFIED（实测出数） | **29** |
 | DEAD | 0 |
-| **合计目标** | **28** |
+| **合计目标** | **29** |
 
 > 18 条专项目标 + 10 条「105 条未验证」攻坚成果，全部解开并实测出数。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
+
+## 〇-2、第四轮：代码分析驱动（2026-12-21 21:00–21:20）
+
+> 用户要求：停止盲猜参数，先做代码分析、分析出实质内容再测。本轮严格执行。
+
+### 工具与材料
+- 下载 jadx 1.4.7，反编译 classes.dex（37MB）。
+- **关键发现：classes.dex 是娜迦加固壳**（`com.Proxy`/`com.Install`/`com.appsec`，仅 32 个类），真业务 DEX 由 native 从 `assets/meta-inf/enc.mf` 运行时解密 → 静态反编译看不到业务逻辑。
+- 复用 `extract_protocol_mp_schema.py` 适配 7.33（DEX SHA `ce5ac1c2…`，`protocol_mp.proto` @ `0x210cb50`），**完整恢复 71 个 PB 消息 schema** + 公共头 `PBPublicReqHead{CharSet,ExHQFlag,Limit,SSOToken,Target,ClientSpecifiedKey,Position}`。
+
+### 决定性验证：schema 与真机 wire 逐字段吻合
+- `pb_tick1_req`（8 字段）与真机抓包验证的 `PBTickEx` wire **逐字段完全吻合**（f2=Code/f3=Setcode/f4=Date/f5=Startxh/f6=WantNum/f7=HasAttachInfo/f8=bReverse）。
+- 这证明恢复的 schema 是真实协议定义，可直接用于构造请求。
+
+### 新解开：PBDeepWarn（ctl=0x13）
+- 用 `pb_deepwarn_req` schema 逐字段对照 `raw_args.json` 真机抓包参数，构造 `Head+Setcode+ItemPos+ItemNum+getname`。
+- 实测 `Setcode=1,ItemNum=50` → 3300B；响应 = base64(protobuf)，解出 20 条异动预警（f2 重复条目含股票代码 603282/603341… + 排名 + warnatom 嵌套价格/成交量）。
+
+### 静态分析到顶的边界（诚实记录）
+- `PBTMGPX`/`PBTMGTK`/`PBOrder`/`PBBatchZS` 等：schema 字段已恢复，但 protobuf 的 `req`/ctl 取值来源在 **native wrapper**（`IO_SetTmgpxReq` 等）和 **Flutter/Dart 组帧层**。
+- llvm-objdump 反汇编 `IO_SetTmgpxReq`(@0x91e18)：wrapper 只做 GBK→UTF-8 + JSON 键值读取后回调，不含 protobuf 序列化立即数 → 组帧逻辑不在 native 层。
+- notes49 结论：不能仅凭 `Num` 与 `pb_tmgpx_req.num` 同名就认定已完成协议映射。req 值来源未恢复。
+- 结论：**这三障碍需脱壳（拿真 DEX/Dart）或真机请求体，非纯静态可解**。已写求助提示词。
 
 ## 〇、第三轮：105 条「未验证」攻坚（2026-12-21 20:45–21:00，新解 10 条）
 
