@@ -5819,7 +5819,8 @@
       "ctl": 23,
       "form": "base",
       "params": [],
-      "verified": true
+      "verified": true,
+      "note": "12个空串→2空表; 无参[]→-1005; 参数为12个筛选串"
     },
     "CWServ.ph_jjzt_hyxj": {
       "ctl": 21,
@@ -6000,8 +6001,9 @@
     },
     "HQServ.SymbolFinder": {
       "ctl": 21,
-      "form": "base",
-      "verified": true
+      "form": "bare",
+      "verified": true,
+      "note": "实测 bare {\"CodePrefix\":\"6005\",\"Offset\":0,\"MaxCount\":10,\"HaveAB\":1,\"HaveQH\":0,\"HaveHK\":0,\"HaveUS\":0,\"HaveAllOther\":0} → ListHead 6列+List 10行; base 形态List空"
     },
     "HQServ.hq_nlp_app_copilot": {
       "ctl": 27,
@@ -6010,8 +6012,9 @@
     },
     "HQServ.hq_nlp_app_peg": {
       "ctl": 23,
-      "form": "base",
-      "verified": true
+      "form": "bare",
+      "verified": true,
+      "note": "实测 bare [{\"ReqId\":\"200316\",\"safeScore\":\"60\",\"Page\":\"0\",\"PageSize\":\"20\",\"SortType\":\"1\",\"Desc\":\"1\",\"modname\":\"mod_peg.dll\"}] → 11×10"
     },
     "HQServ.hq_nlp_jjqc": {
       "ctl": 20,
@@ -6283,11 +6286,12 @@
     },
     "HQServ.hq_nlp_app_gxd": {
       "ctl": 23,
-      "form": "base",
+      "form": "bare",
       "params": [
         ""
       ],
-      "verified": true
+      "verified": true,
+      "note": "实测 bare [{\"ReqId\":\"2000\",\"BeginDate\":\"2026-05-01\",\"EndDate\":\"2026-12-21\",\"Code\":\"600519\",\"Market\":1,\"modname\":\"mod_gxd.dll\"}] → 1×33"
     },
     "HQServ.hq_nlp_outer_live": {
       "ctl": 26,
@@ -6572,8 +6576,9 @@
     },
     "HQServ.hq_nlp_abnormal_gold": {
       "ctl": 29,
-      "form": "base",
-      "verified": true
+      "form": "bare",
+      "verified": true,
+      "note": "实测 bare [{\"ReqId\":\"2044\",\"sortTpye\":\"38\",\"sort\":\"1\",\"page\":\"0\",\"pageSize\":\"40\",\"modname\":\"mod_abnormal_gold64.dll\"}] → 41×39"
     },
     "HQServ.hq_nlp_hqdz": {
       "ctl": 20,
@@ -7168,7 +7173,9 @@
     },
     "CWServ.ph_jjf10_xsjj": {
       "ctl": 22,
-      "form": "base"
+      "form": "base",
+      "verified": true,
+      "note": "实测 base [\"510050\"] → 21×4(2结果集)"
     },
     "CWServ.ph_jjf10_jjzl": {
       "ctl": 22,

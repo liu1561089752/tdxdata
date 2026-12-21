@@ -8,12 +8,12 @@
 
 | 状态 | 条数 |
 |---|---:|
-| VERIFIED（实测出数） | **40** |
-| CHANNEL_OK（通道通、未出数） | 7 |
+| VERIFIED（实测出数） | **45** |
+| CHANNEL_OK（通道通、未出数） | 13 |
 | DEAD | 0 |
-| **合计条目** | **47** |
+| **合计条目** | **58** |
 
-> 总盘 105 条「仅登记/未验证」：已解并实测出数 **27 条**（前 16 + 本轮 11），本轮另有 7 条通道通（ErrorCode=0）但参数未对上数，**剩余 78 条未解**。
+> 总盘 105 条「仅登记/未验证」：已解并实测出数 **32 条**（前 16 + 本轮 16），本轮另有 13 条通道通（ErrorCode=0）但参数未对上数，**剩余 73 条未解**。
 > 18 条专项目标 + 10 条「105 条未验证」攻坚成果（前轮）+ 本轮 11 条 = registry 40 VERIFIED。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
 
 ## 〇-6、第八轮：剩余 89 条攻坚（一）：全量 H5 包解包取参数模板（2026-12-21 22:05–22:35）
@@ -62,6 +62,20 @@
 3. F10 类命令参数常要**内部 id** 而非股票代码（jgid `gssh+code`、基金 `510050` 直接用）。
 4. H5 的 `$webcall.callTQL`：CWServ 且 params 为数组 → `{"Params":arr}`；其余原样；数组/对象未带 `tdxPageID` 时 H5 会自动补 `tdxPageID:"_Base64"` → 对应服务端 **bare** 形态。
 5. 实测要小批次 + 每条间隔 ~4s，避免 ConnectionFailed（多轮重试可成功）。
+
+### 8-5 续测（22:40–23:00，再解 5 条）
+
+| 命令 | ctl | 形态/参数 | 实测结果 |
+|---|---:|---|---|
+| `HQServ.hq_nlp_abnormal_gold` | 29 | **bare** `[{"ReqId":"2044","sortTpye":"38","sort":"1","page":"0","pageSize":"40","modname":"mod_abnormal_gold64.dll"}]`（tdx-card-zdgz@1.01 page_footbar_ydjj.js） | **41行×39列** 异动个股（2结果集） |
+| `HQServ.hq_nlp_app_peg` | 23 | **bare** `[{"ReqId":"200316","safeScore":"60","Page":"0","PageSize":"20","SortType":"1","Desc":"1","modname":"mod_peg.dll"}]`（tdx-card-qsxg@1.02 page_qsqd.js） | **11行×10列**（code/market/name/chosen_date/growthFromChosen/maxRetracement/shiftOut_*/safeScore） |
+| `HQServ.hq_nlp_app_gxd` | 23 | **bare** `[{"ReqId":"2000","BeginDate":"2026-05-01","EndDate":"2026-12-21","Code":"600519","Market":1,"modname":"mod_gxd.dll"}]`（tdx-qjtj@1.18 qjtj-kx-index.js，键名大写） | **1行×33列** 个股信号 |
+| `CWServ.ph_jjf10_xsjj` | 22 | base `["510050"]`（tdx-f10-jj@1.87 page-jj-index.js） | **21行×4列**（2结果集，N001/hydm/N002/N003） |
+| `HQServ.SymbolFinder` | 21 | **bare** `{"CodePrefix":"6005","Offset":0,"MaxCount":10,"HaveAB":1,"HaveQH":0,"HaveHK":0,"HaveUS":0,"HaveAllOther":0}` | ListHead 6列（Setcode/Code/Name/Spell/Addr/BelongHY）+ **List 10行**；base 形态 List 空 |
+
+续测通道通（CHANNEL_OK）：`CWServ.app_keyboard_gg`(24, `["600519","1","",20]` 6列空)、`CWServ.ph_jjzt_etf_sx`(23, 12空串→2空表；`[]`→-1005)、`CWServ.ph_datacenter_zdt_ggzdfx`(33, `["dzsjz","600519",1]` 9列空)、`CWServ.ph_zt_lhb_sy_ggxq_bg`(29, 7列空)、`CWServ.ph_tdxdatacenter_dzjy_yybxq`(36, `["001","","",0,0]` 2列空；`["007","贵州茅台","",1,20]`→-1005)、`CWServ.ph_zx_cjrl_new`(23, `["00101","2026-12-19",0]` 表1 7列空/表2 TDate回显)。
+
+续测失败：`ph_agf10_cw_zyzbxqy_djd`(31, `["gssh0600519"]`→-1002)、`HQServ.PBSymbolFinder`(23, bare→connfail / base→`{}`)、`HQServ.CalcDate`(17, raw PB `0a02280010e5d2d409`→空回包)、`HQServ.hq_nlp_outer_live`(26, bare→0 blob)、`HQServ.hq_nlp_ds_tcihq`(24, base `{"ReqId":"201701","code":"47|IF2611","modname":"mod_ds_tcihq.dll"}`→4列骨架空表)。
 
 ## 〇-5、第七轮：外部 AI 反馈核实 + 32 个 fetchPB 请求构造还原（2026-12-21 21:45–21:55）
 
