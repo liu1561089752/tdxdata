@@ -5770,7 +5770,7 @@
       "form": "base",
       "params": [
         "00101",
-        "@code@"
+        "1"
       ]
     },
     "CWServ.app_keyboard_gg": {
