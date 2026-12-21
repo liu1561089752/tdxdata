@@ -12,7 +12,7 @@
       "REGISTERED": "已登记产品"
     },
     "target_count": 15,
-    "last_updated": "2026-12-21T20:15:08.066577"
+    "last_updated": "2026-12-21T20:15:59.644238"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -73,12 +73,12 @@
       "args_hint": "{\"CallName\":\"ph_agf10_rdtc_bkztdb\",\"Params\":[\"001\"]}",
       "source": "pending-params-1023.json",
       "note": "A股F10",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "DEAD",
+      "ctl_verified": 29,
+      "args_final": "{\"Params\":[\"001\",\"603028\",\"\",\"\",0]}",
+      "result": "实测连接被服务端中止(ConnectionFailed, 换机重试2轮); 笔记25曾记-1002; 疑ctl错或参数形态不对(call信封?)",
+      "evidence": "2026-12-21 call_raw实测ConnectionFailed; 25号笔记记-1002",
+      "updated": "2026-12-21T20:15:59.644238"
     },
     "CWServ.ph_tdxdatacenter_tdxrb_hk_rqb": {
       "cmd": "CWServ.ph_tdxdatacenter_tdxrb_hk_rqb",
@@ -136,14 +136,14 @@
       "cmd": "DataAggregation.queryKxdz",
       "ctl_hint": null,
       "args_hint": null,
-      "source": "pending-params-1023.json",
-      "note": "快速导航(待解)",
-      "status": "PENDING",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "source": "31号笔记",
+      "note": "用户实盘/训练营收益率排行榜",
+      "status": "VERIFIED",
+      "ctl_verified": 27,
+      "args_final": "{\"queryType\":\"1\",\"cycleTime\":\"0\",\"currentPage\":\"1\",\"pageSize\":\"4\"}",
+      "result": "出数792字节; 9列(userId/nickname/winRate/winCount/...); pageSize可调行数; 用户收益率排行榜",
+      "evidence": "2026-12-21 call_raw实测; 参数来自31号笔记(catalog实测沉淀)",
+      "updated": "2026-12-21T20:15:59.644238"
     },
     "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt": {
       "cmd": "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt",
@@ -232,9 +232,22 @@
       "status": "CTL_FOUND",
       "ctl_verified": 35,
       "args_final": "[{\"year\":\"2025\",\"timetype\":\"3\"}]",
-      "result": "命令存在(有响应), 但报数据库执行失败(For input string); year/timetype参数格式待调; tap JS原文=[{year,timetype:\"3\"}]",
-      "evidence": "2026-12-21 call_raw实测有响应; 参数来自tdx-dsjxy@1.04.tap js/2.js",
-      "updated": "2026-12-21T20:15:08.066577"
+      "result": "命令可达(有响应); 报数据库执行失败(For input string), 疑year需数字型或另一位; 待调",
+      "evidence": "2026-12-21 call_raw实测有响应; 参数来自tdx-dsjxy tap js",
+      "updated": "2026-12-21T20:15:59.644238"
+    },
+    "DataAggregation.queryRecommendedKeywords": {
+      "cmd": "DataAggregation.queryRecommendedKeywords",
+      "ctl_hint": null,
+      "args_hint": null,
+      "source": "26号/03号笔记",
+      "note": "推荐关键词/搜索热词",
+      "status": "VERIFIED",
+      "ctl_verified": 42,
+      "args_final": "[]",
+      "result": "出数2906字节; 3列(name/type/keyword)×76行; 推荐搜索热词/功能入口",
+      "evidence": "2026-12-21 call_raw实测; ctl=42来自26号笔记(0x2A), 参数[]来自03号笔记",
+      "updated": "2026-12-21T20:15:59.644238"
     }
   }
 }
