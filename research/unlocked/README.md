@@ -14,6 +14,30 @@
 
 > 18 条专项目标 + 10 条「105 条未验证」攻坚成果，全部解开并实测出数。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
 
+## 〇-4、第六轮：Blutter 恢复 Dart 组帧层 + libxloader PLT 精确定位（2026-12-21 21:25–21:36）
+
+> 承接外部 AI 的二进制分析：核实并修正 2 处、用 Blutter 分析 libapp.so 成功（Dart 3.6.1）。
+
+### 核实与修正
+- `libTdxAndroidCore.so` RW 段 0x1c21090 = **28.13 MiB**（此前误记 470MB，已改；Dart AOT 在 libapp.so）。
+- `schema_733.json` 补 `PBPublicReqHead` 1-7（DEX）+ 8 SvrCluster / 9 Lang（Blutter 的 Dart BuilderInfo），共 **73 消息**；`PBPublicAnsHead` 4 字段 DEX 与 Dart 一致。
+- INIT_ARRAY 56B = 6 个 `R_AARCH64_RELATIVE` 入口(0xd97c/d9e0/dad4/dbc8/dc14/dc2c)+1 空槽。
+
+### libxloader.so PLT 解析（手工走 ELF PT_DYNAMIC，绕过被裁剪的节区头）
+- `inflateInit2_` 唯一调用点 **0x6ff70**：`strm=x21+8, windowBits=-15(raw deflate), version="1.2.7"@0xb6410, stream_size=112`。
+- `inflate` 唯一调用点 **0x70654**（flush=2 Z_SYNC_FLUSH）；同函数 `crc32` @0x70688/0x70724；`inflateEnd` @0x6e9b4/0x6ea6c/0x6fdd4；`fread` @0x6dd98 等聚在 0x6e000–0x70800。
+- **解密后是裸 deflate 流（无 zlib 头 0x78），不要按 0x78 判 zlib**。
+
+### Blutter（libapp.so, Dart 3.6.1）关键发现
+- `request_pb.dart::RequestPb::fetchPBTMGPX` @0xcb31cc：构造 pb_tmgpx_req 只用 5 个命名参数 `head/setcode/code/num/allpk`，**不设 req**（同样 `fetchPBTMGTK` 无 req）→ req=0 不序列化，之前调 req 方向作废。
+- Dart `PBPublicReqHead` 9 字段：1 CharSet/2 ExHQFlag/3 Limit/4 SSOToken/5 Target/6 ClientSpecifiedKey/7 Position/8 SvrCluster/9 Lang。
+- `fetchPBTMGPX` 公共头取值：charSet="1", exHQFlag=0, limit="", sSOToken="", target=AS_GetTarget(), lang=tdxGetPBHeadLang()（Dart 栈位反推，命名参数槽位与语义逐项吻合）。
+- `getAndParsePb`：strFuncName=`"HQServ:"+名`（冒号），strFuncData=`"Base64:"+base64(pb)`，strOptParam=`{SendSession:"HQSession"}`；ctl 数值不在 Dart 层（native 路由）。
+- 用 Dart 一致 body（不设 req）实测 ctl=15 仍空（target 0/2/4/8、lang 多值都试过）→ 卡在业务参数 Setcode/Code/num/allpk 取值或 ctl，不是 req。
+
+### 交付
+- `Blutter恢复_Dart组帧层分析.md` + `Blutter输出_关键dart/`（6.5MB：request_pb.dart 等 9 个文件）已并入 `通达信7.33_逆向材料_交付AI.zip`（24MB）。
+
 ## 〇-3、第五轮：全 SO 身份识别与方向纠正（2026-12-21 21:10–21:15）
 
 > 依据外部 AI 建议，对全部 arm64 SO 做字符串交叉扫描 + payload 熵分析，纠正了两个关键方向错误。
@@ -21,7 +45,7 @@
 ### 方向纠正（重要）
 1. **加固壳真正 loader = `libxloader.so`**（含 `enc.mf`/`fake_classes`/`BaseDexClassLoader`/`res.data`，依赖 `libz.so` 有 inflate）。`libmsaoaidsec.so` 只是 MSA OAID SDK，不是解密器——上一轮判断错误。
 2. **protobuf 组帧层 = `libTdxAndroidCore.so`**（29MB，含 google::protobuf runtime 符号、整套 `tdxmobile::pb_*` 类、`CStkIo::SetTmgpxReq/SetTmgtkReq`），不是 `libTdxHqCtrl.so`（后者只是 Flutter wrapper）。
-3. `libTdxAndroidCore.so` 节区头被清空、有 470MB 异常 RW 段（疑似 Dart AOT 快照），llvm-objdump 无法直接反汇编，需 Ghidra 手动建段或 raw scan。
+3. `libTdxAndroidCore.so` 节区头被清空，RW 段 0x1c21090 = 28.13MiB（不是可执行段，Dart AOT 在 libapp.so）；llvm-objdump 因节区头缺失无法直接反汇编，需 Ghidra 按程序头手动建段（RX 0x0-0xb3000 / RW 0xb7000-0x1cd3090）。
 
 ### payload 熵分析
 - enc.mf 313805B 熵 7.2677（弱加密/压缩，非满熵）；res.data 547B 熵 7.2077 含 `6f56cf` 重复模式（疑似 XOR）；key_material.txt 1984B 熵 7.9066（强随机器材）。
@@ -38,7 +62,7 @@
 ### 工具与材料
 - 下载 jadx 1.4.7，反编译 classes.dex（37MB）。
 - **关键发现：classes.dex 是娜迦加固壳**（`com.Proxy`/`com.Install`/`com.appsec`，仅 32 个类），真业务 DEX 由 native 从 `assets/meta-inf/enc.mf` 运行时解密 → 静态反编译看不到业务逻辑。
-- 复用 `extract_protocol_mp_schema.py` 适配 7.33（DEX SHA `ce5ac1c2…`，`protocol_mp.proto` @ `0x210cb50`），**完整恢复 71 个 PB 消息 schema** + 公共头 `PBPublicReqHead{CharSet,ExHQFlag,Limit,SSOToken,Target,ClientSpecifiedKey,Position}`。
+- 复用 `extract_protocol_mp_schema.py` 适配 7.33（DEX SHA `ce5ac1c2…`，`protocol_mp.proto` @ `0x210cb50`），**完整恢复 71 个 PB 消息 schema（已由 DEX 补提 PBPublicReqHead/PBPublicAnsHead，共 73 个）** + 公共头 `PBPublicReqHead{CharSet,ExHQFlag,Limit,SSOToken,Target,ClientSpecifiedKey,Position}`。
 
 ### 决定性验证：schema 与真机 wire 逐字段吻合
 - `pb_tick1_req`（8 字段）与真机抓包验证的 `PBTickEx` wire **逐字段完全吻合**（f2=Code/f3=Setcode/f4=Date/f5=Startxh/f6=WantNum/f7=HasAttachInfo/f8=bReverse）。
