@@ -11,8 +11,8 @@
       "DEAD": "实测无数据/服务端无",
       "REGISTERED": "已登记产品"
     },
-    "target_count": 18,
-    "last_updated": "2026-12-21T20:30:07.219421"
+    "target_count": 24,
+    "last_updated": "2026-12-21T20:44:59.274961"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -248,6 +248,66 @@
       "result": "出数2906字节; 3列(name/type/keyword)×76行; 推荐搜索热词/功能入口",
       "evidence": "2026-12-21 call_raw实测; ctl=42来自26号笔记(0x2A), 参数[]来自03号笔记",
       "updated": "2026-12-21T20:15:59.644238"
+    },
+    "CWServ.ph_tdxdatacenter_cb_tjcb": {
+      "cmd": "CWServ.ph_tdxdatacenter_cb_tjcb",
+      "ctl_verified": 33,
+      "args_final": "{\"Params\":[\"001\",\"605006\",\"\"]}",
+      "result": "6行×4列财报报告期清单(N001代码/N002报告期/N003起/N004止); 子表号003→5×1数值汇总",
+      "evidence": "2026-12-21实测; 参数来自gap/datacenter.md",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:44:59.274961",
+      "source": "105条未验证攻关卡"
+    },
+    "CWServ.ph_tdxdatacenter_dzjy_kzzxq": {
+      "cmd": "CWServ.ph_tdxdatacenter_dzjy_kzzxq",
+      "ctl_verified": 36,
+      "args_final": "{\"Params\":[\"002\",\"123076\",\"0\",0,0]}",
+      "result": "8行×N列(大宗交易个股详情: N001日期20260827/N002=127.192/N003=138.9/N004=694500...)",
+      "evidence": "2026-12-21实测; 参数来自ctl-from-cap1030.json",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:44:59.274961",
+      "source": "105条未验证攻关卡"
+    },
+    "CWServ.ph_agf10_gzfx": {
+      "cmd": "CWServ.ph_agf10_gzfx",
+      "ctl_verified": 22,
+      "args_final": "{\"Params\":[\"603028\",\"1Y\",\"PE\"]}",
+      "result": "242行×2列估值日频序列(N002日期/N008 PE值); 注意base形态, 参数3位, 1Y/3Y×PE/PB可切; 笔记说的call形态其实是错的, base就能出",
+      "evidence": "2026-12-21实测; 参数来自gap/datacenter.md+notes22",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:44:59.274961",
+      "source": "105条未验证攻关卡"
+    },
+    "CWServ.ph_zt_lhb_sy_yzxq": {
+      "cmd": "CWServ.ph_zt_lhb_sy_yzxq",
+      "ctl_verified": 26,
+      "args_final": "{\"Params\":[\"00402\",\"\",\"\",\"\",\"\"]}",
+      "result": "1行×3列(游资详情); 第2参游资名传空, 传具体名反而-1002",
+      "evidence": "2026-12-21实测; 参数来自notes48(00402+空名)",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:44:59.274961",
+      "source": "105条未验证攻关卡"
+    },
+    "CWServ.ph_tdxdatacenter_tjcb_cwfx_cwbhqs": {
+      "cmd": "CWServ.ph_tdxdatacenter_tjcb_cwfx_cwbhqs",
+      "ctl_verified": 42,
+      "args_final": "{\"Params\":[\"00101\",\"600519\",\"2026-09-30\"]}",
+      "result": "1行×N列财务变化排名(N001报告期/N002贵州茅台/N003酿酒/N004=4.86/N005=2/36/N006=出色/N007=8...); 需真实早日期, 用当天日期空表",
+      "evidence": "2026-12-21实测; 参数来自notes33+gscb tap js",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:44:59.274961",
+      "source": "105条未验证攻关卡"
+    },
+    "CWServ.ph_tdxdatacenter_tjcb_zyyw": {
+      "cmd": "CWServ.ph_tdxdatacenter_tjcb_zyyw",
+      "ctl_verified": 35,
+      "args_final": "{\"Params\":[\"00101\",\"600519\",\"2026-09-30\"]}",
+      "result": "3行×4列主营构成(N001茅台酒/N002营收/N003占比86.27/N004=2.18); 用真实代码+历史报告期",
+      "evidence": "2026-12-21实测; 参数来自notes33+接口目录",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:44:59.274961",
+      "source": "105条未验证攻关卡"
     }
   }
 }
