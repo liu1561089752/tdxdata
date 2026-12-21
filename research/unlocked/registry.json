@@ -11,7 +11,8 @@
       "DEAD": "实测无数据/服务端无",
       "REGISTERED": "已登记产品"
     },
-    "target_count": 15
+    "target_count": 15,
+    "last_updated": "2026-12-21T20:14:28.479699"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -124,12 +125,12 @@
       "args_hint": null,
       "source": "pending-params-1023.json",
       "note": "大数据选股(参数待解)",
-      "status": "CTL_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 31,
+      "args_final": "{\"Params\":[\"00101\",\"3\",\"\",\"\",0]}",
+      "result": "3表×14列; 大数据选股; timetype=3; 参数模板来自 tdx-dsjxy@1.04.tap js/2.js",
+      "evidence": "2026-12-21 call_raw实测, 12177字节正文; 25号笔记曾判-1005(参数错), 本次用tap真实参数解开",
+      "updated": "2026-12-21T20:14:28.479699"
     },
     "DataAggregation.queryKxdz": {
       "cmd": "DataAggregation.queryKxdz",
@@ -148,14 +149,14 @@
       "cmd": "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt",
       "ctl_hint": 40,
       "args_hint": "{\"Params\":[\"603439\",\"1\"]}",
-      "source": "verified-extra/30号",
-      "note": "国资主题估值",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "source": "tap JS + verified-extra",
+      "note": "国资主题估值; 800目录外硬遗漏",
+      "status": "VERIFIED",
+      "ctl_verified": 40,
+      "args_final": "{\"Params\":[\"603439\",\"1\"]}",
+      "result": "1行×5列: N001=20261221 N002=74.3569(PE) N003=88.60(百分位) N004=高估 N005=文字说明",
+      "evidence": "2026-12-21 call_raw实测出数; 参数来自 tdx-card-gzzc@1.03.tap js/2.js 静态解开 + verified-extra-commands.json",
+      "updated": "2026-12-21T20:14:28.479699"
     },
     "DataAggregation.queryCardInfoContainPB": {
       "cmd": "DataAggregation.queryCardInfoContainPB",
@@ -208,6 +209,19 @@
       "result": null,
       "evidence": null,
       "updated": null
+    },
+    "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs": {
+      "cmd": "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs",
+      "ctl_hint": 40,
+      "args_hint": null,
+      "source": "tap JS + 30号笔记",
+      "note": "个股vs行业估值对比时间序列",
+      "status": "VERIFIED",
+      "ctl_verified": 40,
+      "args_final": "{\"Params\":[\"603439\",\"3Y\",\"1\"]}",
+      "result": "2表; 表1=728行×4列(个股PE/行业PE/日期/行业名); 年段键3Y/5Y/10Y, 第三参1-4=PE/PB/PS/PCF",
+      "evidence": "2026-12-21 call_raw实测, 25810字节正文; 参数来自 tap JS + 30号笔记",
+      "updated": "2026-12-21T20:14:28.479699"
     }
   }
 }
