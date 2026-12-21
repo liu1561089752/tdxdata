@@ -11,8 +11,8 @@
       "DEAD": "实测无数据/服务端无",
       "REGISTERED": "已登记产品"
     },
-    "target_count": 27,
-    "last_updated": "2026-12-21T20:51:04.498981"
+    "target_count": 28,
+    "last_updated": "2026-12-21T20:51:41.748434"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -337,6 +337,16 @@
       "evidence": "2026-12-21实测; 参数来自notes19(期权链打通)",
       "status": "VERIFIED",
       "updated": "2026-12-21T20:51:04.498981",
+      "source": "105条未验证攻关卡"
+    },
+    "HQServ.PBQQTXCode2": {
+      "cmd": "HQServ.PBQQTXCode2",
+      "ctl_verified": 20,
+      "args_final": "裸protobuf: 月份请求base+18<月varint>+20<width>; 月用2612/2703/2706(2611已到期空)",
+      "result": "出670-690字节protobuf T型链(裸,非ResultSets): f2重复结构{行权价float,认购/认沽代码1000130xx,名称50ETF3月认沽2650...}; width字段不影响返回; 期权三步链终点",
+      "evidence": "2026-12-21实测; 参数来自notes19(期权链打通)",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:51:41.748434",
       "source": "105条未验证攻关卡"
     }
   }
