@@ -6242,8 +6242,9 @@
    "verified": true
   },
   "DataAggregation.queryRecommendedKeywords": {
-   "ctl": 41,
-   "form": "base"
+   "ctl": 42,
+   "form": "base",
+   "note": "2026-12-21实测勘误: ctl=42(非41); 参数[]; 出数76行×3列"
   },
   "HQServ.CalcDate": {
    "ctl": 17,
@@ -7245,6 +7246,31 @@
   "CWServ.ph_zt_ybzx_ybzxsjwd": {
    "ctl": 28,
    "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt": {
+   "ctl": 40,
+   "form": "base",
+   "params": [
+    [
+     "603439",
+     "1"
+    ]
+   ],
+   "verified": true,
+   "note": "2026-12-21 unlock分支静态+实测解开: 国资主题估值百分位; 第二参tabKey=1(市盈率)"
+  },
+  "DataAggregation.queryCardInfoContainPB": {
+   "ctl": 40,
+   "form": "bare",
+   "params": [
+    [
+     {
+      "cardId": "HEAR_MESSAGE_CARD"
+     }
+    ]
+   ],
+   "verified": true,
+   "note": "2026-12-21 unlock分支静态+实测解开: 个股卡片聚合R1/R2/R3; cardId决定卡片类型"
   }
  }
 }
