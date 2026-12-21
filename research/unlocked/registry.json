@@ -11,8 +11,8 @@
       "DEAD": "实测无数据/服务端无",
       "REGISTERED": "已登记产品"
     },
-    "target_count": 24,
-    "last_updated": "2026-12-21T20:44:59.274961"
+    "target_count": 25,
+    "last_updated": "2026-12-21T20:45:47.539043"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -307,6 +307,16 @@
       "evidence": "2026-12-21实测; 参数来自notes33+接口目录",
       "status": "VERIFIED",
       "updated": "2026-12-21T20:44:59.274961",
+      "source": "105条未验证攻关卡"
+    },
+    "HQServ.PBQQUnderly2": {
+      "cmd": "HQServ.PBQQUnderly2",
+      "ctl_verified": 21,
+      "args_final": "裸protobuf 0a04100128011800 (常量)",
+      "result": "出226字节protobuf(裸,非ResultSets): 9个标的PBQQ链(510050上证50ETF/510300沪深300ETF/510500中证500ETF/588000科创50ETF...), 期权T型链入口; 需proto解码非parse_resultset",
+      "evidence": "2026-12-21实测; 参数来自notes19(期权链打通, ctl=0x15)",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:45:47.539043",
       "source": "105条未验证攻关卡"
     }
   }
