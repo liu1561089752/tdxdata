@@ -14,6 +14,23 @@
 
 > 18 条专项目标 + 10 条「105 条未验证」攻坚成果，全部解开并实测出数。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
 
+## 〇-3、第五轮：全 SO 身份识别与方向纠正（2026-12-21 21:10–21:15）
+
+> 依据外部 AI 建议，对全部 arm64 SO 做字符串交叉扫描 + payload 熵分析，纠正了两个关键方向错误。
+
+### 方向纠正（重要）
+1. **加固壳真正 loader = `libxloader.so`**（含 `enc.mf`/`fake_classes`/`BaseDexClassLoader`/`res.data`，依赖 `libz.so` 有 inflate）。`libmsaoaidsec.so` 只是 MSA OAID SDK，不是解密器——上一轮判断错误。
+2. **protobuf 组帧层 = `libTdxAndroidCore.so`**（29MB，含 google::protobuf runtime 符号、整套 `tdxmobile::pb_*` 类、`CStkIo::SetTmgpxReq/SetTmgtkReq`），不是 `libTdxHqCtrl.so`（后者只是 Flutter wrapper）。
+3. `libTdxAndroidCore.so` 节区头被清空、有 470MB 异常 RW 段（疑似 Dart AOT 快照），llvm-objdump 无法直接反汇编，需 Ghidra 手动建段或 raw scan。
+
+### payload 熵分析
+- enc.mf 313805B 熵 7.2677（弱加密/压缩，非满熵）；res.data 547B 熵 7.2077 含 `6f56cf` 重复模式（疑似 XOR）；key_material.txt 1984B 熵 7.9066（强随机器材）。
+
+### 关键函数/日志坐标（已导出材料供外部 AI 深入分析）
+- `CStkIo::SetTmgpxReq`、`SetTmgtkReq`、`SetHkSeatReq` 等 mangled 符号在 rodata。
+- 日志 `HQREQ_GETDEEPWARNDATA=setcode:%d=filterCode:%s`、`WNum:%d=TNum:%d=RNum:%d=lParam:%d`。
+- 材料导出到 `/workspace/逆向材料/`（9 个文件，70MB）；更新求助提示词指向正确目标。
+
 ## 〇-2、第四轮：代码分析驱动（2026-12-21 21:00–21:20）
 
 > 用户要求：停止盲猜参数，先做代码分析、分析出实质内容再测。本轮严格执行。
