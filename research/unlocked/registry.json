@@ -12,7 +12,7 @@
       "REGISTERED": "已登记产品"
     },
     "target_count": 15,
-    "last_updated": "2026-12-21T20:14:28.479699"
+    "last_updated": "2026-12-21T20:15:08.066577"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -21,12 +21,12 @@
       "args_hint": "Base64:CgIoABABGgY5OTk5OTggAg==",
       "source": "pending-params-1023.json",
       "note": "PB提示信息",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 18,
+      "args_final": "Base64:CgIoABABGgY5OTk5OTggAg==",
+      "result": "出数321字节protobuf; 含title/content(公告提示); 参数来自cap_1023.json抓包原文",
+      "evidence": "2026-12-21 call_raw实测; gap-inventory observed_not_implemented(90帧)",
+      "updated": "2026-12-21T20:15:08.066577"
     },
     "HQServ:PBPzxh": {
       "cmd": "HQServ:PBPzxh",
@@ -34,12 +34,12 @@
       "args_hint": "Base64:CgIoABAB",
       "source": "pending-params-1023.json",
       "note": "PB盘中小时",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 15,
+      "args_final": "Base64:CgIoABAB",
+      "result": "出数1624字节protobuf; 含选股机器人/推荐股票字段; 参数来自cap_1023.json抓包原文",
+      "evidence": "2026-12-21 call_raw实测; gap-inventory observed_not_implemented(5帧)",
+      "updated": "2026-12-21T20:15:08.066577"
     },
     "HQServ.PBSYSINFO": {
       "cmd": "HQServ.PBSYSINFO",
@@ -60,12 +60,12 @@
       "args_hint": "{\"action\":\"vote_get\",\"ids\":[\"600303\"],\"uid\":\"\",\"type\":1}",
       "source": "pending-params-1023.json",
       "note": "投票",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 17,
+      "args_final": "{\"action\":\"vote_get\",\"ids\":[\"600148\"],\"uid\":\"\",\"type\":1}",
+      "result": "出数1行×5列(id/votenum/votenum1/votenum2/flag); 参数来自cap_1023.json抓包原文",
+      "evidence": "2026-12-21 call_raw实测; gap-inventory observed_not_implemented(20帧)",
+      "updated": "2026-12-21T20:15:08.066577"
     },
     "CWServ.ph_agf10_rdtc_bkztdb": {
       "cmd": "CWServ.ph_agf10_rdtc_bkztdb",
@@ -164,12 +164,12 @@
       "args_hint": "[{\"cardId\":\"HEAR_MESSAGE_CARD\"}]",
       "source": "verified-extra",
       "note": "个股卡片聚合",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 40,
+      "args_final": "[{\"cardId\":\"HEAR_MESSAGE_CARD\"}]",
+      "result": "出数13769字节; 表头R1/R2/R3=个股看点/投资者问答/摘要(各一段JSON文本); 800目录外硬遗漏",
+      "evidence": "2026-12-21 call_raw实测(Legacy聚合格式,裸数组); 参数来自verified-extra-commands.json",
+      "updated": "2026-12-21T20:15:08.066577"
     },
     "HQServ.PBGPTips": {
       "cmd": "HQServ.PBGPTips",
@@ -222,6 +222,19 @@
       "result": "2表; 表1=728行×4列(个股PE/行业PE/日期/行业名); 年段键3Y/5Y/10Y, 第三参1-4=PE/PB/PS/PCF",
       "evidence": "2026-12-21 call_raw实测, 25810字节正文; 参数来自 tap JS + 30号笔记",
       "updated": "2026-12-21T20:14:28.479699"
+    },
+    "DataAggregation.queryBigDataEffect": {
+      "cmd": "DataAggregation.queryBigDataEffect",
+      "ctl_hint": null,
+      "args_hint": null,
+      "source": "",
+      "note": "",
+      "status": "CTL_FOUND",
+      "ctl_verified": 35,
+      "args_final": "[{\"year\":\"2025\",\"timetype\":\"3\"}]",
+      "result": "命令存在(有响应), 但报数据库执行失败(For input string); year/timetype参数格式待调; tap JS原文=[{year,timetype:\"3\"}]",
+      "evidence": "2026-12-21 call_raw实测有响应; 参数来自tdx-dsjxy@1.04.tap js/2.js",
+      "updated": "2026-12-21T20:15:08.066577"
     }
   }
 }
