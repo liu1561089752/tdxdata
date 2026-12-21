@@ -11,8 +11,8 @@
       "DEAD": "实测无数据/服务端无",
       "REGISTERED": "已登记产品"
     },
-    "target_count": 26,
-    "last_updated": "2026-12-21T20:50:43.711884"
+    "target_count": 27,
+    "last_updated": "2026-12-21T20:51:04.498981"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -327,6 +327,16 @@
       "evidence": "2026-12-21实测; 批量参数模板扫出",
       "status": "VERIFIED",
       "updated": "2026-12-21T20:50:43.711884",
+      "source": "105条未验证攻关卡"
+    },
+    "HQServ.PBQQMonth": {
+      "cmd": "HQServ.PBQQMonth",
+      "ctl_verified": 18,
+      "args_final": "裸protobuf: 0a0b0a013110011a0022002801 + 120a08011206<code如510050>",
+      "result": "出54字节protobuf(裸): f2=4(月份数), f3=packed月份[b414/8d15/8f15/9215]=2611/2612/2703/2706; 期权标的下一步月份链; 需proto解码",
+      "evidence": "2026-12-21实测; 参数来自notes19(期权链打通)",
+      "status": "VERIFIED",
+      "updated": "2026-12-21T20:51:04.498981",
       "source": "105条未验证攻关卡"
     }
   }
