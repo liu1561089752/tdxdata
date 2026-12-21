@@ -1,6 +1,6 @@
 # 未解接口解开成果（unlock/unsolved-20261221 分支）
 
-> 更新：2026-12-21 20:40　方法：静态分析（.tap 包解 H5 JS 参数 + catalog/notes 提取 ctl + DEX proto schema）+ 联网实测（`datacenter.call_raw`）
+> 更新：2026-12-21 21:50　方法：静态分析（.tap 包解 H5 JS 参数 + catalog/notes 提取 ctl + DEX proto schema）+ 联网实测（`datacenter.call_raw`）
 
 > **登记纪律**：每解开一条立即写入 `registry.json` 并 git commit，防止解开后未登记导致成果丢失。
 
@@ -13,6 +13,29 @@
 | **合计目标** | **29** |
 
 > 18 条专项目标 + 10 条「105 条未验证」攻坚成果，全部解开并实测出数。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
+
+## 〇-5、第七轮：外部 AI 反馈核实 + 32 个 fetchPB 请求构造还原（2026-12-21 21:45–21:55）
+
+> 输入：外部 AI 阅读第六轮交付 ZIP 后的分析。逐条以 Dart 反汇编原文复核，不把推断当结论。
+
+### 核实结论（全部有文件出处）
+
+| 外部 AI 说法 | 核实结果 |
+|---|---|
+| `fetchPBTMGPX`/`fetchPBTMGTK` 构造不传 `req`（0xcb35a4 / 0xcb18d0） | **属实**。方法入口 0xcb31cc / 0xcb1428，构造调用点一致；`pb_tmgpx_req{head,setcode,code,num,allpk}`、`pb_tmgtk_req{head,setcode,code,isbuy,fPrice,num}` 命名参数中无 `req`。 |
+| `pb_deepwarn_req` 漏字段 9 `CodeRetLast` | **属实**。`protocol_feature.pb.dart` BuilderInfo 注册字段号 9 `CodeRetLast`（flag 0x800，与 int32 `getname` 同类型），构造函数参数含 `codeRetLast`。**已补入 `schema_733.json`**（现 9 字段）。 |
+| `fetchPBDeepWarn` 从 `strFuncData` 读 8 个键，ItemNum 缺省 10 | **属实**。键：`Setcode/ItemPos/ItemNum/getname/FilterCode/HSetcode/Code/CodeRetLast`；0xccaa54 `movz x0,#0xa` 为 ItemNum 缺省 10；Setcode/CodeRetLast 经 `tryParse` 失败回退 0；FilterCode 缺省 `""`；HSetcode/Code 缺省空列表。 |
+| 公共头不统一，不能套一份 9 字段模板 | **属实**。三种实参模板：6 字段完整体（`PBTMGPX/PBTMGTK/PBFJB/PBXmlBlock/PBGetSeatQuery`）、Target+Lang 精简版（其余绝大多数）、ExHQFlag+Target+Lang（`PBQQUnderly2`）；另有 6 个命令读 `strFuncData["Head"]`（`MySearch2/SYSINFO/XmlBlock/MultiHQ/GetSeatQuery/HYStat`）。 |
+| `getAndParsePb` 封装含 `HQServ:`/`Base64:`/`SendSession=HQSession`，有 qsid、`TDX_ZHT_TRADE_LOGIN_STATUS`、`PBSample/PBSampleMore/PBCombHQ` 特殊分支 | **属实**。`tdx_pb_utilities.dart` 0xca7508 内均可定位。分发用点号 `HQServ.PBTMGPX`，发送用冒号 `HQServ:PBTMGPX`。 |
+
+### 新增成果：`pb_request_builders.md` / `.json`
+- 解析 `request_pb.dart` 的 **32 个 `RequestPb::fetchPB*` 方法**：入口地址、构造的 `*_req` 消息与命名参数、公共头模板、发送名+ctl、`strFuncData` 读取键、`getAndParsePb` 额外选项。
+- 覆盖状态：29 个在 `ctl_map.json` 已有 ctl 且 `verified`；缺口仅 4 个：`PBQueue` 无 ctl；`PBOrder/PBTMGPX/PBTMGTK/PBPhfbb` 有 ctl=15 但未实测出数（业务参数/真机样本问题）。
+- 多消息命令：`PBSampleMore` 先构 `pb_sample_req` 再组 `pb_sample_more_req{codeList}`；`PBHYStat` 先 `pb_hystat_req` 再 `pb_combhq_req`。
+
+### 同步修正
+- `/workspace/逆向材料/schema_733.json`：`pb_deepwarn_req` 加 `CodeRetLast=9`（zip 内同名文件一并更新）。
+- `registry.json`：`HQServ.PBDeepWarn` 证据/参数更新为 9 字段。
 
 ## 〇-4、第六轮：Blutter 恢复 Dart 组帧层 + libxloader PLT 精确定位（2026-12-21 21:25–21:36）
 
