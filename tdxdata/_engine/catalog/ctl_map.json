@@ -6296,7 +6296,7 @@
     "HQServ.hq_nlp_outer_live": {
       "ctl": 26,
       "form": "base",
-      "verified": true
+      "note": "备用名: retreng pagejson 5处均为strFuncName1, 主名 hq_nlp_app_hundred_high(ctl32); ctl26 0回包/ctl32 connfail(20261222定性DEAD)"
     },
     "JNLPSE.getQuestionByName": {
       "ctl": 26,
@@ -7125,7 +7125,8 @@
     },
     "CWServ.ph_tdxdatacenter_cgfx": {
       "ctl": 30,
-      "form": "base"
+      "form": "base",
+      "note": "旧名·已由 cgfx_* 子命令(16条)替代; 7.33 H5 独立调用0次; ctl30 套jgzc模板→-1005(20261222定性DEAD)"
     },
     "CWServ.ph_tdxdatacenter_cjsj": {
       "ctl": 30,
@@ -7259,7 +7260,8 @@
     },
     "CWServ.ph_tdxdatacenter_tfp": {
       "ctl": 29,
-      "form": "base"
+      "form": "base",
+      "note": "旧名·已由 tfp_v2 家族(ctl32/35-38, 10条)替代; 7.33 H5 独立调用0次; ctl29 套v2模板→-1005(20261222定性DEAD)"
     },
     "CWServ.ph_tdxdatacenter_yjyg": {
       "ctl": 30,

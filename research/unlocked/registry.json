@@ -12,9 +12,9 @@
    "REGISTERED": "已登记产品",
    "CHANNEL_OK": "通道已通(ErrorCode=0)但参数/数据未出数"
   },
-  "target_count": 58,
-  "last_updated": "2026-12-21T22:39:46.000000",
-  "note": "target_count=targets 条目数(含 VERIFIED/CHANNEL_OK); 原 29 条 + 本轮 11 VERIFIED + 7 CHANNEL_OK = 47"
+  "target_count": 61,
+  "last_updated": "2026-12-22T07:30:00.000000",
+  "note": "target_count=targets 条目数(含 VERIFIED/CHANNEL_OK/DEAD); 45 VERIFIED + 13 CHANNEL_OK + 3 DEAD = 61; E类3条(旧名/备用名)已于2026-12-22定性DEAD"
  },
  "targets": {
   "HQServ:PBTipinfo": {
@@ -737,6 +737,45 @@
    "result": "SHAPE_PASSED: ErrorCode=0, 表1 7列空, 表2 TDate回显2026-12-19",
    "evidence": "2026-12-21 call_raw 实测; r8/r10/r11.json",
    "updated": "2026-12-21T22:39:46.000000"
+  },
+  "CWServ.ph_tdxdatacenter_tfp": {
+   "cmd": "CWServ.ph_tdxdatacenter_tfp",
+   "ctl_hint": 29,
+   "args_hint": "base [\"00106\",\"1\",\"20\",\"N006\",\"1\"] (借 tfp_v2_bg 模板)",
+   "source": "本轮静态+实测",
+   "note": "E类-旧名·已由 tfp_v2 家族替代",
+   "status": "DEAD",
+   "ctl_verified": 29,
+   "args_final": "base [\"00106\",\"1\",\"20\",\"N006\",\"1\"] (借 tfp_v2_bg 模板)",
+   "result": "DEAD: 7.33 H5 独立调用0次(命中均为 tfp_v2* 子串); 旧测 [\"0\"]~[\"3\"]→ErrorCode=0 空表; 套v2模板→-1005 数据库执行失败; v2家族10条(ctl32/35-38)已全部实现",
+   "evidence": "2026-12-22 call_raw ctl29 实测(r15.json) + tdx-card-tfp@1.05 pagejson 无独立调用 + tdxdata清单",
+   "updated": "2026-12-22T07:30:00.000000"
+  },
+  "CWServ.ph_tdxdatacenter_cgfx": {
+   "cmd": "CWServ.ph_tdxdatacenter_cgfx",
+   "ctl_hint": 30,
+   "args_hint": "base [\"1\",\"2026-09-30\",1,\"szbh\",1] (借 cgfx_jgzc_hyzc 模板)",
+   "source": "本轮静态+实测",
+   "note": "E类-旧名·已由 cgfx_* 子命令替代",
+   "status": "DEAD",
+   "ctl_verified": 30,
+   "args_final": "base [\"1\",\"2026-09-30\",1,\"szbh\",1] (借 cgfx_jgzc_hyzc 模板)",
+   "result": "DEAD: 7.33 H5 独立调用0次(命中均为 cgfx_* 子命令); ctl29→-1002, ctl30→-1005; 套 jgzc 模板→-1005 数据库执行失败; 子命令16条(已实现10/复活4/通道通1)",
+   "evidence": "2026-12-22 call_raw ctl30 实测(r15.json) + tdx-cgfx@1.09 pagejson(page_jgzc_dhy.js) + note64",
+   "updated": "2026-12-22T07:30:00.000000"
+  },
+  "HQServ.hq_nlp_outer_live": {
+   "cmd": "HQServ.hq_nlp_outer_live",
+   "ctl_hint": 26,
+   "args_hint": "bare/b64 [{\"ReqId\":\"2045\",\"trend_type\":\"1\",\"statistics_type\":\"3\",\"date\":\"2026-12-19\",\"modname\":\"mod_hundred_day_high.dll\"}]",
+   "source": "本轮静态+实测",
+   "note": "E类-备用名(strFuncName1)，主名 hq_nlp_app_hundred_high 已实现",
+   "status": "DEAD",
+   "ctl_verified": 26,
+   "args_final": "bare/b64 [{\"ReqId\":\"2045\",\"trend_type\":\"1\",\"statistics_type\":\"3\",\"date\":\"2026-12-19\",\"modname\":\"mod_hundred_day_high.dll\"}]",
+   "result": "DEAD: retreng page_home/page_detail 共5处均为 strFuncName1, 主名均为 hq_nlp_app_hundred_high(ctl32); ctl26 bare/base/b64 2045/2050 全 0回包; ctl32 bare→ConnectionFailed; 同日对照 hundred_high ctl32 date=20261221→total_num=102/add_num=39+100行",
+   "evidence": "2026-12-22 call_raw 实测(r15/r16/r17/r18.json) + tdx-retreng@1.08 pagejson/js/2.js",
+   "updated": "2026-12-22T07:30:00.000000"
   }
  }
 }

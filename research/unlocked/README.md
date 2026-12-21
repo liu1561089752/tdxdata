@@ -1,6 +1,6 @@
 # 未解接口解开成果（unlock/unsolved-20261221 分支）
 
-> 更新：2026-12-21 22:35　方法：静态分析（.tap 包解 H5 JS 参数 + catalog/notes 提取 ctl + DEX proto schema）+ 联网实测（`datacenter.call_raw`）
+> 更新：2026-12-22 07:30　方法：静态分析（.tap 包解 H5 JS 参数 + catalog/notes 提取 ctl + DEX proto schema）+ 联网实测（`datacenter.call_raw`）
 
 > **登记纪律**：每解开一条立即写入 `registry.json` 并 git commit，防止解开后未登记导致成果丢失。
 
@@ -10,10 +10,10 @@
 |---|---:|
 | VERIFIED（实测出数） | **45** |
 | CHANNEL_OK（通道通、未出数） | 13 |
-| DEAD | 0 |
-| **合计条目** | **58** |
+| DEAD（定性旧名/服务端无） | **3** |
+| **合计条目** | **61** |
 
-> 总盘 105 条「仅登记/未验证」：已解并实测出数 **32 条**（前 16 + 本轮 16），本轮另有 13 条通道通（ErrorCode=0）但参数未对上数，**剩余 73 条未解**。
+> 总盘 105 条「仅登记/未验证」：已解并实测出数 **32 条**（前 16 + 本轮 16），另有 13 条通道通、3 条定性 DEAD（旧名/备用名，已由 v2 或主名替代），**剩余 57 条未验证**。
 > 18 条专项目标 + 10 条「105 条未验证」攻坚成果（前轮）+ 本轮 11 条 = registry 40 VERIFIED。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
 
 ## 〇-6、第八轮：剩余 89 条攻坚（一）：全量 H5 包解包取参数模板（2026-12-21 22:05–22:35）
@@ -76,6 +76,18 @@
 续测通道通（CHANNEL_OK）：`CWServ.app_keyboard_gg`(24, `["600519","1","",20]` 6列空)、`CWServ.ph_jjzt_etf_sx`(23, 12空串→2空表；`[]`→-1005)、`CWServ.ph_datacenter_zdt_ggzdfx`(33, `["dzsjz","600519",1]` 9列空)、`CWServ.ph_zt_lhb_sy_ggxq_bg`(29, 7列空)、`CWServ.ph_tdxdatacenter_dzjy_yybxq`(36, `["001","","",0,0]` 2列空；`["007","贵州茅台","",1,20]`→-1005)、`CWServ.ph_zx_cjrl_new`(23, `["00101","2026-12-19",0]` 表1 7列空/表2 TDate回显)。
 
 续测失败：`ph_agf10_cw_zyzbxqy_djd`(31, `["gssh0600519"]`→-1002)、`HQServ.PBSymbolFinder`(23, bare→connfail / base→`{}`)、`HQServ.CalcDate`(17, raw PB `0a02280010e5d2d409`→空回包)、`HQServ.hq_nlp_outer_live`(26, bare→0 blob)、`HQServ.hq_nlp_ds_tcihq`(24, base `{"ReqId":"201701","code":"47|IF2611","modname":"mod_ds_tcihq.dll"}`→4列骨架空表)。
+
+### 8-6 E 类 3 条定性 DEAD（2026-12-22 07:20–07:35）
+
+> 方法：先在 80 个 H5 包里核对独立调用点（排除子串误命中），再借同功能 v2/子命令的参数模板小批量实测，并带同日对照。
+
+| 命令 | ctl | 静态证据 | 实测（2026-12-22） | 定性 |
+|---|---:|---|---|---|
+| `CWServ.ph_tdxdatacenter_tfp` | 29 | 7.33 H5 独立调用 **0 次**（19 次命中全是 `tfp_v2*` 子串）；v2 家族 10 条（ctl 32/35-38）已全部实现 | `["0"]~["3"]`→ErrorCode=0 空表（旧测）；套 `tfp_v2_bg` 模板 `["00106","1","20","N006","1"]`→**-1005 查库失败** | **DEAD**（旧名，已由 v2 替代） |
+| `CWServ.ph_tdxdatacenter_cgfx` | 30 | 7.33 H5 独立调用 **0 次**（命中全是 `cgfx_*` 子命令，16 条）；`page_jgzc_dhy.js` 的 jgzc 模板为 `["#in_flag1#","#in_date#",#curPage#,#sortNum#,#sortType#]` | ctl29→-1002、ctl30→-1005（旧测）；套模板 `["1","2026-09-30",1,"szbh",1]`→**-1005 查库失败** | **DEAD**（旧名，已由 `cgfx_*` 替代） |
+| `HQServ.hq_nlp_outer_live` | 26 | retreng `page_home.json`/`page_detail.json` 共 5 处引用，**全部是 `strFuncName1`**，主 `strFuncName` 均为 `HQServ.hq_nlp_app_hundred_high`；82 个 H5 包无任何 JS 读取 `strFuncName1` | ctl26 bare/base/b64（ReqId 2045/2050）→**0 回包**；ctl32 bare→**ConnectionFailed**；**对照**：`hundred_high` ctl32 bare date=20261221→ErrorCode=0 `total_num=102/add_num=39` + 100 行个股 | **DEAD**（备用名，主名已实现） |
+
+> 结论：E 类不是参数没找对——同形态/同 modname/同日期下主名 `hundred_high` 正常出数；三条均为 7.33 端不再作为主请求发出的旧名或备用名，服务端不再返回数据。
 
 ## 〇-5、第七轮：外部 AI 反馈核实 + 32 个 fetchPB 请求构造还原（2026-12-21 21:45–21:55）
 

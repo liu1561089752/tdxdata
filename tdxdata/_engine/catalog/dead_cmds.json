@@ -146,5 +146,17 @@
  "XG.CLOUD_COLLECT_QUERY": {
   "checked_at": "2026-10-31",
   "reason": "本版本 App 未实现（实测 104 通讯错误）"
+ },
+ "CWServ.ph_tdxdatacenter_tfp": {
+  "checked_at": "2026-12-22",
+  "reason": "旧名·已由 tfp_v2 家族(ctl32/35-38,10条)替代; 7.33 H5 独立调用0次; ctl29 套v2模板→-1005(实测)"
+ },
+ "CWServ.ph_tdxdatacenter_cgfx": {
+  "checked_at": "2026-12-22",
+  "reason": "旧名·已由 cgfx_* 子命令(16条)替代; 7.33 H5 独立调用0次; ctl30 套jgzc模板→-1005(实测)"
+ },
+ "HQServ.hq_nlp_outer_live": {
+  "checked_at": "2026-12-22",
+  "reason": "备用名(strFuncName1), 主名 hq_nlp_app_hundred_high(ctl32)已实现; ctl26 0回包/ctl32 connfail(实测)"
  }
 }
