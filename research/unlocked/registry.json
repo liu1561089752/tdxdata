@@ -12,7 +12,7 @@
       "REGISTERED": "已登记产品"
     },
     "target_count": 15,
-    "last_updated": "2026-12-21T20:15:59.644238"
+    "last_updated": "2026-12-21T20:25:02.007031"
   },
   "targets": {
     "HQServ:PBTipinfo": {
@@ -86,12 +86,12 @@
       "args_hint": "{\"Params\":[\"001\"]}",
       "source": "pending-params-1023.json",
       "note": "港股人气榜(疑参数待调)",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 38,
+      "args_final": "{\"Params\":[\"001\"]}",
+      "result": "100行×10列(港股热榜: N001日期/N002排名/N003名称/N004代码/N005数值...); 与tdxrb_qh期货榜/usa_rqb美股榜同族",
+      "evidence": "2026-12-21 call_raw实测; 参数来自verified-extra-commands.json",
+      "updated": "2026-12-21T20:25:02.007031"
     },
     "CWServ.ph_tdxdatacenter_zttz_xqy": {
       "cmd": "CWServ.ph_tdxdatacenter_zttz_xqy",
@@ -99,12 +99,12 @@
       "args_hint": "{\"Params\":[\"00301\",\"880703\",\"2\"]}",
       "source": "pending-params-1023.json",
       "note": "主题投资概念简介",
-      "status": "ARGS_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 34,
+      "args_final": "{\"Params\":[\"00301\",\"880703\",\"2\"]}",
+      "result": "1行×9列(主题投资概念简介: N002=880703 N003=2998 N005=人形机器人 N006=概念长文本 N007=关键词数组 N008=图片URL)",
+      "evidence": "2026-12-21 call_raw实测; 参数来自verified-extra-commands.json(880703人形机器人)",
+      "updated": "2026-12-21T20:25:02.007031"
     },
     "CWServ.ph_tdxdatacenter_tjcb_sy": {
       "cmd": "CWServ.ph_tdxdatacenter_tjcb_sy",
@@ -112,12 +112,12 @@
       "args_hint": null,
       "source": "pending-params-1023.json",
       "note": "统计表索引(参数待解)",
-      "status": "CTL_FOUND",
-      "ctl_verified": null,
-      "args_final": null,
-      "result": null,
-      "evidence": null,
-      "updated": null
+      "status": "VERIFIED",
+      "ctl_verified": 33,
+      "args_final": "{\"Params\":[\"00101\",\"1\"]}",
+      "result": "20行×8列(财报批次列表: N001代码/N002名称/N003报告期/N004公告期/N005营收/N006净利/N007同比/N008序号)",
+      "evidence": "2026-12-21 call_raw实测; ctl勘误39→33(pcap 0x21, verified-extra); 参数来自tap JS 26.js + verified-extra",
+      "updated": "2026-12-21T20:25:02.007031"
     },
     "CWServ.ph_tdxdatacenter_dsjxy": {
       "cmd": "CWServ.ph_tdxdatacenter_dsjxy",
