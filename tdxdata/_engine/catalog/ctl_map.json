@@ -2,7 +2,7 @@
   "说明": "命令名 → ctl / 请求体形态 / 参数模板。全部来自实测（2026-10~11），详见 notes/33-APK全面分析-还有什么功能没被发现.md",
   "约定": {
     "ctl": "帧头第 6 字节，命令分发键",
-    "form": "base={\"Params\":[…]}, call={\"CallName\":…,\"Params\":[…]}, bare=裸 JSON, obj={\"Params\":{p1:…}}",
+    "form": "base={\"Params\":[…]}, call={\"CallName\":…,\"Params\":[…]}, bare=裸 JSON, obj={\"Params\":{p1:…}}, pb_raw=裸 protobuf 或 \"Base64:\"+b64",
     "verified": "2026-11 实测能取到数据的接口"
   },
   "commands": {
@@ -146,7 +146,7 @@
     },
     "HQServ.PBSample": {
       "ctl": 17,
-      "form": "base",
+      "form": "pb_raw",
       "params": [
         {
           "ctl": 17,
@@ -179,7 +179,8 @@
           "pcap": "PCAPdroid_23_10月_13_18_52(2).pcap"
         }
       ],
-      "verified": true
+      "verified": true,
+      "note": "PB 请求体(裸protobuf 或 Base64:); 实测 rawhex 0a02280010001a063030323239332001280a30003801 出 987B 分时240点"
     },
     "HQServ.PBTipinfo": {
       "ctl": 18,
@@ -3741,7 +3742,8 @@
     "HQServ.PBTickEx": {
       "ctl": 17,
       "form": "base",
-      "verified": true
+      "verified": true,
+      "note": "实测 get_ticks 出数; H5 模板 {Setcode,Code,Startxh,WantNum,Date,bReverse,headTarget}"
     },
     "HQServ.PBFJB": {
       "ctl": 14,
@@ -6775,8 +6777,9 @@
     },
     "HQServ.hq_nlp_db": {
       "ctl": 18,
-      "form": "base",
-      "verified": true
+      "form": "bare",
+      "verified": true,
+      "note": "实测 bare JSON 数组 [{\"ReqId\":\"2000\",\"Code\":\"510050\",...}] → 2结果集; base 形态返回 {}"
     },
     "JNLPSE.hotStockList": {
       "ctl": 20,
@@ -6836,8 +6839,9 @@
     },
     "HQServ.FXT": {
       "ctl": 12,
-      "form": "base",
-      "verified": true
+      "form": "bare",
+      "verified": true,
+      "note": "实测 bare {\"Code\":\"600519\",\"Setcode\":1,\"Period\":0,\"WantNum\":20} → 20行K线; base 形态返回 Setcode:0 空List"
     },
     "JNLPSE.zxfxCard": {
       "ctl": 17,
@@ -7033,8 +7037,10 @@
       "form": "base"
     },
     "CWServ.ph_jjf10_ccxqy": {
-      "ctl": 26,
-      "form": "base"
+      "ctl": 23,
+      "form": "base",
+      "verified": true,
+      "note": "ctl 勘误 26→23; 实测 [\"zcpzb\",\"510050\",\"\",0,0] → 10×6"
     },
     "CWServ.ph_zx_zsgz_gzzc": {
       "ctl": 24,
@@ -7062,7 +7068,9 @@
     },
     "CWServ.ph_jjf10_cwxqy": {
       "ctl": 23,
-      "form": "base"
+      "form": "base",
+      "verified": true,
+      "note": "实测 base [\"zyzb\",\"510050\"] → 115行×11列"
     },
     "CWServ.ph_agf10_slsqy": {
       "ctl": 23,
@@ -7106,7 +7114,9 @@
     },
     "CWServ.ph_jjf10_bxxqy": {
       "ctl": 23,
-      "form": "base"
+      "form": "base",
+      "verified": true,
+      "note": "实测 [\"lsjzb\",\"510050\",1] → 20×5"
     },
     "CWServ.ph_tdxdatacenter_cgfx": {
       "ctl": 30,
@@ -7138,7 +7148,9 @@
     },
     "CWServ.ph_agf10_cw_zyzbxqy": {
       "ctl": 28,
-      "form": "base"
+      "form": "base",
+      "verified": true,
+      "note": "实测 [\"gssh0600519\",\"\",\"\"] → 5×1; jgid 由 ph_agf10_zxts(ctl22) 取"
     },
     "CWServ.ph_agf10_jyfx_cpxgsj": {
       "ctl": 29,
@@ -7150,7 +7162,9 @@
     },
     "CWServ.ph_jjf10_reits": {
       "ctl": 23,
-      "form": "base"
+      "form": "base",
+      "verified": true,
+      "note": "实测 [\"xmgs\",\"508000\"] → 2×12"
     },
     "CWServ.ph_jjf10_xsjj": {
       "ctl": 22,
@@ -7162,7 +7176,9 @@
     },
     "CWServ.ph_jjf10_jjgszy": {
       "ctl": 24,
-      "form": "base"
+      "form": "base",
+      "verified": true,
+      "note": "实测 [\"001\",\"510050\",0] → 1×1 id=jjjl0000031"
     },
     "CWServ.ph_jjf10_jjjlzy": {
       "ctl": 24,
@@ -7170,7 +7186,9 @@
     },
     "CWServ.ph_jjf10_v2_cc": {
       "ctl": 23,
-      "form": "base"
+      "form": "base",
+      "verified": true,
+      "note": "实测 [\"007\",\"510050\",\"\",0,0] → 6×1"
     },
     "CWServ.ph_jjf10_v2_zcjd": {
       "ctl": 25,

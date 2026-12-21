@@ -1,18 +1,67 @@
 # 未解接口解开成果（unlock/unsolved-20261221 分支）
 
-> 更新：2026-12-21 21:50　方法：静态分析（.tap 包解 H5 JS 参数 + catalog/notes 提取 ctl + DEX proto schema）+ 联网实测（`datacenter.call_raw`）
+> 更新：2026-12-21 22:35　方法：静态分析（.tap 包解 H5 JS 参数 + catalog/notes 提取 ctl + DEX proto schema）+ 联网实测（`datacenter.call_raw`）
 
 > **登记纪律**：每解开一条立即写入 `registry.json` 并 git commit，防止解开后未登记导致成果丢失。
 
-## 状态统计（最终）
+## 状态统计
 
 | 状态 | 条数 |
 |---|---:|
-| VERIFIED（实测出数） | **29** |
+| VERIFIED（实测出数） | **40** |
+| CHANNEL_OK（通道通、未出数） | 7 |
 | DEAD | 0 |
-| **合计目标** | **29** |
+| **合计条目** | **47** |
 
-> 18 条专项目标 + 10 条「105 条未验证」攻坚成果，全部解开并实测出数。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
+> 总盘 105 条「仅登记/未验证」：已解并实测出数 **27 条**（前 16 + 本轮 11），本轮另有 7 条通道通（ErrorCode=0）但参数未对上数，**剩余 78 条未解**。
+> 18 条专项目标 + 10 条「105 条未验证」攻坚成果（前轮）+ 本轮 11 条 = registry 40 VERIFIED。其中 2 条为 800 目录外硬遗漏（`gzzt`、`queryCardInfoContainPB`），已正式登记进 `ctl_map.json`。
+
+## 〇-6、第八轮：剩余 89 条攻坚（一）：全量 H5 包解包取参数模板（2026-12-21 22:05–22:35）
+
+> 方法：82 个 H5 插件包（`tdx-*@ver.tap`，80 成功解包 /tmp/alltap，258MB，2772 个 js/json）→ 在 `pagejson/*.json` 抓 `strFuncData.Params`、在 `js/page-*.js` 抓 `$webcall.callTQL(cb, "cmd", params)` 调用形态 → 按模板用小批次（每条间隔 ~4s）`call_raw` 实测。
+
+### 8-1 本轮实测出数（11 条，已入 registry VERIFIED 与 ctl_map verified）
+
+| 命令 | ctl | 形态/参数 | 实测结果 |
+|---|---:|---|---|
+| `HQServ.PBSample` | 17 | raw PB `0a02280010001a063030323239332001280a30003801`（`Base64:` 前缀同样可） | 987B protobuf：code=002293、pre_close=13.36、**f8=packed 240×float32** 分时价格；库 `get_intraday_samples` 已可调用 |
+| `HQServ.PBTickEx` | 17 | 库 `get_ticks("600519",10)`；H5 模板 `{Setcode,Code,Startxh,WantNum,Date,bReverse,headTarget}`（tdx-qjtj@1.18 js） | 10 条逐笔 Ticks |
+| `CWServ.ph_jjf10_cwxqy` | 23 | base `["zyzb","510050"]` | **115行×11列** 基金财务指标 |
+| `CWServ.ph_jjf10_ccxqy` | **23** | base `["zcpzb","510050","",0,0]` | **10行×6列**；★ctl 勘误 **26→23**（26 实测 connfail，23 出数） |
+| `CWServ.ph_jjf10_bxxqy` | 23 | base `["lsjzb","510050",1]` | **20行×5列**（日期/单位净值/累计净值/涨跌/lx） |
+| `CWServ.ph_jjf10_reits` | 23 | base `["xmgs","508000"]`（另 `["xmgk",code]`） | **2行×12列** REITs 项目公司信息 |
+| `CWServ.ph_jjf10_v2_cc` | 23 | base `["007","510050","",0,0]` | 6行×1列 报告期列表 |
+| `CWServ.ph_jjf10_jjgszy` | 24 | base `["001","510050",0]` | 1行×1列 `id="jjjl0000031"`（辅助ID） |
+| `CWServ.ph_agf10_cw_zyzbxqy` | 28 | base `["gssh0600519","",""]` | 5行×1列 Tdate；**第1参为内部 jgid**，由 `CWServ.ph_agf10_zxts`(ctl22, `["600519"]`) 行 `['600519','贵州茅台','gssh0600519']` 取 |
+| `HQServ.hq_nlp_db` | 18 | **bare** `[{"ReqId":"2000","Code":"510050","FundType":"0","Index":"0","Num":"1000","Sort":"0","Desc":"0","modname":"module_valuation.dll"}]` | 2 结果集（ans/date/time/total/index/num；code/name/close/now/zf/bias/jz_diff/sc）；**base 形态返回 `{}`** |
+| `HQServ.FXT` | 12 | **bare** `{"Code":"600519","Setcode":1,"Period":0,"WantNum":20}` | ListHead 10 列、List 20 行（Data/Second/Open/High/Low/Close/Amount/VolInStock/Volume/Settle）；**base 形态空 List** |
+
+### 8-2 通道通但未出数（7 条，registry 标 CHANNEL_OK）
+
+| 命令 | ctl | 参数 | 回包 |
+|---|---:|---|---|
+| `CWServ.ph_zt_lhb_sy_ggxq_kzz` | 30 | `["00501","","","1","600900"]` | ErrorCode=0，7列骨架 Content 空 |
+| `CWServ.ph_zt_lhb_sy_yz` | 24 | `["00101","2026-10-30",5,1,1]` | ErrorCode=0，9列骨架空 |
+| `CWServ.ph_tdxdatacenter_hsgt_v3_ggxq` | 38 | `["001","600519",0,0]` / `["004","600519","1","20"]` | ErrorCode=0，1×1 null / 空骨架 |
+| `CWServ.ph_jjzt_lofjjfl` | 24 | `["002","200101"]` | ErrorCode=0，骨架含 SC 等，Content 空 |
+| `CWServ.ph_jjzt_jjgspk` | 23 | `["001","","","","510050",3]` | ErrorCode=0，10列骨架空 |
+| `CWServ.ph_sjscjj_gpxj` | 23 | `["510050_00101_","0","","0"]` | ErrorCode=0，列 `bgq` 空 |
+| `CWServ.phbkf10_zj` | 19 | `["00104","880001"]` | ErrorCode=0 空 |
+
+### 8-3 本轮失败/待调记录（未登记成果）
+
+- `-1002 参数错误`（ctl 存在、参数形状不对）：`ph_agf10_zg_zjy`(23)、`ph_agf10_cw_zyzbxqy_djd`(31)、`ph_sjscjj_jjsx`(22)。
+- `connfail`（PB 回包为空被掐）：`ph_jjf10_ccxqy` ctl26/25（**23 才对**）、`ph_agf10_cw_zyzbxqy` 首次。
+- `ErrorCode=0 但 Content 空`：`ph_jjf10_jjjlzy`(24)、`ph_agf10_zg_zjy` 各参、`ph_zt_lhb_sy_*` 其它参数。
+- PB ctl=15（raw PB，按 32 个 fetchPB 构造）：`PBOrder/PBTMGPX/PBTMGTK` 返回空回包（0 blob）；`PBZBCJ` 返回 83B 骨架（仅列名/Attach，无数据）。
+
+### 8-4 可复用经验
+
+1. `pagejson/*.json` 的 `strFuncData.Params` 是**真实调用模板**（含 `#date#`/`@code@` 占位符），`js/page-*.js` 的 `callTQL(cb, "Cmd", params)` 给出实际形态。
+2. 同一命令在不同子页常多形态（如 `ph_jjf10_reits` 的 `xmgs`/`xmgk`；`ph_jjf10_cwxqy` 的 `zyzb` 与其它首参）。
+3. F10 类命令参数常要**内部 id** 而非股票代码（jgid `gssh+code`、基金 `510050` 直接用）。
+4. H5 的 `$webcall.callTQL`：CWServ 且 params 为数组 → `{"Params":arr}`；其余原样；数组/对象未带 `tdxPageID` 时 H5 会自动补 `tdxPageID:"_Base64"` → 对应服务端 **bare** 形态。
+5. 实测要小批次 + 每条间隔 ~4s，避免 ConnectionFailed（多轮重试可成功）。
 
 ## 〇-5、第七轮：外部 AI 反馈核实 + 32 个 fetchPB 请求构造还原（2026-12-21 21:45–21:55）
 
