@@ -8,7 +8,7 @@
     with tdxdata.Client() as c:
         bars = c.get_bars("600519", period="day", count=5)      # list[Bar]
         mins = c.get_minutes("600519")                          # list[MinutePoint]
-        t    = c.get("lhb", date="2026-10-23")                  # Table（502 个产品之一）
+        t    = c.get("lhb", date="2026-10-23")                  # Table（525 个产品之一）
         cols, rows = c.call("CWServ.ph_datacenter_hg_holiday", 0x21, ["001", "1"])
 
 线程模型：**同步**。7615 是「握手 + 慢速串行」协议，真瓶颈在服务端限流，
@@ -100,7 +100,7 @@ def _catalog() -> dict:
     return _read_catalog(_CATALOG, _DATA, _CMD_TEMPLATES)
 
 #: 「命令名 → 参数模板」索引（懒建一次，之后 O(1)）。
-#: 别在每次取数时线性扫 502 条产品 —— 那是每请求 40 µs 的白烧。
+#: 别在每次取数时线性扫 525 条产品 —— 那是每请求 40 µs 的白烧。
 _CMD_TEMPLATES: dict = {}
 
 

@@ -47,7 +47,7 @@ class _DcApiMixin:
                            code="600519", date="2026-10-30")
         ```
 
-        为什么需要它：产品层只有 `get()` 那 502 条，命令目录有 800 条 ——
+        为什么需要它：产品层只有 `get()` 那 525 条，命令目录有 802 条 ——
         剩下近 300 条以前**只能靠手抄 ctl + 手拼参数**才能用。
 
         参数怎么来（`params=` 一给，模板**完全不参与**）
@@ -190,7 +190,7 @@ class _DcApiMixin:
         限流策略见 `_engine/pacer.py`：全局匀速 → 被踢则间隔翻倍 → 换服务器冷却。
 
         `allow_empty=True` 时，"有列无行"（当期无数据）返回空 `Table` 而不抛
-        `EmptyResult` —— 批量遍历 502 个产品时用得上。
+        `EmptyResult` —— 批量遍历 525 个产品时用得上。
 
         `allow_dead=True`：跳过 **dead 档前置拦截**。默认情况下，实测**连响应都没有**
         （0 字节回包 / 连接被掐）的命令在**发请求之前**就抛 `NotSupportedError`
@@ -406,7 +406,7 @@ class _DcApiMixin:
 
     def get(self, name: str, allow_empty: bool = False, *,
             mapped: bool = False, allow_dead: bool = False, **kwargs) -> Dataset:
-        """按产品名取数（502 个产品之一）。
+        """按产品名取数（525 个产品之一）。
 
         ```python
         c.get("lhb", date="2026-10-23")

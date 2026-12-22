@@ -3,6 +3,7 @@
 > 输入：`research/unlocked/registry.json`（`unlock/unsolved-20261221` 分支，61 条 = 45 VERIFIED / 13 CHANNEL_OK / 3 DEAD）
 > 权威来源：`docs/arch-productization-v0.4.md` §3（本文件是它的落盘副本 + 对账 + 偏差记录）
 > 生成/核对：`tests/test_unlock_registry.py`（45/13/3 对账）、`tests/test_v0_4_products.py`、`tests/test_v0_4_pb.py`
+> 状态：**定稿**（2026-12-23，随 v0.4.0 发布；发布流程见 `docs/RELEASE.md`）
 
 ## 1. 判定树（机械规则，新增条目照此归类）
 
@@ -109,3 +110,19 @@
 6. **`HQServ.PBSample` 是 `form=pb_raw`**：`build_body` / `session.body_of` 遇它抛 `ProtocolError`
    并指路 `call_pb()` / `get_intraday_samples()`（v0.4 T11）；它只走具名方法，不进 `products`/`pb_products`。
 7. **`tjcb_sy` 与 dead 快照冲突（架构未预见，T07b 已按主理人决定收口）**：`CWServ.ph_tdxdatacenter_tjcb_sy` 是 unlock 2026-12-21 实测 VERIFIED 的产品（§3 表第 8 行，20×8），但 main/unlock 的 `dead_cmds.json`（2026-10-31 负证据快照）里仍有它，且 `ctl_map` 无 `verified` 布尔。T07b 以新实测为准：**从 `dead_cmds.json` 移除**（dead **40→39**）并补入 `verified.json`（`rows=20, cols=8, params=["00101","1"], checked_at=2026-12-22`；verified_rows **421→422**），`ctlmap.status(cmd) == "verified"`、`tier_for(cmd) == "verified"`；`get("tjcb_sy")` 与 `call_cmd(cmd)` 均放行（T13 的 `get()` dead 旁路已随之删除）。
+
+## 6. 发布定稿对账（2026-12-23）
+
+| 项 | 定稿值 | 守卫 |
+|---|---|---|
+| 版本 | 0.4.0（无破坏性变更） | `tests/test_version.py`、`tests/test_packaging.py` |
+| unlock 口径 | 61 = 45 VERIFIED / 13 CHANNEL_OK / 3 DEAD | `tests/test_unlock_registry.py` |
+| `products` / `pb_products` | 525 / 50（合计 575） | `tests/test_v0_4_products.py`、`tests/test_v0_4_pb.py`、`tests/test_core.py` |
+| `ctl_map` | 802 条（`verified` 546 / `verified_rows` 422 / `dead` 39 / `channel_ok` 13） | `tools/gate.py` 第 3–5 条 |
+| 错误语义 | channel_ok 空结果 / DEAD 旧名带替代 / `@jgid@` 缺参 `ParamError` | `tests/test_channel_ok.py`、`tests/test_dead_cmds.py`、`tests/test_param_slots.py` |
+| 性能 | 7 项指标 6 项达标，`import_ms` 按文档允许 no-op（证据见 `docs/PERF.md`） | `tests/test_bench_smoke.py` |
+| 发布产物 | wheel 0.4.0（纯标准库、`py.typed`、9 个 catalog json） | `tools/verify_release.py` |
+
+口径说明：`dead` 为 **39**（不是 40）——T07b 把 unlock 实测出数的 `tjcb_sy` 移出了 `dead_cmds.json`；
+`verified_rows` 为 422（`tjcb_sy` 20×8 计入）。`ctl_map` 与 `products` 的域/ctl 对账由 `tools/gate.py` 与
+`tests/test_ctlmap.py` 逐条校验。

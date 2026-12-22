@@ -18,7 +18,7 @@ from . import helpers as _h
 def _read_catalog(cat: dict, data_path: str, templates: dict | None = None) -> dict:
     """读一次 `products.json` 填进 `cat` 并返回（**进程级只读缓存**，ENG-014）。
 
-    502 条产品规格随包发布、运行期不会变，所以"每个 Client 重读一次"是纯浪费
+    525 条产品规格随包发布、运行期不会变，所以"每个 Client 重读一次"是纯浪费
     （77 KB + 一次 JSON 解析 ≈ 1.5 ms/实例）。返回值里的两个 dict **不许原地修改**。
     缓存本体（`_CATALOG`）/ 路径（`_DATA`）留在 `tdxdata.client` —— 那是测试
     monkeypatch 的命名空间（patch 目标不搬家），本函数只按传入的对象干活。
@@ -65,7 +65,7 @@ class _CatalogMixin:
         """挂上产品表（**进程级共享的只读缓存**，见 `_catalog()`）。
 
         ENG-014：以前每个 `Client()` 都重读一次 `products.json`（77 KB / ~1.5 ms / 重新
-        JSON 解析一次）。502 条产品规格是**随包发布的只读数据**，10 个 Client 读 10 次纯浪费。
+        JSON 解析一次）。525 条产品规格是**随包发布的只读数据**，10 个 Client 读 10 次纯浪费。
         现在模块级只读一次，所有实例共享同一份 dict —— ⚠️ 因此**谁都不许原地改**
         `self._products` / `self._pb_products`（要改请先 `dict(...)` 复制一份再改）。
         """
@@ -96,7 +96,7 @@ class _CatalogMixin:
 
     def products(self, domain: str | None = None, *,
                  keyword: str | None = None) -> list[ProductInfo]:
-        """列出全部数据产品（502 条；可按域 `domain=` 或关键词 `keyword=` 过滤）。"""
+        """列出全部数据产品（525 条；可按域 `domain=` 或关键词 `keyword=` 过滤）。"""
         return self._filter_products(self._products, domain=domain, keyword=keyword)
 
     def pb_products(self, domain: str | None = None, *,

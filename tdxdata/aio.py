@@ -366,7 +366,7 @@ class AsyncClient:
 
     # ── 元信息（本地，不发网络请求）──────────────────────────────────────
     async def products(self, *a, **kw):
-        """`await` 版 `Client.products`（502 个数据产品清单）。"""
+        """`await` 版 `Client.products`（525 个数据产品清单）。"""
         return await self._run(self._c.products, *a, **kw)
 
     async def pb_products(self, *a, **kw):

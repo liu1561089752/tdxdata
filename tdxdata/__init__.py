@@ -8,7 +8,7 @@
 ----
 * **纯标准库**：只用 `socket` / `struct` / `zlib` / `json`，零第三方依赖
 * **同步 API**：`with Client() as c: c.get_bars(...)`，无 asyncio 学习成本
-* **502 个数据产品**：按名字取数（`c.get("lhb", date=...)`），不必记命令名和 ctl
+* **525 个数据产品**：按名字取数（`c.get("lhb", date=...)`），不必记命令名和 ctl
 * **类型化返回**：`Bar` / `MinutePoint` / `Table` 等 dataclass，可 IDE 补全
 * **错误分级**：`ParamError` / `ServerError` / `NotSupportedError` / `EmptyResult`
   —— 明确区分「参数错」「通道不通」「当期无数据」
@@ -23,7 +23,7 @@
         for b in bars:
             print(b.date, b.open, b.close)
 
-        # ② 数据中心产品（502 个）
+        # ② 数据中心产品（525 个）
         t = c.get("lhb", date="2026-10-23")
         print(t.shape, t.cols[:5])
 
@@ -37,7 +37,7 @@
 |---|---|---|
 | K 线（1/5/15/30/60 分、日、周） | ✅ | `PBFXT`，单页 416 条 |
 | 当日分时 240 点 | ✅ | `PBZST` |
-| 龙虎榜 / 两融 / 北向 / 财报 / 宏观 / 市场统计 / F10 / 新股 / 大宗 | ✅ | 502 个产品 |
+| 龙虎榜 / 两融 / 北向 / 财报 / 宏观 / 市场统计 / F10 / 新股 / 大宗 | ✅ | 525 个产品 |
 | 五档盘口（按代码） | ❌ | **协议层无 bid/ask 字段**，且 `PBMultiHQ` 无代码位（2026-10-25 解构）；行情列表用 `get_market_page` |
 | 逐笔成交 | ✅ | `HQServ:PBTickEx`（ctl=0x11，2026-10-27 打通，自动翻页） |
 | **复权 K 线** | ✅ | **`PBFXT` 的 `field8` 即复权开关**（2026-10-25 实测）：`Adjust.QFQ`=前复权、`Adjust.HFQ`=后复权，服务端算 |
