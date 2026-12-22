@@ -42,7 +42,8 @@ _PB_SPECS_JSON = os.path.join(_ROOT, "tdxdata", "_engine", "catalog", "pb_specs.
 _MD_CTL_ROW = re.compile(r"^\s*\|\s*`([^`]+)`\s*\|\s*(0x[0-9A-Fa-f]+)\s*\|")
 
 #: 基线（防止文件被读空/被截断后“空满足”）。只当下界用，涨了不会红。
-_BASE_PRODUCTS_WITH_CMD = 419
+# 419 → 440：v0.4 合入 unlock 的 23 条表格产品（只当下界，涨了不会红）
+_BASE_PRODUCTS_WITH_CMD = 440
 # 732 → 800：v0.4 合入 unlock 分支后 ctl_map.json 是 802 条（只当下界，涨了不会红）
 _BASE_COMMANDS = 800
 _BASE_MD_ROWS = 470

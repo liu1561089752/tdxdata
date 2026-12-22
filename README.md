@@ -1246,24 +1246,24 @@ with tdxdata.Client() as c:
 <!-- BEGIN: data_domains（由 tdxdata/_docgen.py:domain_stats_table() 生成，勿手改） -->
 | 域 | 产品数 | 占比 | 域分类规则 |
 |---|---|---|---|
-| `行情` | 6 | 1.2% | 命中规则 3 条 |
-| `财报` | 23 | 4.6% | 命中规则 10 条 |
-| `F10与个股资料` | 47 | 9.4% | 命中规则 6 条 |
-| `龙虎榜与两融` | 64 | 12.7% | 命中规则 5 条 |
-| `沪深港通` | 24 | 4.8% | 命中规则 2 条 |
-| `涨停与题材` | 32 | 6.4% | 命中规则 1 条 |
-| `板块与行业` | 6 | 1.2% | 命中规则 5 条 |
-| `大宗交易` | 10 | 2.0% | 命中规则 2 条 |
-| `新股与再融资` | 8 | 1.6% | 命中规则 4 条 |
-| `资金与筹码` | 18 | 3.6% | 命中规则 3 条 |
-| `市场统计` | 6 | 1.2% | 命中规则 5 条 |
-| `宏观` | 29 | 5.8% | 命中规则 3 条 |
-| `基金与ETF` | 24 | 4.8% | 命中规则 3 条 |
-| `资讯与AI` | 17 | 3.4% | 命中规则 6 条 |
-| `股东与持股` | 16 | 3.2% | 命中规则 5 条 |
-| `估值` | 25 | 5.0% | 命中规则 1 条 |
-| `其他` | 147 | 29.3% | 命中规则 1 条 |
-| **合计** | 502 | 100.0% | — |
+| `行情` | 6 | 1.1% | 命中规则 3 条 |
+| `财报` | 25 | 4.8% | 命中规则 10 条 |
+| `F10与个股资料` | 51 | 9.7% | 命中规则 7 条 |
+| `龙虎榜与两融` | 65 | 12.4% | 命中规则 5 条 |
+| `沪深港通` | 24 | 4.6% | 命中规则 2 条 |
+| `涨停与题材` | 32 | 6.1% | 命中规则 1 条 |
+| `板块与行业` | 7 | 1.3% | 命中规则 5 条 |
+| `大宗交易` | 10 | 1.9% | 命中规则 2 条 |
+| `新股与再融资` | 9 | 1.7% | 命中规则 4 条 |
+| `资金与筹码` | 18 | 3.4% | 命中规则 3 条 |
+| `市场统计` | 6 | 1.1% | 命中规则 5 条 |
+| `宏观` | 29 | 5.5% | 命中规则 3 条 |
+| `基金与ETF` | 36 | 6.9% | 命中规则 4 条 |
+| `资讯与AI` | 18 | 3.4% | 命中规则 7 条 |
+| `股东与持股` | 16 | 3.0% | 命中规则 5 条 |
+| `估值` | 27 | 5.1% | 命中规则 1 条 |
+| `其他` | 146 | 27.8% | 命中规则 1 条 |
+| **合计** | 525 | 100.0% | — |
 <!-- END: data_domains -->
 
 ### A16 数据中心产品索引（502 个）
@@ -1279,7 +1279,11 @@ with tdxdata.Client() as c:
 | `ag_rqb` | 龙虎榜与两融 | 38 | `CWServ.ph_tdxdatacenter_tdxrb_ag_rqb` |
 | `ag_rsb` | 龙虎榜与两融 | 38 | `CWServ.ph_tdxdatacenter_tdxrb_ag_rsb` |
 | `ag_zrb` | 龙虎榜与两融 | 38 | `CWServ.ph_tdxdatacenter_tdxrb_ag_zrb` |
+| `agf10_cw_zyzbxqy` | 财报 | 28 | `CWServ.ph_agf10_cw_zyzbxqy` |
+| `agf10_gzfx` | F10与个股资料 | 22 | `CWServ.ph_agf10_gzfx` |
 | `agf10_jj` | F10与个股资料 | 20 | `CWServ.ph_agf10_jj` |
+| `agf10_rdtc_bkztdb` | 板块与行业 | 29 | `CWServ.ph_agf10_rdtc_bkztdb` |
+| `agf10_slsqy` | F10与个股资料 | 23 | `CWServ.ph_agf10_slsqy` |
 | `agf10_zj` | F10与个股资料 | 20 | `CWServ.ph_agf10_zj` |
 | `aifxdp` | 资讯与AI | 18 | `CWServ.ph_aifxdp` |
 | `aitc` | 其他 | 30 | `CWServ.ph_tdxdatacenter_aitc` |
@@ -1288,6 +1292,7 @@ with tdxdata.Client() as c:
 | `bgcz_hghb` | F10与个股资料 | 35 | `CWServ.ph_tdxdatacenter_bgcz_hghb` |
 | `bgcz_zccz` | F10与个股资料 | 35 | `CWServ.ph_tdxdatacenter_bgcz_zccz` |
 | `bjszt` | 涨停与题材 | 20 | `CWServ.ph_zt_bjszt` |
+| `bkf10_cpbd` | F10与个股资料 | 21 | `CWServ.phbkf10_cpbd` |
 | `bkld_cfg` | 板块与行业 | 33 | `CWServ.ph_pcwebcall_hy_bkldscfg` |
 | `bkld_cnx` | 板块与行业 | 33 | `CWServ.ph_pcwebcall_hy_bkldscnx` |
 | `bklist` | 板块与行业 | 22 | `CWServ.app_bklist_ag` |
@@ -1297,6 +1302,7 @@ with tdxdata.Client() as c:
 | `bxzj_sy_ggbd` | 涨停与题材 | 28 | `JJSServ.ph_zt_bxzj_sy_ggbd` |
 | `bxzj_sy_jgbd` | 涨停与题材 | 28 | `JJSServ.ph_zt_bxzj_sy_jgbd` |
 | `bxzj_xq` | 涨停与题材 | 23 | `JJSServ.ph_zt_bxzj_xq` |
+| `cb_tjcb` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_tjcb` |
 | `cb_yjgg` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_yjgg` |
 | `cb_yjkb` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_yjkb` |
 | `cb_yjpd` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_yjpd` |
@@ -1340,6 +1346,7 @@ with tdxdata.Client() as c:
 | `dxb` | 其他 | 19 | `CWServ.phzzfw_dxb` |
 | `dyjjyxf` | 宏观 | 33 | `CWServ.ph_datacenter_hg_dyjjyxf` |
 | `dzjy` | 大宗交易 | 33 | `CWServ.ph_tdxdatacenter_dzjy_v2` |
+| `dzjy_kzzxq` | 新股与再融资 | 36 | `CWServ.ph_tdxdatacenter_dzjy_kzzxq` |
 | `dzjy_ss` | 大宗交易 | 33 | `CWServ.ph_tdxdatacenter_dzjy_ss` |
 | `dzjy_sy` | 大宗交易 | 33 | `CWServ.ph_tdxdatacenter_dzjy_sy` |
 | `dzjy_yxsb` | 大宗交易 | 35 | `CWServ.ph_tdxdatacenter_dzjy_yxsb` |
@@ -1416,6 +1423,8 @@ with tdxdata.Client() as c:
 | `gzh` | 其他 | 28 | `CWServ.ph_tdxdatacenter_gz` |
 | `gzqh_cxpz` | 其他 | 35 | `CWServ.ph_tdxdatacenter_gzqh_cxpz` |
 | `gzzc_gg` | 估值 | 33 | `CWServ.ph_tdxdatacenter_gzzc_gg` |
+| `gzzc_ggxq_gzzs` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs` |
+| `gzzc_ggxq_gzzt` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt` |
 | `gzzc_ggxq_ylpm` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_ggxq_ylpm` |
 | `gzzc_hyfx_hyfxsy_yjhy` | 估值 | 47 | `CWServ.ph_tdxdatacenter_gzzc_hyfx_hyfxsy_yjhy` |
 | `gzzc_hyfx_hyfxsy_zhysj` | 估值 | 48 | `CWServ.ph_tdxdatacenter_gzzc_hyfx_hyfxsy_zhysj` |
@@ -1485,12 +1494,19 @@ with tdxdata.Client() as c:
 | `jgpj_sy` | 其他 | 33 | `CWServ.ph_tdxdatacenter_jgpj_sy` |
 | `jgpj_ycfz` | 其他 | 35 | `CWServ.ph_tdxdatacenter_jgpj_ycfz` |
 | `jj_cgtj` | 基金与ETF | 25 | `CWServ.ph_agf10_jj_cgtj` |
+| `jjf10_bxxqy` | 基金与ETF | 23 | `CWServ.ph_jjf10_bxxqy` |
+| `jjf10_ccxqy` | 基金与ETF | 23 | `CWServ.ph_jjf10_ccxqy` |
+| `jjf10_cwxqy` | 基金与ETF | 23 | `CWServ.ph_jjf10_cwxqy` |
 | `jjf10_etfzj` | 基金与ETF | 23 | `CWServ.ph_jjf10_etfzj` |
-| `jjf10_gmfexqy` | 其他 | 25 | `CWServ.ph_jjf10_gmfexqy` |
-| `jjf10_jjbx` | 其他 | 22 | `CWServ.ph_jjf10_jjbx` |
-| `jjf10_jjgk_xqy` | 其他 | 26 | `CWServ.ph_jjf10_jjgk_xqy` |
-| `jjf10_jjzl` | 其他 | 22 | `CWServ.ph_jjf10_jjzl` |
-| `jjf10_v2_sdcyr` | 其他 | 26 | `CWServ.ph_jjf10_v2_sdcyr` |
+| `jjf10_gmfexqy` | 基金与ETF | 25 | `CWServ.ph_jjf10_gmfexqy` |
+| `jjf10_jjbx` | 基金与ETF | 22 | `CWServ.ph_jjf10_jjbx` |
+| `jjf10_jjgk_xqy` | 基金与ETF | 26 | `CWServ.ph_jjf10_jjgk_xqy` |
+| `jjf10_jjgszy` | 基金与ETF | 24 | `CWServ.ph_jjf10_jjgszy` |
+| `jjf10_jjzl` | 基金与ETF | 22 | `CWServ.ph_jjf10_jjzl` |
+| `jjf10_reits` | 基金与ETF | 23 | `CWServ.ph_jjf10_reits` |
+| `jjf10_v2_cc` | 基金与ETF | 23 | `CWServ.ph_jjf10_v2_cc` |
+| `jjf10_v2_sdcyr` | 基金与ETF | 26 | `CWServ.ph_jjf10_v2_sdcyr` |
+| `jjf10_xsjj` | 基金与ETF | 22 | `CWServ.ph_jjf10_xsjj` |
 | `jjhq` | 基金与ETF | 26 | `CWServ.ph_jjzt_jjsc_jjhq` |
 | `jjhqpd` | 其他 | 25 | `CWServ.ph_cfg_fx_jjhqpd` |
 | `jjph` | 基金与ETF | 21 | `CWServ.ph_jjzt_jjph` |
@@ -1555,7 +1571,7 @@ with tdxdata.Client() as c:
 | `nxjj` | 沪深港通 | 32 | `CWServ.ph_zt_hsgtzt_v3_nxjj_gg` |
 | `phbj` | 其他 | 35 | `CWServ.ph_tdxdatacenter_hqpd_phbj` |
 | `phbkf10_cylcyt` | 资金与筹码 | 27 | `CWServ.phbkf10_f10_cylcyt` |
-| `phbkf10_lhgjtf` | 其他 | 23 | `CWServ.phbkf10_lhgjtf` |
+| `phbkf10_lhgjtf` | F10与个股资料 | 23 | `CWServ.phbkf10_lhgjtf` |
 | `qh_bkzs` | 板块与行业 | 34 | `CWServ.ph_pcwebcall_qh_hqpd_bkzs` |
 | `qh_cdzl` | 其他 | 33 | `CWServ.ph_tdxdatacenter_qh_cdzl` |
 | `qh_qhhy` | 其他 | 34 | `CWServ.ph_pcwebcall_qh_hqpd_qhhy` |
@@ -1570,7 +1586,9 @@ with tdxdata.Client() as c:
 | `qhlhb_syss` | 其他 | 36 | `CWServ.ph_tdxdatacenter_qhlhb_syss` |
 | `qsfx` | 估值 | 38 | `CWServ.ph_tdxdatacenter_gzzc_sy_qsfx` |
 | `qsjg` | 其他 | 20 | `CWServ.phzzfw_qsjg` |
+| `queryBigDataEffect` | 其他 | 36 | `DataAggregation.queryBigDataEffect` |
 | `queryCardInfo` | 其他 | 31 | `DataAggregation.queryCardInfo` |
+| `queryCardInfoContainPB` | 其他 | 40 | `DataAggregation.queryCardInfoContainPB` |
 | `queryCardInfoStrategy` | 其他 | 39 | `DataAggregation.queryCardInfoStrategy` |
 | `queryCyl` | 资金与筹码 | 25 | `DataAggregation.queryCyl` |
 | `queryGggz` | 其他 | 26 | `DataAggregation.queryGggz` |
@@ -1618,6 +1636,7 @@ with tdxdata.Client() as c:
 | `syfx_sytj` | 其他 | 35 | `CWServ.ph_tdxdatacenter_syfx_sytj` |
 | `syph` | 龙虎榜与两融 | 26 | `CWServ.ph_zt_lhb_sy_syph` |
 | `syzjzcbxq` | 其他 | 40 | `CWServ.ph_tdxdatacenter_syfx_syzjzcbxq` |
+| `tdx_vote` | 资讯与AI | 17 | `CWServ.tdx_vote` |
 | `tdxrb_block` | 龙虎榜与两融 | 37 | `CWServ.ph_tdxdatacenter_tdxrb_block` |
 | `tdxrb_gscb` | 财报 | 36 | `CWServ.ph_tdxdatacenter_tdxrb_gscb` |
 | `tdxrb_gzb_stock` | 龙虎榜与两融 | 41 | `CWServ.ph_tdxdatacenter_tdxrb_gzb_stock` |
@@ -1644,11 +1663,14 @@ with tdxdata.Client() as c:
 | `tfp_v2_tfptj` | 其他 | 38 | `CWServ.ph_tdxdatacenter_tfp_v2_tfptj` |
 | `tjcb` | 其他 | 30 | `CWServ.ph_tdxdatacenter_tjcb` |
 | `tjcb_cwfx` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_cwfx` |
+| `tjcb_cwfx_cwbhqs` | 其他 | 42 | `CWServ.ph_tdxdatacenter_tjcb_cwfx_cwbhqs` |
 | `tjcb_gdqk` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_gdqk` |
 | `tjcb_gsds` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_gsds` |
 | `tjcb_gzdb` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_gzdb` |
 | `tjcb_scbx` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_scbx` |
+| `tjcb_sy` | 其他 | 33 | `CWServ.ph_tdxdatacenter_tjcb_sy` |
 | `tjcb_yjgl` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_yjgl` |
+| `tjcb_zyyw` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_zyyw` |
 | `tjcj` | 财报 | 25 | `CWServ.ph_agf10_cw_tjcj` |
 | `tjx` | 其他 | 36 | `CWServ.ph_tdxdatacenter_ybzxrm_tjx` |
 | `tlsq` | 涨停与题材 | 22 | `CWServ.ph_zt_tlsq_sy` |
@@ -1739,6 +1761,7 @@ with tdxdata.Client() as c:
 | `zsgz` | 基金与ETF | 21 | `CWServ.ph_jjzt_zsgz` |
 | `zsjj` | 基金与ETF | 25 | `CWServ.ph_jjzt_etf_zsjj` |
 | `zsxq_xgjj` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_zsxq_xgjj` |
+| `zt_lhb_sy_yzxq` | 龙虎榜与两融 | 26 | `CWServ.ph_zt_lhb_sy_yzxq` |
 | `ztmx` | 其他 | 31 | `CWServ.ph_pcwebcall_tclt_ztmx` |
 | `ztqd` | 其他 | 30 | `CWServ.ph_tdxdatacenter_ztqd` |
 | `zttz_jhqz` | 其他 | 27 | `DataAggregation.zttz_jhqz` |

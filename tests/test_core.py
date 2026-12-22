@@ -145,7 +145,7 @@ def test_product_count():
     pj = json.load(io.open(os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "tdxdata", "data", "products.json"), encoding="utf-8"))
-    assert len(pj["products"]) == 502, len(pj["products"])
+    assert len(pj["products"]) == 525, len(pj["products"])   # 502 + 23（见 docs/productization-mapping-v0.4.md）
     assert len(pj["pb_products"]) == 40, len(pj["pb_products"])
 
 
@@ -251,7 +251,7 @@ def test_table_csv_head_tail_filter_and_dataset_csv():
 def test_products_keyword_and_pb_products():
     c = CL.Client.__new__(CL.Client)
     c._load_products()
-    assert len(c.products()) == 502
+    assert len(c.products()) == 525
     assert len(c.pb_products()) == 40
     lhb_hits = c.products(keyword="lhb")
     assert lhb_hits and all(
