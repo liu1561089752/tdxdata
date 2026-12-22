@@ -31,6 +31,7 @@ _REGISTRY = os.path.join(_ROOT, "research", "unlocked", "registry.json")
 _PRODUCTS = os.path.join(_ROOT, "tdxdata", "data", "products.json")
 _CTL_MAP = os.path.join(_ROOT, "tdxdata", "_engine", "catalog", "ctl_map.json")
 _CHANNEL_OK = os.path.join(_ROOT, "tdxdata", "_engine", "catalog", "channel_ok.json")
+_DEAD = os.path.join(_ROOT, "tdxdata", "_engine", "catalog", "dead_cmds.json")
 
 #: registry 里 61 条目标的状态基数（2026-12-21~22 实测；改它必须同步改文档与测试）
 EXPECT_VERIFIED = 45
@@ -205,3 +206,17 @@ def test_registry_file_is_preserved_verbatim():
     assert set(doc) >= {"meta", "targets"}
     assert doc["meta"]["target_count"] == EXPECT_TOTAL
     assert "unlock" in doc["meta"]["branch"]
+
+
+def test_dead_entries_carry_replacement_hint():
+    """unlock 合入的 3 条 DEAD 必须带 `替代` 字段（T12 的 `_check_dead_cmd` 读它拼消息）。"""
+    dead = _load(_DEAD)
+    alts = {k: v.get("替代") for k, v in dead.items() if isinstance(v, dict) and v.get("替代")}
+    assert set(alts) == {
+        "CWServ.ph_tdxdatacenter_tfp",
+        "CWServ.ph_tdxdatacenter_cgfx",
+        "HQServ.hq_nlp_outer_live",
+    }, sorted(alts)
+    assert "tfp_v2_" in alts["CWServ.ph_tdxdatacenter_tfp"]
+    assert "cgfx_" in alts["CWServ.ph_tdxdatacenter_cgfx"]
+    assert "hq_nlp_app_hundred_high" in alts["HQServ.hq_nlp_outer_live"]

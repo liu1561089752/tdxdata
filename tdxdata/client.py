@@ -196,6 +196,12 @@ _NO_PARAMS = ()
 _PROBE_OK_HINT = (" —— 该命令接口可达（本地曾探明有空列返回）、当前条件下无数据，"
                   "**不是命令坏**：换个参数/日期再试，别去换接口。")
 
+#: `channel_ok` 档（13 条：通道通但当前参数/数据未解）追加的说明。
+#: **异常类不变**（0 行仍是 `EmptyResult`；无响应仍是 `NotSupportedError`）。
+_CHANNEL_OK_HINT = (" —— 该命令属于 channel_ok 档：**通道通**（服务端回 ErrorCode=0）、"
+                    "当前参数/数据未解，**不是命令不存在**；"
+                    "换参数/日期再试，或 `tdxdata cmds --status channel_ok` 看实测记录。")
+
 
 def _catalog_total():
     """目录条数（`ctl_map.json` 的命令数）；读不到返回 `"?"`，绝不编一个数出来。"""
@@ -271,15 +277,19 @@ def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
     except Exception:                     # noqa: BLE001  ← 目录读不出来不该挡住这条错误路径
         total, dead_n = None, None
     scope = ("（这份名单共 %d 条）" % dead_n) if isinstance(dead_n, int) else ""
+    rec = ctlmap.dead_for(cmd) or {}
+    alt = rec.get("替代")
+    alt_line = ("已知替代：%s。\n" % alt) if alt else ""
     raise errors.NotSupportedError(
         "%s 在当前 App 版本未实现（本地实测回 104 通讯错误）—— 请求**没有发出**，"
         "一个字节都没发。\n"
         "它属于本地 dead 名单%s，名单是 %s 的实测负证据快照：App 升级后该命令可能"
         "已经实现，确实要试一次就传 `allow_dead=True`（`call()` / `call_cmd()` "
         "都有这个关键字）。\n"
+        "%s"
         "替代路线：`tdxdata.ctlmap.names('%s')` 查同前缀命令"
         "（目录共 %s 条；`verified` 档 = 本地实测取到过数据）。"
-        % (cmd, scope, _DEAD_SNAPSHOT_DATE,
+        % (cmd, scope, _DEAD_SNAPSHOT_DATE, alt_line,
            cmd.split(".")[0] + "." if "." in cmd else cmd,
            total if isinstance(total, int) else "800"))
 
@@ -1279,9 +1289,14 @@ class Client:
             return self.call(cmd, ctl, params, retry=retry, idle=idle,
                              allow_empty=allow_empty, allow_dead=allow_dead)
         except errors.EmptyResult as exc:
-            # ⑤ `probe_ok` 档：**同一个异常类**，只把"不是命令坏"这层意思补上
-            if ctlmap.tier_for(cmd) == "probe_ok" and _PROBE_OK_HINT not in str(exc):
-                exc.args = (str(exc) + _PROBE_OK_HINT,)
+            # ⑤ `probe_ok` / `channel_ok` 档：**同一个异常类**，只把话说全
+            msg = str(exc)
+            if ctlmap.tier_for(cmd) == "probe_ok" and _PROBE_OK_HINT not in msg:
+                msg += _PROBE_OK_HINT
+            if ctlmap.status(cmd) == "channel_ok" and "通道通" not in msg:
+                msg += _CHANNEL_OK_HINT
+            if msg != str(exc):
+                exc.args = (msg,)
             raise
 
     def call_pb(self, cmd: str, ctl: int | None = None, args: Any = None,
@@ -1442,7 +1457,10 @@ class Client:
                                                   + timeliness.UNREGISTERED_NOTE,
                                       as_of_note=_NO_AS_OF_DC)
                     return table
-                raise errors.EmptyResult("%s 无数据（有列无行）" % cmd)
+                msg = "%s 无数据（有列无行）" % cmd
+                if ctlmap.status(cmd) == "channel_ok":
+                    msg += _CHANNEL_OK_HINT
+                raise errors.EmptyResult(msg)
 
             if verdict == "EMPTY":
                 # 空包可能是「限流静默丢包」，也可能是「命令确实不存在」。
@@ -1461,7 +1479,12 @@ class Client:
                         "%s 连续空包，疑似被限流（当前间隔 %.1fs）；"
                         "也可能是命令名/参数不对 —— 数据中心命令必须带 `CWServ.` 前缀"
                         % (cmd, self._pacer.gap))
-                raise errors.NotSupportedError("%s 无响应（通道不通）" % cmd)
+                msg = "%s 无响应" % cmd
+                if ctlmap.status(cmd) == "channel_ok":
+                    msg += _CHANNEL_OK_HINT
+                else:
+                    msg += "（通道不通）"
+                raise errors.NotSupportedError(msg)
 
             if verdict == "RAW":
                 raise errors.ProtocolError(

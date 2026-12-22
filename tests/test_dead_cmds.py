@@ -300,3 +300,37 @@ def test_unknown_command_is_not_blocked_by_dead_gate():
     assert "命令目录" in str(ei.value)          # 是"不在目录"，不是"dead 档"
     assert "104" not in str(ei.value)
     assert c._sess.calls == []
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 四、unlock 合入的 3 条旧名/备用名：dead 文案要带替代名（T12）
+# ══════════════════════════════════════════════════════════════════════════
+#: `cmd → 消息里必须出现的替代名`（出处在 `dead_cmds.json` 的 `替代` 字段）。
+_DEAD_ALTERNATIVES = {
+    "CWServ.ph_tdxdatacenter_tfp": "tfp_v2_",
+    "CWServ.ph_tdxdatacenter_cgfx": "cgfx_",
+    "HQServ.hq_nlp_outer_live": "HQServ.hq_nlp_app_hundred_high",
+}
+
+
+@pytest.mark.parametrize("cmd", sorted(_DEAD_ALTERNATIVES))
+def test_dead_message_names_the_replacement(cmd):
+    """3 条旧名/备用名：`NotSupportedError` 消息必须拼出 `替代` 字段（替代名）。"""
+    assert ctlmap.tier_for(cmd) == "dead", "夹具假设变了：%s 不是 dead" % cmd
+    rec = ctlmap.dead_for(cmd)
+    assert rec is not None and rec.get("替代"), "dead_cmds.json 缺 `替代`：%s" % cmd
+    c = _client()
+    with pytest.raises(errors.NotSupportedError) as ei:
+        c.call_cmd(cmd)
+    msg = str(ei.value)
+    assert _DEAD_ALTERNATIVES[cmd] in msg, msg
+    assert rec["替代"] in msg, msg
+    assert c._sess.calls == [], "%s 是 dead 档，却发出了请求" % cmd
+
+
+def test_plain_dead_message_has_no_replacement_line():
+    """普通 dead（无 `替代` 字段）：不该凭空编一条替代名出来。"""
+    c = _client()
+    with pytest.raises(errors.NotSupportedError) as ei:
+        c.call_cmd("CWSearch.search")
+    assert "已知替代：" not in str(ei.value)

@@ -334,6 +334,24 @@ def test_verified_zero_rows_message_is_unchanged():
     assert "接口可达" not in msg
 
 
+#: `channel_ok` 档样本（13 条之一；`status()=="channel_ok"`，`ctl` 本来就在目录里）。
+_CHANNEL_OK_CMD = "CWServ.ph_zt_lhb_sy_ggxq_kzz"
+
+
+def test_channel_ok_zero_rows_keeps_class_but_explains_channel_works():
+    """`channel_ok` 档 0 行：**同一个 `EmptyResult` 类**，消息说明"通道通、未解"。"""
+    assert ctlmap.status(_CHANNEL_OK_CMD) == "channel_ok", "夹具假设变了：status 不是 channel_ok"
+    c = _client(reply=_EMPTY_REPLY)
+    with pytest.raises(errors.EmptyResult) as ei:
+        c.call_cmd(_CHANNEL_OK_CMD)
+    assert type(ei.value) is errors.EmptyResult, "不许新造异常类"
+    msg = str(ei.value)
+    assert "通道通" in msg, msg
+    assert "不是命令不存在" in msg, msg
+    assert "有列无行" in msg, msg                     # 既有说明还在
+    assert len(c._sess.calls) == 1, "channel_ok 档应当真的发了一次请求"
+
+
 def test_probe_ok_allow_empty_returns_empty_table():
     """`allow_empty=True` 时 0 行不抛 —— 走 `call()` 的既有语义（本方法不另写一条）。"""
     c = _client(reply=_EMPTY_REPLY)

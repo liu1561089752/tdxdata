@@ -228,8 +228,13 @@ def test_catalog_evidence_files_shape():
         assert rec["checked_at"] in {"2026-10-31", "2026-11-01"}, (cmd, rec["checked_at"])
         assert "args_hex" not in json.dumps(rec, ensure_ascii=False), cmd
 
+    with_alt = set()
     for cmd, rec in dead.items():
-        assert set(rec) == {"reason", "checked_at"}, (cmd, sorted(rec))
+        # v0.4：3 条旧名/备用名多带 `替代`（替代命令指引），其余仍是两键
+        assert set(rec) - {"替代"} == {"reason", "checked_at"}, (cmd, sorted(rec))
+        if "替代" in rec:
+            assert isinstance(rec["替代"], str) and rec["替代"].strip(), cmd
+            with_alt.add(cmd)
         assert rec["checked_at"] in {"2026-10-31", "2026-12-22"}, (cmd, rec["checked_at"])
         if rec["checked_at"] == "2026-10-31":
             assert "未实现" in rec["reason"], cmd
@@ -237,6 +242,11 @@ def test_catalog_evidence_files_shape():
             # 2026-12-22 合入 unlock 的 3 条：旧名/备用名定性 DEAD，note 里写明替代者
             assert "旧名" in rec["reason"] or "备用名" in rec["reason"], cmd
 
+    assert with_alt == {
+        "CWServ.ph_tdxdatacenter_tfp",
+        "CWServ.ph_tdxdatacenter_cgfx",
+        "HQServ.hq_nlp_outer_live",
+    }, sorted(with_alt)
     assert set(measured.values()) <= {"base", "call", "bare", "obj", "pb_raw"}
     assert all(cmd in ctlmap.names() for cmd in measured)
 

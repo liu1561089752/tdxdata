@@ -86,7 +86,7 @@ __all__ = [
     "names", "lookup", "ctl_for", "form_for", "params_for", "params_best_for",
     "build_body", "fill", "stats", "PLACEHOLDER",
     "tier_for", "form_measured_for", "TIERS", "DATE_PLACEHOLDER",
-    "channel_ok_for", "status",
+    "channel_ok_for", "status", "dead_for",
 ]
 
 _CATALOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog")
@@ -646,6 +646,20 @@ def tier_for(cmd):
     if rec is not None and rec.get("probe_ok"):
         return "probe_ok"
     return None
+
+
+def dead_for(cmd):
+    """命令 → `dead_cmds.json` 的记录（`{checked_at, reason[, 替代]}`）；不在册返回 `None`。
+
+    与 `tier_for()` 的口径**分开用**：`tier_for()` 只给"是不是 dead"，
+    本函数给记录本身 —— 目前唯一消费者是 `client._check_dead_cmd()`：
+    旧名/备用名那 3 条带 `替代` 字段，报错消息里要拼出替代命令名。
+    返回值是新 dict（不泄露缓存）；边车缺失时一律 `None`。
+    """
+    if not isinstance(cmd, str) or not cmd:
+        return None
+    rec = _dead().get(cmd)
+    return dict(rec) if isinstance(rec, dict) else None
 
 
 def channel_ok_for(cmd):
