@@ -5,7 +5,42 @@
 
 ---
 
-## [未发布]
+## [0.4.0] — 2026-12-23
+
+> 无破坏性变更（原「未发布」区已并入本次发布）。主要变化：unlock 45/13/3 落地、
+> products 502→525 / pb_products 40→50、`client.py` 拆为 `tdxdata/_client/` 包、等价性能优化。
+
+### v0.4 产品化与内部重构（2026-12-23）
+
+- **合入 `unlock/unsolved-20261221` 研究成果（45 VERIFIED / 13 CHANNEL_OK / 3 DEAD）**：
+  105 条未解接口攻坚结论全量落盘——45 条 VERIFIED 进产品表或具名方法
+  （`products.json` + `pb_products`）；13 条定性为「通道通、当前账号空包」，登记
+  `tdxdata/data/channel_ok.json`（`ctlmap.channel_ok_for()` / `status()`）；3 条定性 DEAD
+  （`dead_cmds.json` 新增 `替代` 字段，`NotSupportedError` 提示替代入口）。
+  事实源：`research/unlocked/registry.json`（对账守卫 `tests/test_unlock_registry.py`）。
+- **产品面扩张**：`products` **502 → 525**（+23 条 VERIFIED 表格产品，`domains.py` 补 3 条分类规则）；
+  `pb_products` **40 → 50**（+10 条 PB/bare 通道产品）；`ctl_map` **800 → 802**
+  （补登记 `gzzt` / `queryCardInfoContainPB` 两条目录外硬遗漏）；
+  `verified` **546**（其中 `tjcb_sy` 由 dead 实测转 verified，dead 由 40 收窄为 **39**）、
+  `verified_rows` 422、`channel_ok` 13。目录合并（absorb）工具新增 `tools/merge_catalog.py`。
+- **错误语义三类（离线可判别）**：`channel_ok` 空结果 `EmptyResult` 说明含「通道通」；
+  DEAD 旧命令 `NotSupportedError` 给出替代名；带 `source` 元数据的产品丢缺助手 id 时
+  `ParamError` 携 `source.how` 指路。`form=pb_raw` 在 `build_body` / `body_of` 抛 `ProtocolError`
+  并指路 `call_pb` / `get_intraday_samples`。
+- **可发现性**：`tdxdata cmds --status {verified,channel_ok,dead,probe_ok,all}`、
+  `tdxdata products --status`；`capabilities` 文案同步。
+- **`tdxdata/client.py` 拆分（3904 → 508 行门面）**：新增 `tdxdata/_client/` 包（10 个文件：
+  `helpers`/`catalog`/`guard`/`state`/`pipeline`/`dc_api`/`market_kline`/`market_quotes`/
+  `sections_api` + `__init__`），`Client` 由 8 个 mixin 按序组合，公开面零变化
+  （`tests/test_client_split.py` 快照门禁）；新增 `tools/check_imports.py` 依赖方向体检（5 条判据，0 违规）。
+- **性能（等价变换，公开契约不变；对照 0.3.0 基线）**：`session.parse` 单趟化 + dict 保序去重列并集
+  （`parse_us` 0.64×、`parse_union_us` 0.67×）；`_ask_locked` 按 framing 预判收齐再判完整性；
+  `datacenter.unwrap` 短包/魔数快路径（微基准 0.28×）；`ctlmap.fill` 预计算占位符键序 + 纯数字快路径
+  （`build_body_us` 0.76×）；`pb` 局部绑定 + 单次解码文本判定（`pb_decode_us` 0.70×）；
+  `get_cache_hit_us` ~118µs、`mem_mb` 0.99×。`import_ms` 持平（no-op 证据：可惰加载面 <15%，
+  见 `docs/PERF.md` §二-8）。新增 `tools/bench.py`、`tools/bench_baseline_0.3.0.json`与
+  回归门禁 `tests/test_bench_smoke.py`。
+
 ### 架构解耦与模块化重构（2026-12-17）
 
 - **抽离 `tdxdata/sections/pb_channels.py`**：将 `Client` 内 10 个扩展 PB 通道方法收口到统一 `_fetch_pb_table` 引擎（统一 `as_of` 提取、`EmptyResult` 检查与 `_FetchSpec` 组装），消除 `client.py` 180+ 行重复传输闭包。
