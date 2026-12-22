@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1951%20passed-success)
+![Tests](https://img.shields.io/badge/tests-2035%20passed-success)
 ![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-525-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
