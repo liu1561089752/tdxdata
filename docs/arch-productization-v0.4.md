@@ -738,3 +738,80 @@ python3 tools/verify_release.py
 8. `HQServ:hq_nlp_*` 的 bare 形态：`base` 回 `{}`（空 dict 不报错！）—— 测试断言必须比"是否拿到预期列"，不能只断言"没异常"。
 9. `DataAggregation.queryBigDataEffect` 的 `year` 必须是 **int**（字符串会失败）；`_fill` 会把占位符变 str，所以**不要**为它造占位符。
 10. `pb_specs` 新增条目**必须带 `kind`**，否则 `pb_api._load_specs()` 静默跳过（最难查的一类）。
+
+---
+
+## 附录 B：实施结果（阶段 G 收口，2026-12-23）
+
+> 分支 `refactor/v0.4-productization`（未 push、未合 main）；版本 0.4.0；每任务一个 commit。
+> **所有数字均为本机实测**（`python3 3.11.1`，离线）。
+
+### B.1 条数与规模
+
+| 项 | 0.3.0 | 0.4.0（实测） | 守卫 |
+|---|---|---|---|
+| `products` | 502 | **525**（+23 VERIFIED 表格） | `tests/test_core.py`、`tests/test_v0_4_products.py`、`tools/verify_v0_4.py` |
+| `pb_products` | 40 | **50**（+10 PB/bare） | `tests/test_v0_4_pb.py`、`tools/verify_v0_4.py` |
+| `ctl_map` | 800 | **802** | `tools/gate.py` 第 4/5 条、`tests/test_ctlmap.py` |
+| `ctl_map.verified` / `verified_rows` | 537 / 421 | **546 / 422** | 同上 |
+| `dead` | 37 | **39**（+3 旧名/备用名，−1 `tjcb_sy` 证伪移出：40→39） | `tests/test_dead_cmds.py`、`tests/test_unlock_registry.py` |
+| `channel_ok` | — | **13**（`channel_ok.json`） | `tests/test_channel_ok.py` |
+| unlock 口径 | — | **61 = 45 VERIFIED / 13 CHANNEL_OK / 3 DEAD** | `tests/test_unlock_registry.py`、`tools/verify_v0_4.py`（20/20 PASS） |
+| `tdxdata/client.py` | 3904 行 | **514 行**（门面 ≤520） | `tests/test_client_split.py`、`tools/gate.py` |
+| `tdxdata/_client/` | — | **10 文件 / 8 mixin** | `tests/test_client_split.py`、`tools/check_imports.py`（0 违规） |
+| 离线测试 | — | **2036 passed**（`-p no:pylama -m "not online"`） | README 徽章活对账：`tests/test_readme_counts.py` |
+| 依赖 | 纯标准库 | 纯标准库（`requires` 空） | `tools/verify_release.py`（13/13 PASS） |
+
+### B.2 性能指标（`tools/bench.py --compare tools/bench_baseline_0.3.0.json`）
+
+| 指标 | baseline(0.3.0) | 0.4.0 实测 | 比值 | 阈值 | 判定 |
+|---|---|---|---|---|---|
+| `import_ms` | 43.299 | 34.9–36.2 | **0.81×** | ≤0.90× | PASS（阶段 G 懒导出补救，见 PERF.md §五） |
+| `parse_us` | 93.804 | 58.0–60.4 | **0.62×** | ≤0.85× | PASS |
+| `parse_union_us` | 16.049 | 10.6–11.2 | **0.66×** | ≤0.85× | PASS |
+| `get_cache_hit_us` | 117.910 | 116–122 µs | — | ≤1000 µs | PASS |
+| `build_body_us` | 9.633 | 7.33 | **0.76×** | ≤0.90× | PASS |
+| `pb_decode_us` | 450.948 | 300–315 | **0.67–0.70×** | ≤0.90× | PASS |
+| `mem_mb` | 0.163 | 0.167 | **1.02×** | ≤1.20× | PASS |
+
+`--strict` 退出码 **0**（7/7 达标）。额外微基准（不在 7 项内）：`datacenter.unwrap` 0.28×；
+`catalog+templates` 冷启动 0.76→0.88 ms（无收益，如实记录）。口径与诚实标注见 `docs/PERF.md` §五-5.4：
+`import_ms` 的收益来自把 `tdxdata.client`（≈30 ms）从 import 期**推迟**到首次访问 `Client`
+（PEP 562 `__getattr__`，与既有 `AsyncClient` 同机制），**不是**让客户端首个请求更快。
+
+### B.3 门禁与发布
+
+| 命令 | 结果 |
+|---|---|
+| `python3 -m pytest tests -q -p no:pylama -m "not online"` | **2036 passed**，6 warnings（均为既有 UserWarning） |
+| `python3 tools/gate.py` | **9 PASS / 1 FAIL / 1 SKIP**：FAIL 仅第 7 条「单元测试」——沙箱 pylama 插件缺 `pkg_resources`（环境问题，仓库命令带 `-p no:pylama`）；SKIP 为第 8 条真机冒烟（默认离线）；第 3 条 525、第 4 条 523/523（pb 50/50）、第 5 条 525/525、第 10 条 525、第 11 条 98/98 |
+| `python3 tools/verify_v0_4.py` | **20/20 PASS** |
+| `python3 tools/check_imports.py` | **0 违规** |
+| `python3 tools/verify_release.py` | **13/13 PASS**（wheel 0.4.0：版本双路一致 / Requires 空 / 525·50 / py.typed / 9 catalog json / CLI） |
+| `docs/PERF.md` / `docs/RELEASE.md` / `docs/productization-mapping-v0.4.md` | 定稿（映射表 45 行 + 合计 P23/B10/M7/R5） |
+| `接口维护总册.md` | §2 重生成 575 行（525+50）、§3 补 8 条 PB 详解、§5 收敛（13 落地 / 87 在册）、新增 §8 unlock 45/13/3 |
+
+### B.4 阶段 G 新增测试与工具
+
+* `tests/test_readme_counts.py`（12 条）：README 徽章/正文计数 == `products.json` / `ctlmap.stats()` / `domains` 实际；
+  测试徽章用子进程 `pytest --collect-only` 做**活对账**（加测试不改徽章就红）；旧数字残留扫描。
+* `tests/test_compat_0_3.py`（13 条）：0.3.0（`e77ecae`）公开面快照固化 —— `__all__` 54 项只增不减、
+  `Client` 51 个公开成员名 + 签名逐字不变、errors 直系基类、`Table/Bar/…` dataclass 字段与
+  `Series` 等容器属性、`MIGRATIONS` 4 条不倒退。**实测 0.3.0 与 0.4.0 公开面完全一致**。
+* `tests/test_error_semantics_v0_4.py`（84 条）：channel_ok 空（`EmptyResult`+「通道通」）、
+  dead 旧名（`NotSupportedError`+「已知替代」+0 请求）、缺 jgid（`ParamError`+`source.how`+0 请求）；
+  23 条新产品 `params` 的逐位出处（`PARAM_PROVENANCE`：占位符白名单 / 每一位被引用 /
+  基金码·板块码必须字面量且 `code=` 填充不改写）。
+* `tools/verify_v0_4.py`：45/13/3 + 产品/目录/文档计数只读对账脚本。
+
+### B.5 遗留问题（如实）
+
+1. **gate 第 7 条环境 FAIL**：沙箱 `pylama` 插件 `pkg_resources` 缺失（非仓库问题；CI 或卸该插件即绿）。
+2. **`import_ms` 的达标依赖懒导出**（见 B.2 / PERF.md §五）：若要"真正"降低 import 成本，需动
+   `models`/`dataclasses` 这条根（改公开模型表达方式），属独立任务；本轮不做。
+3. **`total 802` 之外仍有 87 条未登记命令**（原 111 条中 24 条已定性；见总册 §5.3）——留待后续批次。
+4. **`ctlmap`/`dead` 若干 docstring 里仍写旧数（37/38 条）**：只影响注释文案，不影响逻辑与门禁；
+   本轮未批量改（避免扩大 diff）。
+5. **`docs/PERF.md` §二 的 0.3.0 基线取法**：`/tmp/tdx_030` worktree 已移除，要复采需
+   `git worktree add /tmp/tdx_030 e77ecae`（`bench_baseline_0.3.0.json` 已入仓，一般不需要）。
+6. **主理人/用户侧未做**：不 push、不合并 main、不开 PR（按任务要求留人工）。
