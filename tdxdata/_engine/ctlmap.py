@@ -80,6 +80,8 @@ import copy
 import json
 import os
 
+from .. import errors
+
 __all__ = [
     "names", "lookup", "ctl_for", "form_for", "params_for", "params_best_for",
     "build_body", "fill", "stats", "PLACEHOLDER",
@@ -447,16 +449,28 @@ def _json_bytes(obj):
     return json.dumps(obj, ensure_ascii=False).encode("utf-8")
 
 
+def _pb_raw_message(cmd):
+    """`form=pb_raw` 误走 JSON 路径时的统一报错文案（`build_body` / `body_of` 共用）。"""
+    return ("%s 的 form=pb_raw：请求体是原样 protobuf 字节，不能走 JSON 路径；"
+            "请改用 call_pb() 或 get_intraday_samples()" % (cmd,))
+
+
 def build_body(cmd, params=None):
     """按实测形态把参数编成 `00 00` 之后的那段字节。
 
     `params` 为 `None` 时用表里的模板（未做占位符替换，需要替换请先 `fill`）。
+
+    ⚠️ `form=pb_raw`（`HQServ.PBSample`）**不属 JSON 路径**：抛
+    `errors.ProtocolError` 并指路 `call_pb()` / `get_intraday_samples()`
+    —— 它要的是原样 protobuf 字节，硬编成 JSON 不会报错、只会回空包。
     """
     if params is None:
         params = params_for(cmd)
         if params is None:
             params = []
     form = form_for(cmd)
+    if form == "pb_raw":
+        raise errors.ProtocolError(_pb_raw_message(cmd))
     if form == "call":
         short = cmd.split(".", 1)[1] if "." in cmd else cmd
         return _json_bytes({"CallName": short, "Params": params})

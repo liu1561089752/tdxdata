@@ -35,6 +35,7 @@ import time
 
 from . import ctlmap
 from . import datacenter as dc
+from .. import errors
 from .._logging import logger
 
 __all__ = ["Session", "body_of", "parse", "HOSTS", "PORT"]
@@ -47,10 +48,11 @@ IDLE_RECONNECT = 90.0
 
 # ── 体形态 ────────────────────────────────────────────────────────────────
 def body_of(cmd: str, params) -> bytes:
-    """决定请求体字节：**完整信封直通 → 双源实测形态 → 前缀规则兜底**。
+    """决定请求体字节：**pb_raw 拦截 → 完整信封直通 → 双源实测形态 → 前缀规则兜底**。
 
-    顺序是硬约定，别调换：
+    顺序是硬约定，别调换（`pb_raw` 排在最前：它连包法都不对，没有 JSON 例外）：
 
+    0. `ctlmap.form_for(cmd)=="pb_raw"` → 抛 `errors.ProtocolError`；
     1. `str` 先 `json.loads`；已是 dict 且带 `CallName`/`Params` 键 →
        **原样发出**（允许调用方直接给完整信封，不二次包装）；
     2. 查 `ctlmap.form_measured_for(cmd)`（20 条实测：19 条双源 + 1 条抓包重放）：
@@ -62,7 +64,14 @@ def body_of(cmd: str, params) -> bytes:
 
     「实测优先」的净效果：732 条里只有 2 条变了（`AppUpdateInfo.queryAppUpdateInfo`、
     `CWServ.tdx_vote` 由 `{"Params":…}` 改为裸发），其余 730 条逐字节不变。
+
+    ⚠️ `ctlmap.form_for(cmd)=="pb_raw"`（`HQServ.PBSample`）也不属 JSON 路径：
+    抛 `errors.ProtocolError` 并指路 `call_pb()` / `get_intraday_samples()`
+    （它还没有实测态，不能落到前缀规则去猜）。
     """
+    if ctlmap.form_for(cmd) == "pb_raw":
+        raise errors.ProtocolError(ctlmap._pb_raw_message(cmd))
+
     obj = json.loads(params) if isinstance(params, str) else params
     if isinstance(obj, dict) and ("CallName" in obj or "Params" in obj):
         return json.dumps(obj, ensure_ascii=False).encode()

@@ -50,6 +50,7 @@ import json
 
 import pytest
 
+from tdxdata import errors
 from tdxdata._engine import ctlmap
 from tdxdata._engine import session as S
 
@@ -203,8 +204,20 @@ def test_body_of_matches_measured_then_prefix(sample):
         % (len(names), MIN_COMMANDS)
     )
 
+    # `form=pb_raw`（`HQServ.PBSample`，v0.4 新增的第 5 个取值）不属 JSON 路径：
+    # 它**必须抛 `ProtocolError`**（指路 `call_pb()` / `get_intraday_samples()`），
+    # 而不是落到前缀规则猜成裸 JSON —— 所以这里逐条断言"抛"，其余照旧比形态。
+    pb_raw = sorted(c for c in names if ctlmap.form_for(c) == "pb_raw")
+    assert pb_raw == ["HQServ.PBSample"], pb_raw
+
     checked = 0
     for cmd in names:
+        if cmd in pb_raw:
+            with pytest.raises(errors.ProtocolError) as ei:
+                S.body_of(cmd, sample)
+            msg = str(ei.value)
+            assert "call_pb" in msg and "get_intraday_samples" in msg, msg
+            continue
         want = _expected(cmd, sample)
         actual = S.body_of(cmd, sample)
         try:
@@ -217,7 +230,8 @@ def test_body_of_matches_measured_then_prefix(sample):
         )
         checked += 1
 
-    assert checked == len(names), "遍历数与命令表条数不一致（有命令被跳过）"
+    assert checked + len(pb_raw) == len(names), (
+        "遍历数与命令表条数不一致（有命令被跳过）")
 
 
 # ── 3. 点名这 2 条行为差异 ────────────────────────────────────────────────
@@ -313,3 +327,36 @@ def test_catalog_is_not_empty():
     任何让表变少的回归都会被它拦住（表变大则是新命令，用例 2 会自动覆盖）。
     """
     assert len(ctlmap.names()) >= MIN_COMMANDS
+
+
+# ── 6. `form=pb_raw`：连包法都不对，必须报错指路（T11）────────────────────
+def test_pb_raw_build_body_raises_protocol_error():
+    """`ctlmap.build_body("HQServ.PBSample")`：抛 `ProtocolError` 并指路。
+
+    为什么不能"按 base 编"：`PBSample` 要的是**原样 protobuf 字节**，
+    编成 `{"Params": [...]}` 不会报错、只会回空包（静默丢包）；
+    且 `form_for` 仍可查（"pb_raw"），"能查"与"不能编"是两件事。
+    """
+    cmd = "HQServ.PBSample"
+    assert ctlmap.form_for(cmd) == "pb_raw"
+    assert ctlmap.form_measured_for(cmd) is None     # 还没有 JSON 体实测
+    with pytest.raises(errors.ProtocolError) as ei:
+        ctlmap.build_body(cmd, ["600519", "1", "1"])
+    msg = str(ei.value)
+    assert cmd in msg, msg
+    assert "call_pb" in msg and "get_intraday_samples" in msg, msg
+
+
+def test_pb_raw_body_of_raises_protocol_error():
+    """`session.body_of("HQServ.PBSample", …)`：同样抛 `ProtocolError` 并指路。
+
+    `pb_raw` 判断排在**最前**（连完整信封直通都不放行）：它连包法都不对，
+    没有"某种 params 恰好能走 JSON 路径"的例外。
+    """
+    cmd = "HQServ.PBSample"
+    for sample in (["600519", "1", "1"], {"Code": ["600519"]},
+                   {"CallName": "PBSample", "Params": []}):
+        with pytest.raises(errors.ProtocolError) as ei:
+            S.body_of(cmd, sample)
+        msg = str(ei.value)
+        assert cmd in msg and "call_pb" in msg and "get_intraday_samples" in msg, msg
