@@ -37,7 +37,8 @@ Changelog = "https://github.com/liu1561089752/tdxdata/blob/main/CHANGELOG.md"
 Issues = "https://github.com/liu1561089752/tdxdata/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "wheel"]
+# 测试与打包（tests/test_packaging.py 用 --no-build-isolation，3.12+ 需自带 setuptools/wheel）
+dev = ["pytest>=7", "setuptools>=61", "wheel"]
 
 # ENG-007：版本单一事实源 = tdxdata/_version.py（pyproject 与 import 双路对账）
 [tool.setuptools]
