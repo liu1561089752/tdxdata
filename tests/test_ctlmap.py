@@ -10,7 +10,9 @@ def test_stats_shape():
     assert s["total"] > 500, s
     assert s["with_params"] > 400, s
     assert s["verified"] > 400, s
-    assert set(s["forms"]) <= {"base", "call", "bare", "obj"}
+    # `pb_raw` 是 v0.4 合入 unlock 分支后新增的第 5 个 form 取值（`HQServ.PBSample`，
+    # 证据在 ctl_map.json；允许集合扩一项，不是放宽——仍不许出现别的取值）
+    assert set(s["forms"]) <= {"base", "call", "bare", "obj", "pb_raw"}
 
 
 def test_known_ctls():
