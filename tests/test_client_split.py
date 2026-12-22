@@ -169,19 +169,25 @@ def test_init_signature_is_unchanged():
 # ══════════════════════════════════════════════════════════════════════════
 # 三、`dir(Client)` 与重构前快照逐个相等
 # ══════════════════════════════════════════════════════════════════════════
-#: 随 CPython 小版本增减的 dunder（`object.__getstate__` 在 3.11+ 才存在），
-#: 快照是在 3.11+ 采的；比较时剔除这几个名字，其它名字仍逐个严格相等。
+#: `object.__getstate__` 在 3.11+ 才存在，快照是在 3.11+ 采的，故从期望集合里剔除
+#: 以兼容 3.10。其它解释器版本相关的 dunder（如 3.13+ 的 `__firstlineno__` /
+#: `__static_attributes__`）由下方的「只比快照内 dunder」规则统一忽略。
 VERSION_DEPENDENT_DUNDERS = {"__getstate__"}
 
 
-def _dir_client_names() -> list[str]:
-    return sorted(n for n in dir(_CLS) if n not in VERSION_DEPENDENT_DUNDERS)
+def _is_dunder(name: str) -> bool:
+    return name.startswith("__") and name.endswith("__")
 
 
 def test_dir_client_matches_pre_split_snapshot():
     expected = sorted(n for n in CLIENT_DIR_SNAPSHOT
                       if n not in VERSION_DEPENDENT_DUNDERS)
-    assert _dir_client_names() == expected
+    expected_set = set(expected)
+    # 非 dunder 名字必须与快照逐个相等；dunder 只校验快照里列出的那些，
+    # 这样新 CPython 版本自动加到类上的 dunder 不会破坏断言。
+    actual = sorted(n for n in dir(_CLS)
+                    if not _is_dunder(n) or n in expected_set)
+    assert actual == expected
 
 
 def test_public_method_names_match_pre_split_snapshot():
