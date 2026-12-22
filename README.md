@@ -4,8 +4,8 @@
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1816%20passed-success)
-![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-502-orange)
+![Tests](https://img.shields.io/badge/tests-1926%20passed-success)
+![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-525-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ```python
@@ -23,7 +23,7 @@ with tdxdata.Client() as c:
 
 ## 这个库能做什么
 
-**一句话**：把 A 股的 K 线、分时、逐笔、报价，以及龙虎榜 / 财报 / 资金流等 502 个数据产品，
+**一句话**：把 A 股的 K 线、分时、逐笔、报价，以及龙虎榜 / 财报 / 资金流等 525 个数据产品，
 变成一个 `import` 就能调的 Python 对象。
 
 ### 三个"不需要"
@@ -52,7 +52,7 @@ with tdxdata.Client() as c:
 | 板块清单（6 类）与成分股 | `get_boards()` / `get_board_members()` |
 | 技术指标（EMA / RSI…） | `get_indicators()` |
 | 涨跌停价 | `get_price_limits()` |
-| 龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计…（502 个产品 + 40 PB 通道） | `get("产品名")` / `call_pb("pb_...")` |
+| 龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计…（525 个产品 + 50 PB 通道） | `get("产品名")` / `call_pb("pb_...")` |
 | F10 / 财务报表 / 分红融资 | `get_f10()` / `get_finance()` / `get_xdxr()` |
 
 ### 取不到的（会明确抛异常，不返回假数据）
@@ -109,7 +109,7 @@ with tdxdata.Client() as c:
     # ⑤ 批量报价（A股 / 港股延时 / 指数 / 板块）
     qs = c.get_quotes(["600519", "000001", "399001", "hk00700"])
 
-    # ⑥ 数据中心产品（502 个表格 + 40 个 PB 通道）
+    # ⑥ 数据中心产品（525 个表格 + 50 个 PB 通道）
     d = c.get("holiday")
     print(d.table.shape, d.table.cols[:3])
     print(d.rows[0])            # Row 是 dict 语义，可按列名取值
@@ -123,8 +123,8 @@ with tdxdata.Client() as c:
 
 ```bash
 tdxdata doctor                           # 离线自检版本、产品/命令目录与能力统计
-tdxdata products -s lhb                  # 关键词检索 502 个表格产品（--pb 查 40 个 PB 通道）
-tdxdata cmds --ns HQServ.PB --limit 20   # 检索 800 条命令目录
+tdxdata products -s lhb                  # 关键词检索 525 个表格产品（--pb 查 50 个 PB 通道）
+tdxdata cmds --ns HQServ.PB --limit 20   # 检索 802 条命令目录
 tdxdata caps --instrument a_share        # 查看品种能力边界
 tdxdata get lhb --date 2026-10-30 --format csv
 tdxdata book 600519                      # 五档盘口与详情（JSON）
@@ -269,7 +269,7 @@ c.get_bars(("sh", "000300"))         # 沪深300 —— 与深市代码段冲突
 | 涨跌停价 | 主板 ±10%、双创 ±20%、北交所 ±30%、转债 ±20%、基金与 B 股按 0.001 取整 |
 | 板块清单 | 六类：行业一/二/三级 30 / 128 / 345，概念 269，风格 158，地区 32 |
 | 概念板块成分股 | 含入选理由与纳入日期 |
-| 数据中心 | 502 个产品、17 个域：龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计… |
+| 数据中心 | 525 个产品、17 个域：龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计… |
 | 结构化接口 | F10、财务报表、分红融资（语义化英文列名） |
 | 本地缓存 | `Client(cache="auto")`（按命令的**实测**新鲜度给 TTL）或 `Client(cache=TTLCache(ttl=300))`；命中不占限流配额 |
 | 同步 + 异步 | `Client` / `AsyncClient` |
@@ -382,8 +382,8 @@ with tdxdata.Client() as c:
 
 | 方法 | 返回 | 说明 |
 |---|---|---|
-| `products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 502 个数据产品，支持按域或关键词过滤 |
-| `pb_products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 40 个非表格/PB 扩展通道清单 |
+| `products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 525 个数据产品，支持按域或关键词过滤 |
+| `pb_products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 50 个非表格/PB 扩展通道清单 |
 | `domains()` | `list[str]` | 17 个域 |
 | `capabilities(*, instrument=None, available_only=False)` | `Table` | **能力边界表**：品种 × 接口 × 有无 × 依据 × 绕法；静态注册表，**一个请求都不发**；筛完为空抛 `EmptyResult` |
 | `get_bars(symbol, period, count, adjust)` | `list[Bar]` | K 线；`count > 416` 自动翻页 |
@@ -423,8 +423,8 @@ with tdxdata.Client() as c:
 | `get_capital_flow(symbols=None)` | `Table` | 资金流排行 / 单码 / 批量 |
 | `get_market_stat(kind)` | `Table` | 涨跌停家数 / 行业涨跌 / 情绪 |
 | `get(name, allow_empty=False, *, mapped=False, **params)` | `Dataset` | 数据中心产品（表格在 `.table`）；支持 `.to_csv()`、`.head()`、`.tail()`、`.filter()` |
-| `call_cmd(cmd, *, code=None, date=None, params=None)` | `Table` | 按 800 条命令目录自动填 `ctl`/形态/占位符调用任意命令 |
-| `call_pb(cmd, ctl=None, args=None)` | `tuple/dict/list` | 直调 `pb_products()` 40 个扩展通道或自定义 `HQServ.PB*` |
+| `call_cmd(cmd, *, code=None, date=None, params=None)` | `Table` | 按 802 条命令目录自动填 `ctl`/形态/占位符调用任意命令 |
+| `call_pb(cmd, ctl=None, args=None)` | `tuple/dict/list` | 直调 `pb_products()` 50 个扩展通道或自定义 `HQServ.PB*` |
 | `call(cmd, ctl, params)` | `Table` | 直调底层命令，参数给错抛 `ParamError` |
 | `timeliness(kind, **kw)` | `dict` | **取数前问时效**：四态 + 服务器时刻 + 收盘截止（15:35） |
 | `rate_stats()` | `dict` | 当前节流间隔、被限流次数、冷却主机数 |
@@ -445,7 +445,7 @@ tdxdata.ttl_for_cmd("hg_gdp")      # 2592000（秒），可自查某个产品的
 ## 直接调命令目录里的任意命令（`Client.call_cmd` 与 `Client.call_pb`）
 > PB 通道（`pb_products` 的 40 条非表格接口及 `HQServ.PB*`）可直接用 `c.call_pb("pb_zstdde", args=...)` 或类型化方法（如 `get_order_book` / `get_history_ticks` / `get_gbbq`），详细抓包细节见 [docs/VERIFICATION.md §7.1](docs/VERIFICATION.md)。
 
-产品层 `get()` 只有**502 条**封装好的产品，而命令目录里有**800 条** —— 剩下近 300 条以前只能手抄 `ctl` 加手拼参数。`call_cmd()` 把这两件事交给目录（`tdxdata.ctlmap`）查表：
+产品层 `get()` 只有**525 条**封装好的产品，而命令目录里有**802 条** —— 剩下近 300 条以前只能手抄 `ctl` 加手拼参数。`call_cmd()` 把这两件事交给目录（`tdxdata.ctlmap`）查表：
 
 ```python
 import tdxdata
@@ -594,7 +594,7 @@ per-host 桶机制本身工作正常（`hosts_tracked` 0→4），但**桶独立
 
 ## 接口维护总册
 
-维护与扩展命令前**先读** [接口维护总册.md](接口维护总册.md)——它汇总了 7615 协议基础（帧格式 / ctl 通道族语义 / 服务器列表）、542 条已注册接口总表（502 表格 + 40 非表格通道）、PB 命令实测详解（列名/参数位/注意）、raw_args 实抓参数体、待登记清单（13 条 catalog-ready + 73 条未登记），以及 60 条页面声明 params 模板。要给 `products.json` 新增命令或调试现有命令的 ctl / 参数，直接按总册对应章节操作即可。
+维护与扩展命令前**先读** [接口维护总册.md](接口维护总册.md)——它汇总了 7615 协议基础（帧格式 / ctl 通道族语义 / 服务器列表）、575 条已注册接口总表（525 表格 + 50 非表格通道）、PB 命令实测详解（列名/参数位/注意）、raw_args 实抓参数体、待登记清单（13 条 catalog-ready + 73 条未登记），以及 60 条页面声明 params 模板。要给 `products.json` 新增命令或调试现有命令的 ctl / 参数，直接按总册对应章节操作即可。
 
 ---
 
@@ -1266,7 +1266,7 @@ with tdxdata.Client() as c:
 | **合计** | 525 | 100.0% | — |
 <!-- END: data_domains -->
 
-### A16 数据中心产品索引（502 个）
+### A16 数据中心产品索引（525 个）
 
 `c.products()` 返回的就是下面这些（按产品名排序）；「命令」列是 `c.call()` 直调时
 要写的 `cmd`，「域」列是 `domains.domain_of(cmd)` 的判定结果：
