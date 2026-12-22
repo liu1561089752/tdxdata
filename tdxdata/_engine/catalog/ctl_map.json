@@ -180,7 +180,7 @@
     }
    ],
    "verified": true,
-   "note": "PB 请求体(裸protobuf 或 Base64:); 实测 rawhex 0a02280010001a063030323239332001280a30003801 出 987B 分时240点"
+   "note": "PB 请求体(裸protobuf 或 Base64:); 实测 rawhex 0a02280010001a063030323239332001280a30003801 出 987B 分时240点；form=pb_raw=请求体是原样 protobuf 字节，不属 call() 的 JSON 路径 → 请走 call_pb()/get_intraday_samples()"
   },
   "HQServ.PBTipinfo": {
    "ctl": 18,
@@ -2287,7 +2287,8 @@
      "pcap": "cap_1023_174801.pcap"
     }
    ],
-   "verified": true
+   "verified": true,
+   "note": "实测 base 也能出数（unlock 2026-12-21）；call_cmd 无参路径会直通抓包信封（CallName 形态，call），两条路都能出数；form 不改、不进 form_measured（门槛=双源/重放硬证据，见 form_measured_for）"
   },
   "CWServ.ph_agf10_rdtc_bkztdb": {
    "ctl": 29,

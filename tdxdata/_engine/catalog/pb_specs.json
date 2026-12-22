@@ -6,13 +6,6 @@
   "verified": "实测日期"
  },
  "未打通": {
-  "PBDeepWarn": {
-   "ctl": [
-    19,
-    18
-   ],
-   "现象": "有响应但空；参数是 protobuf 且含股票代码 600215"
-  },
   "PBZSTDDE2": {
    "ctl": [
     17
@@ -384,6 +377,7 @@
   "用途": "盘中异动信号（hq_pb.intraday_signals → Client.get_intraday_signals）"
  },
  "HQServ.PBGPTips": {
+  "kind": "pb",
   "ctl": [
    17
   ],
@@ -392,11 +386,21 @@
   "args": "Base64:CgUKA0dCSxICGgY5MjAwOTE="
  },
  "HQServ.PBSYSINFO": {
+  "kind": "pb",
   "ctl": [
    18
   ],
   "现象": "2026-12-21实测出数: 用Base64:前缀参数(非文本字节); PBGPTips含嵌套公告日期结构, PBSYSINFO回显type/code",
   "ctl_verified": 18,
   "args": "Base64:CgUKA0dCSxICGgY5MjAwOTE="
+ },
+ "HQServ.PBDeepWarn": {
+  "kind": "pb",
+  "ctl": [
+   19
+  ],
+  "ctl_verified": 19,
+  "args": "Base64:CgIoABAAGP///////////wEgASgBMgBIAA==",
+  "现象": "2026-12-21实测出数: ctl=19 出 993B protobuf（20 条异动预警，f2 嵌套 warnatom）；响应是 base64(protobuf) → 先 base64.b64decode 再 decode_any；args 就是真机原文 Base64:CgIoABAAGP///////////wEgASgBMgBIAA=="
  }
 }
