@@ -137,6 +137,19 @@ def parse(payload: bytes):
     并集通常比主表宽（例：`ph_agf10_cw_zcfzb` 是 82 vs 81），所以
     **`zip(cols, row)` 会把整行错一位**（静默错列，最坏的一类 bug）。
     要按名取值请一律用 `primary`；`cols` 只用来报"这张表有多少列"。
+
+    主表怎么挑（**非空单元格个数**优先，不是"行×列"）
+    -------------------------------------------------
+    2026-10-30 实测 `gzzc_ggxq_gzzs`（年段键传错）：一张 4 列 0 行的空序列 +
+    一张 3 列 `[[null,null,null]]` 的占位表。按"行×列"挑会让占位表赢 → 对外显示
+    "3 列 × 1 行"、三格全 None —— 看着像"有数据但空值"。所以主表键是
+    `(非空单元格数, 行数×列名数, 行数, 列名数)`（字典序取最大）。
+
+    性能（v0.4 T24）
+    ----------------
+    这三件事（主表键、行并集、每行是否非空）在**同一趟**里算完：旧实现先对每张 RS
+    做一次 `_filled(rows)` 全表扫，选定主表后再 `_filled([r])` 逐行扫一遍，列名并集
+    还用 `n not in union` 的 list 线性查重（O(n²)）。返回值三元组结构不变。
     """
     if not payload:
         return "EMPTY", 0, 0, [], None, []
@@ -180,34 +193,42 @@ def parse(payload: bytes):
         return "BADJSON", 0, 0, [], None, []
     if not all(isinstance(rs, dict) for rs in rss):
         return "BADJSON", 0, 0, [], None, []
-    def _filled(rows):
-        """非 null 单元格的个数 —— 挑表时用它，别被"整行 null 的占位表"骗。
-
-        2026-10-30 实测 `gzzc_ggxq_gzzs`（年段键传错）：一张 4 列 0 行的空序列 +
-        一张 3 列 `[[null,null,null]]` 的占位表。旧逻辑按"行×列"挑，占位表赢，
-        于是对外显示"3 列 × 1 行"、三格全 None —— 看着像"有数据但空值"。
-        """
-        return sum(1 for r in rows for c in r if c is not None and c != "")
-
+    # 单趟：每张 RS 的「非空单元格数 / 行长 / 行数 / 列名数」与「每行是否非空」
+    # 在同一次遍历里算出来；列名并集用 dict 保序去重（`n not in list` 是 O(n²)）。
     best = None
+    union: dict = {}
     for rs in rss:
-        names = dc._colnames(rs.get("ColName")) or dc._colnames(rs.get("ColDes")) or []
-        rows = [x for x in (rs.get("Content") or []) if isinstance(x, list)]
-        key = (_filled(rows), len(rows) * max(len(names), 1), len(rows), len(names))
+        col_name = dc._colnames(rs.get("ColName")) or []
+        col_des = dc._colnames(rs.get("ColDes")) or []
+        names = col_name or col_des or []
+        rows = []
+        nonempty = []                # 每行是否至少有一个非空单元格
+        filled = 0
+        for x in rs.get("Content") or []:
+            if not isinstance(x, list):
+                continue
+            rows.append(x)
+            k = 0
+            for c in x:
+                if c is not None and c != "":
+                    k += 1
+            filled += k
+            nonempty.append(k > 0)
+        key = (filled, len(rows) * max(len(names), 1), len(rows), len(names))
         if best is None or key > best[0]:
-            best = (key, rows, names)
+            best = (key, rows, names, nonempty)
+        for n in col_name:
+            union[n] = None
+        for n in col_des:
+            union[n] = None
     if not best:
         return "EMPTY_RS", 0, 0, [], None, []
 
-    _, rows, names = best
-    union = []                       # 列数按 spec/06 §2.5.7 的「并集」口径
-    for rs in rss:
-        for n in (dc._colnames(rs.get("ColName")) or []) + (dc._colnames(rs.get("ColDes")) or []):
-            if n not in union:
-                union.append(n)
-    cols = union or names
-    # 整行都是 null/空串 → 这就是"没有数据"，不是"有 1 行空值"。
-    rows = [r for r in rows if _filled([r])] or []
+    _, rows, names, nonempty = best
+    cols = list(union) or names    # 列数按 spec/06 §2.5.7 的「并集」口径
+    # 整行都是 null/空串 → 这就是"没有数据"，不是"有 1 行空值"（`all()` 短路：常见情况不重建）
+    if rows and not all(nonempty):
+        rows = [r for r, ok in zip(rows, nonempty) if ok]
     return ("PASS" if rows else "EMPTY_RS"), len(rows), len(cols), cols, (rows or None), names
 
 
@@ -223,6 +244,42 @@ def _complete(payload: bytes) -> bool:
         return True
     except Exception:                                        # noqa: BLE001
         return False
+
+
+#: 读循环里"多久必判一次"的安全阀（字节）：防某条回包永远等不到 `}` 就一直不判。
+_LEN_CHECK_BYTES = 65536
+
+
+def _maybe_complete(buf: bytes, since_check: int) -> bool:
+    """廉价预判：这坨**原始**字节"可能"已经收齐（真判定仍交给 `_complete(unwrap(...))`）。
+
+    为什么需要预判：旧读循环每收到一个小包，就把「已收全部字节」重新
+    `join → unwrap → json.loads` 一遍（解压 + 解析全量重做）。而"收齐没有"其实
+    先从 framing 就能看出来：
+
+      · 带 `{"Length": "N"}` 头（数据中心回包的标准形态，压缩/明文都一样）→ `N` 是
+        包体字节数，`len(buf) >= 头尾 + N` 才**可能**收齐；
+      · 无头的明文 JSON（`{`/`[` 开头）→ 只有末尾出现 `}`/`]` 才可能收齐；
+      · 无头的二进制（zlib 等）→ **不预判**（恒 True：老老实实每轮真判，语义不变）；
+      · 距上次判定累计 ≥ `_LEN_CHECK_BYTES` → 无条件判一次（安全阀）。
+
+    返回 True 只表示"可以去做真判定了"：**最终仍由 `_complete()` 说话**，所以它
+    不可能把"已收齐"的判定推迟到丢包（`tail` 段收集与多帧行为逐字节不变，见
+    `tests/test_transport_arch001.py`）。
+    """
+    m = dc.HDR_RE.search(buf, 0)
+    if m is not None:
+        try:
+            ln = int(m.group(1))
+        except (TypeError, ValueError):
+            return True
+        return len(buf) >= m.end() + ln
+    head = buf[:1]
+    if head not in (b"{", b"["):
+        return True
+    if buf.rstrip()[-1:] in (b"}", b"]"):
+        return True
+    return since_check >= _LEN_CHECK_BYTES
 
 
 # ── 会话 ──────────────────────────────────────────────────────────────────
@@ -432,6 +489,8 @@ class Session:
             self.sock.sendall(self._frame(ctl, cmd, args))
 
         blobs: list[bytes] = []
+        buf = b""                       # 增量累积（不每轮重新 join 一遍）
+        since_check = 0                 # 距上次完整性判定又收了多少字节
         deadline = time.time() + idle
         got_complete = False
 
@@ -444,9 +503,14 @@ class Session:
             if not b:
                 break
             blobs.append(b)
-            if _complete(b"".join(dc.unwrap(b"".join(blobs)))):
-                got_complete = True
-                break
+            buf += b
+            since_check += len(b)
+            # 先按 framing 预判（见 `_maybe_complete`），可能收齐了才付"解压+解析"的钱
+            if _maybe_complete(buf, since_check):
+                since_check = 0
+                if _complete(b"".join(dc.unwrap(buf))):
+                    got_complete = True
+                    break
 
         # ② 尾段：已完整则再收一小会儿（防多包分段）
         if got_complete and tail > 0:
