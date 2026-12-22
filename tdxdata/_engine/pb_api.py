@@ -57,6 +57,7 @@ def _load_specs():
             continue
         out[k] = {"ctl": v.get("ctl") or v.get("ctl_alt") or [],
                   "kind": v["kind"],
+                  "response": v.get("response"),   # "raw" = 回包原样交回 bytes
                   "cols": v.get("列名") or [],
                   "size": v.get("规模", "")}
     return out
@@ -203,6 +204,9 @@ def call_pb(cmd, ctl=None, args=None, tries=4):
     返回：
         表类(kind=table)  → (列名列表, [字典行])
         其它             → decode_any 的 payload
+        `pb_specs.json` 标 `response="raw"` 的 2 条（`HQServ.PBMoreGPData` 管道分隔文本、
+        `HQServ.PBDeepWarn` base64(protobuf)）→ **原始 `bytes`**（不喂 `decode_any`：
+        可打印 ASCII 会被误判成 pb tree；调用方自己 `b64decode` / 按 `|` 切）
 
     ⚠️ DEF-043（2026-11 收敛）：**「答了但解不出」不再静默返回 `None`**。
     旧行为：所有候选 ctl 的回包都解不出（kind="raw"）或没有可用候选时
@@ -234,6 +238,14 @@ def call_pb(cmd, ctl=None, args=None, tries=4):
             # 传输层失败：换下一个候选 ctl 再试。全部候选都失败才上抛 ——
             # 绝不能把"连不上"折叠成 `return None`（那会被上层当成"没数据"）。
             last_err = exc
+            continue
+        # `response="raw"`（`pb_specs.json` 登记的返回类型，arch §2 表 14/28）：
+        # 回包**本就不是可解析结构** —— 管道分隔文本 / base64(protobuf)。
+        # 原样交回 bytes 由调用方自己解；**不能**喂 `decode_any` 猜：它会把可打印
+        # ASCII（管道文本）误判成 pb tree、把 base64 文本判成 raw 后当"解不出"丢掉。
+        if meta.get("response") == "raw":
+            if blob:
+                return blob
             continue
         # context 只进报错文本：解压超限时要能指出是「哪个 cmd、哪个 ctl」的回包
         kind, payload = decode_any(blob, "%s ctl=0x%02X 的" % (cmd, c))
