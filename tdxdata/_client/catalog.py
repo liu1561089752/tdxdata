@@ -33,6 +33,42 @@ from ..timeliness import FINAL_CUTOFF_HHMM, NowInfo
 from . import helpers as _h
 
 
+def _read_catalog(cat: dict, data_path: str) -> dict:
+    """读一次 `products.json` 填进 `cat` 并返回（**进程级只读缓存**，ENG-014）。
+
+    502 条产品规格随包发布、运行期不会变，所以"每个 Client 重读一次"是纯浪费
+    （77 KB + 一次 JSON 解析 ≈ 1.5 ms/实例）。返回值里的两个 dict **不许原地修改**。
+    缓存本体（`_CATALOG`）/ 路径（`_DATA`）留在 `tdxdata.client` —— 那是测试
+    monkeypatch 的命名空间（patch 目标不搬家），本函数只按传入的对象干活。
+    """
+    if not cat:
+        if not os.path.exists(data_path):
+            raise errors.TdxError("产品数据缺失：%s" % data_path)
+        with open(data_path, encoding="utf-8") as f:   # 必须 with：裸 open 会漏句柄
+            payload = json.load(f)
+        cat["products"] = payload.get("products", {})
+        cat["pb_products"] = payload.get("pb_products", {})
+    return cat
+
+
+def _build_templates(cat: dict, templates: dict) -> dict:
+    """把台账里"参数是位置数组"的产品收成 `{cmd: params}`（只读，勿改）。
+
+    索引本体（`_CMD_TEMPLATES`）留在 `tdxdata.client`（同样是 patch 目标不搬家）；
+    别在每次取数时线性扫 502 条产品 —— 那是每请求 40 µs 的白烧。
+    """
+    if not templates:
+        try:
+            for _spec in cat["products"].values():
+                cmd = _spec.get("cmd")
+                params = _spec.get("params")
+                if cmd and isinstance(params, list):
+                    templates.setdefault(cmd, params)
+        except Exception:               # noqa: BLE001  ← 台账读不出来不该挡住发请求
+            pass
+    return templates
+
+
 class _CatalogMixin:
     """mixin: _CatalogMixin"""
 

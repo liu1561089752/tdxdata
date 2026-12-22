@@ -162,3 +162,27 @@ class Provenance:
                    self.clock.value, self.host, self.cmd, self.ctl, self.cached,
                    self.elapsed, self.status, self.as_of, self.data_date,
                    list(self.notes), self.extra))
+
+
+# ── 容器/表 `meta` 的可放行键（跨文件契约；从 `tdxdata/client.py` 搬来）──
+#: 容器/表 `meta` 里**允许出现**的键（阶段 1 语义层）。
+#:
+#: ⚠️ 这份清单是**契约**，不是风格偏好：
+#: `tests/golden_runner.ALLOWED_ADDED_KEYS` 与
+#: `tests/test_golden_contract.ALLOWED_ADDED_KEYS` 各写了一份同样的键，
+#: 黄金样本回放逐字段比对时只放行这些"新增键"。多写一个键 → 23 份样本全报差异。
+#: 要扩键必须**三处一起改**。
+#:
+#: 分两组：
+#:   · **数据信号**：`as_of` / `fetched_at` / `status` / `provisional` / `data_date`
+#:     —— 这些是"能不能拿这批数下结论"的依据，**只许放在结构化字段里**；
+#:   · **来源凭据**：`source` / `elapsed` / `fetch_clock` / `clock_note` /
+#:     `status_note` / `as_of_note` —— 记录"这个数是哪来的、时钟可不可信"。
+#:     ⚠️ `fetch_clock` 是**一等字段**（`"server"` / `"local"`），不是自由文本；
+#:     `*_note` 只承载"为什么"，**绝不承载唯一信息**（删掉它，结论仍要从
+#:     `as_of`/`status`/`fetch_clock` 拿得到）。
+# ── ARCH-002：meta dict 公开面已移除 ──────────────────────────────────────
+# 旧 `META_KEYS` / `META_SOURCE_KEYS` 随 ARCH-002 的 meta dict 公开面移除一并删除：
+# 出处凭据是一等字段 `Provenance`（`tdxdata/_provenance.py`）。
+# 说明性文本（status_note / as_of_note / clock_note）进 `provenance.notes`；
+# 结构化旁证（cols_union / missing_cols / requested …）进 `provenance.extra`。

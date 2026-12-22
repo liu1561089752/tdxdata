@@ -61,7 +61,8 @@ from .models import (
     Quote, Quotes, Table, Tick, Ticks, ClockSource,
 )
 from .timeliness import FINAL_CUTOFF_HHMM, NowInfo
-from ._client.catalog import _CatalogMixin
+from ._client.catalog import (_CatalogMixin, _build_templates,
+                             _read_catalog)
 from ._client.dc_api import _DcApiMixin
 from ._client.market_kline import _KlineMixin
 from ._client.market_quotes import _QuotesMixin
@@ -90,22 +91,13 @@ _DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "produc
 _CATALOG: dict = {}
 
 
-
-
 def _catalog() -> dict:
     """读一次 `products.json` 并缓存（**跨 Client 共享**，值只读）。
 
-    502 条产品规格随包发布、运行期不会变，所以"每个 Client 重读一次"是纯浪费
-    （77 KB + 一次 JSON 解析 ≈ 1.5 ms/实例）。返回值里的两个 dict **不许原地修改**。
+    逻辑在 `_client.catalog._read_catalog()`；缓存本体 `_CATALOG` 与路径 `_DATA`
+    留在本模块 —— 测试 monkeypatch 的正是这两个名字（patch 目标不搬家）。
     """
-    if not _CATALOG:
-        if not os.path.exists(_DATA):
-            raise errors.TdxError("产品数据缺失：%s" % _DATA)
-        with open(_DATA, encoding="utf-8") as f:   # 必须 with：裸 open 会漏句柄
-            payload = json.load(f)
-        _CATALOG["products"] = payload.get("products", {})
-        _CATALOG["pb_products"] = payload.get("pb_products", {})
-    return _CATALOG
+    return _read_catalog(_CATALOG, _DATA)
 
 #: 「命令名 → 参数模板」索引（懒建一次，之后 O(1)）。
 #: 别在每次取数时线性扫 502 条产品 —— 那是每请求 40 µs 的白烧。
@@ -114,40 +106,7 @@ _CMD_TEMPLATES: dict = {}
 
 def _templates() -> dict:
     """把台账里"参数是位置数组"的产品收成 `{cmd: params}`（只读，勿改）。"""
-    if not _CMD_TEMPLATES:
-        try:
-            for _spec in _catalog()["products"].values():
-                cmd = _spec.get("cmd")
-                params = _spec.get("params")
-                if cmd and isinstance(params, list):
-                    _CMD_TEMPLATES.setdefault(cmd, params)
-        except Exception:               # noqa: BLE001  ← 台账读不出来不该挡住发请求
-            pass
-    return _CMD_TEMPLATES
-
-
-#: 容器/表 `meta` 里**允许出现**的键（阶段 1 语义层）。
-#:
-#: ⚠️ 这份清单是**契约**，不是风格偏好：
-#: `tests/golden_runner.ALLOWED_ADDED_KEYS` 与
-#: `tests/test_golden_contract.ALLOWED_ADDED_KEYS` 各写了一份同样的键，
-#: 黄金样本回放逐字段比对时只放行这些"新增键"。多写一个键 → 23 份样本全报差异。
-#: 要扩键必须**三处一起改**。
-#:
-#: 分两组：
-#:   · **数据信号**：`as_of` / `fetched_at` / `status` / `provisional` / `data_date`
-#:     —— 这些是"能不能拿这批数下结论"的依据，**只许放在结构化字段里**；
-#:   · **来源凭据**：`source` / `elapsed` / `fetch_clock` / `clock_note` /
-#:     `status_note` / `as_of_note` —— 记录"这个数是哪来的、时钟可不可信"。
-#:     ⚠️ `fetch_clock` 是**一等字段**（`"server"` / `"local"`），不是自由文本；
-#:     `*_note` 只承载"为什么"，**绝不承载唯一信息**（删掉它，结论仍要从
-#:     `as_of`/`status`/`fetch_clock` 拿得到）。
-# ── ARCH-002：meta dict 公开面已移除 ──────────────────────────────────────
-# 旧 `META_KEYS` / `META_SOURCE_KEYS` 随 ARCH-002 的 meta dict 公开面移除一并删除：
-# 出处凭据是一等字段 `Provenance`（`tdxdata/_provenance.py`）。
-# 说明性文本（status_note / as_of_note / clock_note）进 `provenance.notes`；
-# 结构化旁证（cols_union / missing_cols / requested …）进 `provenance.extra`。
-
+    return _build_templates(_catalog(), _CMD_TEMPLATES)
 
 
 class Client(_DcApiMixin, _CatalogMixin, _GuardMixin, _StateMixin,
@@ -289,77 +248,6 @@ class Client(_DcApiMixin, _CatalogMixin, _GuardMixin, _StateMixin,
         #: 拿不到确定答案就 `errors.AmbiguousSymbol` 炸掉，而不是生成一批错口径的数据。
         self._strict_symbols = bool(strict_symbols)
         self._load_products()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
     # ── 能力边界（阶段 6）────────────────────────────────────────────────
