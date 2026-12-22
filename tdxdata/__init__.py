@@ -92,7 +92,7 @@ from .series_kinds import (
 #: 已发布的契约，不许为了新模块改老导出的含义。模块内的名字仍是 `as_markdown_table`。
 # (lazy: capabilities 走末尾 __getattr__)
 
-#: 命令目录查表层（800 条：`ctl` / 请求体形态 / 参数模板 / 三档状态）。
+#: 命令目录查表层（802 条：`ctl` / 请求体形态 / 参数模板 / 三档状态）。
 #: **真实 import**（不是 `__getattr__` 懒加载）：`import tdxdata` 后
 #: `sys.modules` 里就必须有 `tdxdata._engine.ctlmap`，否则"目录真的被加载了"
 #: 这件事无从验证（`tests/test_core.py::test_public_exports_complete` 会逐项 getattr）。
@@ -207,7 +207,7 @@ __all__ = [
     "parse_symbol",
     # 恒等式运行时闸门（批次 E）：invariants 模块 + Violation 类型
     "invariants", "Violation",
-    # 命令目录查表层（`Client.call_cmd` 的单一真相）：800 条 ctl / 形态 / 参数模板 / 三档
+    # 命令目录查表层（`Client.call_cmd` 的单一真相）：802 条 ctl / 形态 / 参数模板 / 三档
     "ctlmap",
     # 弃用与迁移（ENG-008）：装饰器 + 已生效变更的迁移表（CHANGELOG/README 的单一事实源）
     "deprecated", "MIGRATIONS", "DEPRECATED_API", "migration_table",

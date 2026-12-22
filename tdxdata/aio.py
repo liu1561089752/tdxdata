@@ -161,7 +161,7 @@ class AsyncClient:
         return await self._run(self._c.call_cmd, cmd, **kw)
 
     async def call_pb(self, cmd, ctl=None, args=None, **kw):
-        """`await` 版 `Client.call_pb`（调用 40 个 `pb_products` 或原始 PB 命令）。"""
+        """`await` 版 `Client.call_pb`（调用 50 个 `pb_products` 或原始 PB 命令）。"""
         return await self._run(self._c.call_pb, cmd, ctl, args, **kw)
 
     async def get(self, name, **kw):
@@ -370,7 +370,7 @@ class AsyncClient:
         return await self._run(self._c.products, *a, **kw)
 
     async def pb_products(self, *a, **kw):
-        """`await` 版 `Client.pb_products`（40 个非表格/PB 产品清单）。"""
+        """`await` 版 `Client.pb_products`（50 个非表格/PB 产品清单）。"""
         return await self._run(self._c.pb_products, *a, **kw)
 
     async def domains(self, *a, **kw):

@@ -771,7 +771,7 @@ def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
     为什么必须前置：这类命令实测**连响应都没有**，走到发送层只会被重试逻辑
     当成「疑似限流」—— 那是**错方向的重试**（白等 3 轮退避 + 把进程级间隔顶上去）。
 
-    ⚠️ 名单是**负证据**：随包的是 `tdxdata/_engine/catalog/dead_cmds.json`（**37 条**），
+    ⚠️ 名单是**负证据**：随包的是 `tdxdata/_engine/catalog/dead_cmds.json`（**39 条**），
     素材来自**仓库外**的 `F:\\TDX\\raw\\catalog\\not_in_app.json`（2026-10-31 实机快照，
     **未随包分发** —— 想在包里找它找不到是正常的）；生成口径 = 该快照**减去**本地实测
     `rows>0` 的命令（正向证据优先：与快照冲突的命令一律归 `verified`，不在这份名单里）。
@@ -810,7 +810,7 @@ def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
         "（目录共 %s 条；`verified` 档 = 本地实测取到过数据）。"
         % (cmd, scope, _DEAD_SNAPSHOT_DATE, alt_line,
            cmd.split(".")[0] + "." if "." in cmd else cmd,
-           total if isinstance(total, int) else "800"))
+           total if isinstance(total, int) else "802"))
 
 
 #: 「这条通道为什么给不出 `as_of`」的标准说法（数据中心 JSON 通道专用）。

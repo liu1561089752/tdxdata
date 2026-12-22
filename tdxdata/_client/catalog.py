@@ -101,7 +101,7 @@ class _CatalogMixin:
 
     def pb_products(self, domain: str | None = None, *,
                     keyword: str | None = None) -> list[ProductInfo]:
-        """列出全部非表格 / PB / JSON 卡片产品（40 条；可按 `domain=` / `keyword=` 过滤）。"""
+        """列出全部非表格 / PB / JSON 卡片产品（50 条；可按 `domain=` / `keyword=` 过滤）。"""
         return self._filter_products(self._pb_products, domain=domain, keyword=keyword)
 
     def domains(self) -> list[str]:

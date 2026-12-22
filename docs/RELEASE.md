@@ -7,8 +7,8 @@
 
 ```bash
 cd /workspace/tdxdata
-python3 -m pytest tests -q -p no:pylama -m "not online"   # 离线全量（0.4.0 参考：1926 passed）
-python3 tools/gate.py                                      # 10 条门禁（第 7 条环境 pylama 插件 / 第 8 条真机 SKIP 除外）
+python3 -m pytest tests -q -p no:pylama -m "not online"   # 离线全量（0.4.0 参考：2122 passed）
+python3 tools/gate.py                                      # 11 条门禁（第 7 条环境 pylama 插件 / 第 8 条真机 SKIP 除外）
 python3 tools/check_imports.py                             # 依赖方向体检（0 违规）
 python3 tools/bench.py --compare tools/bench_baseline_0.3.0.json   # 性能对照（允许 no-op 项见 docs/PERF.md）
 ```

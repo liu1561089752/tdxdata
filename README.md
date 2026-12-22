@@ -4,7 +4,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-2036%20passed-success)
+![Tests](https://img.shields.io/badge/tests-2122%20passed-success)
 ![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-525-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -443,7 +443,7 @@ tdxdata.ttl_for_cmd("hg_gdp")      # 2592000（秒），可自查某个产品的
 ```
 
 ## 直接调命令目录里的任意命令（`Client.call_cmd` 与 `Client.call_pb`）
-> PB 通道（`pb_products` 的 40 条非表格接口及 `HQServ.PB*`）可直接用 `c.call_pb("pb_zstdde", args=...)` 或类型化方法（如 `get_order_book` / `get_history_ticks` / `get_gbbq`），详细抓包细节见 [docs/VERIFICATION.md §7.1](docs/VERIFICATION.md)。
+> PB 通道（`pb_products` 的 50 条非表格接口及 `HQServ.PB*`）可直接用 `c.call_pb("pb_zstdde", args=...)` 或类型化方法（如 `get_order_book` / `get_history_ticks` / `get_gbbq`），详细抓包细节见 [docs/VERIFICATION.md §7.1](docs/VERIFICATION.md)。
 
 产品层 `get()` 只有**525 条**封装好的产品，而命令目录里有**802 条** —— 剩下近 300 条以前只能手抄 `ctl` 加手拼参数。`call_cmd()` 把这两件事交给目录（`tdxdata.ctlmap`）查表：
 

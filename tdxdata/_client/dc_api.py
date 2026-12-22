@@ -38,7 +38,7 @@ class _DcApiMixin:
         `call()` 要求调用方自己给 `ctl`：而 `ctl` 是服务端的**命令分发键**，填错了
         不报错、只回空包（本库最难自查的一类失败）。本方法是它的"零门槛"版本：
         `ctl` / 参数模板 / 请求体形态全部由 `tdxdata/_engine/ctlmap` 那张**实测表**
-        查出来（目录共 800 条命令，其中 524 条带参数模板）。
+        查出来（目录共 802 条命令，其中 527 条带参数模板）。
 
         ```python
         with tdxdata.Client() as c:
@@ -86,7 +86,7 @@ class _DcApiMixin:
         `allow_dead=True`
         -----------------
         跳过上面的 dead 闸、真的发一次。为什么要有：dead 名单**随包的是**
-        `tdxdata/_engine/catalog/dead_cmds.json`（**37 条**；素材来自**仓库外**的
+        `tdxdata/_engine/catalog/dead_cmds.json`（**39 条**；素材来自**仓库外**的
         `F:\\TDX\\raw\\catalog\\not_in_app.json` —— 2026-10-31 实机快照，**未随包分发**，
         生成口径 = 该快照**减去**本地实测 `rows>0` 的命令，正向证据优先。
         2026-11-01 真机复验：原名单里 7 条产品命令实测都有数据，已移出（191 → 184）；
@@ -106,7 +106,7 @@ class _DcApiMixin:
         ⚠️ 形态证据等级：①抓包原文重放命中行数 > ②抓包 ∩ `body_form` 双源一致 >
         ③前缀兜底。`CWServ.tzx_filedown` 由 ① 定为裸发（重放 47 行）。
 
-        抛：`NotSupportedError`（不在目录 800 条里 / `dead` 档）、`ParamError`、
+        抛：`NotSupportedError`（不在目录 802 条里 / `dead` 档）、`ParamError`、
         `ServerError`、`EmptyResult`、`RateLimited`、`ConnectionFailed`。
         """
         # ① dead 闸：**发请求之前**（在建连 / 缓存 / 限速任何一道闸门之前）
@@ -144,7 +144,7 @@ class _DcApiMixin:
 
     def call_pb(self, cmd: str, ctl: int | None = None, args: Any = None,
                 *, tries: int = 2) -> Any:
-        """调用 PB / 非表格通道（支持 `pb_products()` 40 个产品名或原始命令名）。
+        """调用 PB / 非表格通道（支持 `pb_products()` 50 个产品名或原始命令名）。
 
         * `cmd` 可给 `pb_products` 键名（如 `"pb_copilot"` / `"expand_list"` / `"pb_zstdde"`），
           也可直接给命令名（如 `"HQServ.PBZSTDDE"` / `"JNLPSE.expandList"`）；
@@ -196,7 +196,7 @@ class _DcApiMixin:
         （0 字节回包 / 连接被掐）的命令在**发请求之前**就抛 `NotSupportedError`
         —— 因为服务端对这类命令只会回空包，走到发送层会被重试逻辑误判成"疑似限流"，
         白等 3 轮退避还把进程级间隔顶上去。名单是 **2026-10-31 的负证据快照**
-        （`_engine/catalog/dead_cmds.json`，37 条），App 升级后可能已实现，所以要留这个
+        （`_engine/catalog/dead_cmds.json`，39 条），App 升级后可能已实现，所以要留这个
         逃生舱；优先级是 `verified > dead`（有 `rows>0` 正证据的命令一律不拦）。
         ⚠️ `get()` 走的就是本方法 —— 所以 dead 档的命令同样会被这道理拦住
         （**2026-11-01 与 2026-11-20 两轮真机复核后 dead 档已不含任何产品命令**：原 7 条 +
@@ -416,7 +416,7 @@ class _DcApiMixin:
         可通过 `code=`、`date=`、`SelfStock=`、`searchText=` 或 `extra={占位符: 值}` 传入）。
 
         `allow_dead=True`：跳过 dead 档前置拦截。dead 名单是**负证据**
-        （`_engine/catalog/dead_cmds.json`，**37 条**；素材为 2026-10-31 实机快照，
+        （`_engine/catalog/dead_cmds.json`，**39 条**；素材为 2026-10-31 实机快照，
         生成口径 = 快照**减去**本地实测 `rows>0` 的命令），命中的命令默认在发请求前
         就抛 `NotSupportedError`；确实要探测就给 `allow_dead=True`（关键字原样透传给
         `call()`，没有第二份发送逻辑）。
