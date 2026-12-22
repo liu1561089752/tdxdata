@@ -82,6 +82,20 @@ FROZEN_FILES = (
     "raw_args.json",
 )
 
+#: **有意从合并结果里移除的键**（`键 → 理由`）：两个 ref 里都还在、但盘上**故意删掉**。
+#: 合并脚本的默认判据是"两分支的键都必须留在盘上"（只许叠加、不许丢键）；确实要删键
+#: 就得在这里**登记理由**——没登记的丢键仍然报红，所以这不是放松校验，是"可复核豁免"。
+#:
+#: · `dead_cmds.json` / `CWServ.ph_tdxdatacenter_tjcb_sy`：T07b（2026-12-22）——
+#:   unlock 实测 20×8 出数并产品化为 `tjcb_sy`，从 dead 名单移入 `verified.json`
+#:   （dead 40→39，verified_rows 421→422，`ctlmap.status()` 由 dead 变 verified）。
+INTENTIONAL_REMOVALS = {
+    "dead_cmds.json": {
+        "CWServ.ph_tdxdatacenter_tjcb_sy":
+            "T07b：unlock 实测 20×8 出数 → 从 dead 移入 verified.json（40→39）",
+    },
+}
+
 
 # ── git 读取 ────────────────────────────────────────────────────────────────
 def git_show(ref: str, rel_path: str) -> bytes:
@@ -235,8 +249,12 @@ def check_invariants(filename: str, doc: dict, ours: dict, theirs: dict, contain
     def key_view(mapping):
         return {k for k in (mapping or {}) if k not in META_KEYS}
 
-    miss_ours = sorted(key_view(ours_map) - key_view(merged_map))
-    miss_theirs = sorted(key_view(theirs_map) - key_view(merged_map))
+    miss_ours_all = sorted(key_view(ours_map) - key_view(merged_map))
+    miss_theirs_all = sorted(key_view(theirs_map) - key_view(merged_map))
+    waived = INTENTIONAL_REMOVALS.get(filename, {})
+    waived_hit = sorted(set(miss_ours_all) & set(miss_theirs_all) & set(waived))
+    miss_ours = [k for k in miss_ours_all if k not in waived]
+    miss_theirs = [k for k in miss_theirs_all if k not in waived]
     if miss_ours:
         problems.append("丢键（ours 有、merged 无）%d 条：%s"
                         % (len(miss_ours), ", ".join(miss_ours[:10])))
@@ -254,6 +272,9 @@ def check_invariants(filename: str, doc: dict, ours: dict, theirs: dict, contain
 
     summary = "键 %d 条（ours %d + theirs %d；未丢键）" % (
         len(key_view(merged_map)), len(key_view(ours_map)), len(key_view(theirs_map)))
+    if waived_hit:
+        summary += "；有意移除（已登记）%d 条：%s" % (
+            len(waived_hit), ", ".join("%s ← %s" % (k, waived[k]) for k in waived_hit))
     return problems, summary
 
 
