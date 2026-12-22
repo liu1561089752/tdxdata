@@ -25,7 +25,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install
-        run: pip install -e .
+        run: pip install -e ".[dev]"
 
       # 离线测试（-m "not online"：真机/在线用例不进 CI）
       - name: Tests (offline)
