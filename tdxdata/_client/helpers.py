@@ -612,3 +612,215 @@ def _fill(params: Any, kwargs: dict, name: str) -> Any:
         return x
 
     return _sub_val(params)
+
+
+#: 空槽校验用的"标量模板"判据：模板里这一位是标量（str/int），用户却塞了空容器。
+_EMPTY_CONTAINERS = (list, dict)
+
+def _check_empty_slots(cmd: str, params) -> None:
+    """非空参数数组里出现 `[]` / `{}` → 服务端必然回 `-1002 请求参数错误`（本地就拦住）。
+
+    为什么这条值得单独写
+    --------------------
+    31 份抓包里「参数数组含空槽」的请求一共只出现 **2 次**，两次都是 `-1002`：
+
+    ```
+    CWServ.ph_tdxdatacenter_slb   ["zxt", [],      1, 0, 0, 0]    ← -1002
+    CWServ.ph_tdxdatacenter_aitc  ["zxgt", [],     1, 0, 0, 0, 0] ← -1002
+    ```
+
+    把 `[]` 改成 `""` 就通过。而**合法的空参数**是"整个参数数组为空"
+    （`{"Params": []}`，语料里 PASS/EMPTY_RS 都有），那不算空槽，不在本校验范围内。
+
+    判据取"够窄"：只有**产品台账里这一位是标量**时才拦 —— 台账里没这条命令、
+    或该位本来就是数组/对象时不拦（宁可放过，不可误杀）。
+    """
+    if params is None:
+        return
+    obj = params
+    if isinstance(obj, str):
+        try:
+            obj = json.loads(obj)
+        except (ValueError, TypeError):
+            return                      # 非 JSON 字符串：无法判断，交给服务端
+    arr = obj.get("Params") if isinstance(obj, dict) and "Params" in obj else obj
+    if not isinstance(arr, list) or not arr:
+        return                          # 整个数组为空 = 合法的"无参数"，不拦
+
+    template = _templates().get(cmd)
+    if not template:
+        return                          # 没模板 → 不猜
+
+    for i, val in enumerate(arr):
+        if i >= len(template):
+            break
+        slot = template[i]
+        if isinstance(val, _EMPTY_CONTAINERS) and len(val) == 0 \
+                and not isinstance(slot, _EMPTY_CONTAINERS):
+            raise errors.ParamError(
+                "%s 的第 %d 个参数是空%s %r，服务端会回 -1002「请求参数错误」。"
+                "抓包实证：31 份语料里「参数数组含空槽」的请求只出现过 2 次，"
+                "两次都是 -1002（ph_tdxdatacenter_slb / ph_tdxdatacenter_aitc）。"
+                "空槽请写成空字符串 \"\" —— 该位在台账里是标量（模板值 %r）。"
+                % (cmd, i + 1, "列表" if isinstance(val, list) else "字典", val, slot))
+
+def _check_source_params(name: str, params) -> None:
+    """带 `source` 元数据的产品：辅助 id 槽位还是空串 → 本地 `ParamError`（带 `source.how`）。
+
+    为什么单独一条校验（与 `_check_empty_slots` 同族、同为"**发请求之前**"）：
+    `agf10_cw_zyzbxqy` 的第 1 参 `@jgid@` 是**内部 id**（如 `gssh0600519`），
+    `ctlmap.PLACEHOLDER` 给它的缺省值是 `""`。库不猜、也不在 `get()` 里隐式再发
+    一次网络请求去取（架构 §10-4）；不拦住的话它会以空串发给服务端 → 回空/`-1002`。
+
+    判据**够窄**：只有"模板这一位是占位符（串里含 `@`/`#`）、填充后却仍是空串"才抛。
+    模板里本来就是空串的位（如 `["001","","","",""]`、`["@jgid@","",""]` 的后两位）
+    **合法为空**，不能误杀 —— 那正是 `_check_empty_slots` 与本法同为"放过合法空"的口径。
+    """
+    try:
+        spec = _catalog()["products"].get(name)
+    except Exception:               # noqa: BLE001  ← 台账读不出来不该挡住产品校验
+        return
+    if not isinstance(spec, dict):
+        return
+    src = spec.get("source")
+    template = spec.get("params")
+    if not isinstance(src, dict) or not isinstance(template, list):
+        return
+    obj = params
+    if isinstance(obj, str):
+        try:
+            obj = json.loads(obj)
+        except (ValueError, TypeError):
+            return
+    arr = obj.get("Params") if isinstance(obj, dict) and "Params" in obj else obj
+    if not isinstance(arr, list):
+        return
+    for i, tpl in enumerate(template):
+        if i >= len(arr):
+            break
+        if not (isinstance(tpl, str) and tpl and ("@" in tpl or "#" in tpl)):
+            continue
+        val = arr[i]
+        if isinstance(val, str) and not val.strip():
+            raise errors.ParamError(
+                "%s（产品 `%s`）的第 %d 个参数 `%s` 还是空的 —— "
+                "这个辅助 id 库不替你猜，也不会在 get() 里隐式再发一次网络请求。\n"
+                "怎么取（source.how）：%s\n"
+                "（source.cmd = %s；取到后传进 get()，例如 `get(\"%s\", ...)`；"
+                "缺参时本地抛 ParamError，请求没有发出。）"
+                % (spec.get("cmd", ""), name, i + 1, tpl,
+                   src.get("how", ""), src.get("cmd", ""), name))
+
+# ══════════════════════════════════════════════════════════════════════════
+# 三档状态（`ctlmap.tier_for`）：`verified` 正常 / `probe_ok` 允许发 / `dead` 前置拦
+# ══════════════════════════════════════════════════════════════════════════
+#
+# 三档**不是三个异常类**（那会破坏现有异常契约），只是**同一套异常上的不同消息**：
+#   · verified   —— 本地实测取到过 rows>0，正常走；
+#   · probe_ok   —— 接口可达但本地只见过"空列返回"，0 行时把消息补上"不是命令坏"；
+#   · dead       —— 本地实测回 104（本版本 App 未实现），**发请求之前**就拦住。
+# 优先级是 `verified > dead`（有 rows>0 正证据的一律归 verified，不会被拦）——
+# 这个判定在 `ctlmap.tier_for` 里已经落好，这里**不重判**，只消费它的结论。
+_DEAD_SNAPSHOT_DATE = "2026-10-31"
+
+#: 目录里没有参数模板 / 抓包没留参数时用的**空参数**。
+#: 写成模块常量而不是 `return []`：`tools/gate.py` 的"空值冒充不可用"扫描会把
+#: 每处 `return []` 列进人工判据清单 —— 这里本来就该是"没有参数"，不必占名额。
+_NO_PARAMS = ()
+
+#: `probe_ok` 档 0 行时追加的说明（`EmptyResult` 的类**不变**，只把话说全）。
+_PROBE_OK_HINT = (" —— 该命令接口可达（本地曾探明有空列返回）、当前条件下无数据，"
+                  "**不是命令坏**：换个参数/日期再试，别去换接口。")
+
+#: `channel_ok` 档（13 条：通道通但当前参数/数据未解）追加的说明。
+#: **异常类不变**（0 行仍是 `EmptyResult`；无响应仍是 `NotSupportedError`）。
+_CHANNEL_OK_HINT = (" —— 该命令属于 channel_ok 档：**通道通**（服务端回 ErrorCode=0）、"
+                    "当前参数/数据未解，**不是命令不存在**；"
+                    "换参数/日期再试，或 `tdxdata cmds --status channel_ok` 看实测记录。")
+
+def _catalog_total():
+    """目录条数（`ctl_map.json` 的命令数）；读不到返回 `"?"`，绝不编一个数出来。"""
+    try:
+        n = ctlmap.stats().get("total")
+        return n if isinstance(n, int) else "?"
+    except Exception:                     # noqa: BLE001
+        return "?"
+
+def _cmd_params(cmd: str, *, code, date, extra) -> Any:
+    """命令目录 → 这次要发的参数（**唯一真相源 = `ctlmap.params_best_for`**）。
+
+    四档语义的细节在 `ctlmap.params_best_for()` 的 docstring 里，本方法**只消费**、
+    不另造一套（曾经的"25 条抓包元数据在 client 侧二次解码"已删除 —— 那是两份真相）：
+
+    1. **普通模板（707 条）** → `fill()` 填占位符（`code=` / `date=` / `extra=`）；
+    2. **`verified.json` 里的真参数 / 3. 解 `args_hex` 得到的"抓包样本参数"**
+       （共 12 条）→ 原样用。其中已经带 `CallName` / `Params` 的**整段请求体**
+       （`CWServ.ph_agf10_gzfx` / `ph_agf10_rdtc_bkztdb` / `ph_tdxdatacenter_cb_tjcb`）
+       由 `body_of` 走完整信封直通 —— 本方法**绝不拆包、也不再包一层**
+       （拆掉 `CallName` 会让服务端静默丢包；再包一层会变 `{"Params": {"Params": …}}`）。
+       ⚠️ 这一档是**抓包现场值**（代码/日期/页码），要换标的请显式给 `params=`；
+    4. **`None`（13 条：protobuf 通道等缺证据）** → **空参数**（不抛错：有些命令
+       本来就不收参数，`call(params=None)` 的历史行为也只是发空参数）。
+    """
+    tpl = ctlmap.params_best_for(cmd)
+    if tpl is None:
+        return list(_NO_PARAMS)
+    return ctlmap.fill(tpl, code=code, date=date, extra=extra)
+
+def _near_cmd_hint(cmd: str, limit: int = 5) -> str:
+    """同命名空间的相近命令提示（只按前缀列，**不做编辑距离** —— 猜错的建议比没有更坏）。"""
+    prefix = cmd.split(".")[0] + "." if "." in cmd else cmd
+    try:
+        near = [n for n in ctlmap.names(prefix) if n != cmd][:limit]
+    except Exception:                     # noqa: BLE001  ← 目录读不出来不该挡住这条错误路径
+        near = []
+    if not near:
+        return ""
+    return "；同前缀（`%s`）的相近命令：" % prefix + "、".join("`%s`" % n for n in near)
+
+def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
+    """`dead` 档（服务端连响应都没有：0 字节回包 / 连接被掐）→ **发请求之前**抛 `NotSupportedError`。
+
+    为什么必须前置：这类命令实测**连响应都没有**，走到发送层只会被重试逻辑
+    当成「疑似限流」—— 那是**错方向的重试**（白等 3 轮退避 + 把进程级间隔顶上去）。
+
+    ⚠️ 名单是**负证据**：随包的是 `tdxdata/_engine/catalog/dead_cmds.json`（**37 条**），
+    素材来自**仓库外**的 `F:\\TDX\\raw\\catalog\\not_in_app.json`（2026-10-31 实机快照，
+    **未随包分发** —— 想在包里找它找不到是正常的）；生成口径 = 该快照**减去**本地实测
+    `rows>0` 的命令（正向证据优先：与快照冲突的命令一律归 `verified`，不在这份名单里）。
+    ⚠️ `not_in_app.json` 是**静态快照**、不是 104 实测：`dead` 的口径只限「服务端无响应 /
+    连接被掐」，凡服务端回了任何业务码（-1 / -103 / -1005 / -110 / `ErrorCode=0` 空表）
+    都算**已实现**、不该在册（2026-11-20 就按这条口径清掉了 147 条误判项）。
+    **2026-11-01 真机复验**：原名单里 7 条**产品命令**实测都有数据（`zcjj` 4310 行、
+    `xg_xgjx` 10 行、`queryRandom` 2 行、`jjs_jgxq` 1 行、`north_jg` 8 行、
+    `bxzj_sy_bkbd` 1 行、`bxzj_sy_jgbd` 1 行），已移出名单（191 → 184）；2026-11-20 两轮
+    真机复核再移出 147 条（184 → 133 → 38 → 37，逐条见 `catalog/revived_cmds.json`）——
+    所以 dead 档**此后不含任何产品命令**，`get()` 不会再被这道理拦住。
+    App 升级后该命令可能已经实现了 —— 所以 `allow_dead=True` 是留给用户的逃生舱：
+    名单会过期，"一个字节都不许发"只应该是**默认**行为，不是永久判决。
+    """
+    if allow_dead:
+        return
+    if ctlmap.tier_for(cmd) != "dead":
+        return
+    try:
+        st = ctlmap.stats()
+        total, dead_n = st.get("total"), st.get("dead")
+    except Exception:                     # noqa: BLE001  ← 目录读不出来不该挡住这条错误路径
+        total, dead_n = None, None
+    scope = ("（这份名单共 %d 条）" % dead_n) if isinstance(dead_n, int) else ""
+    rec = ctlmap.dead_for(cmd) or {}
+    alt = rec.get("替代")
+    alt_line = ("已知替代：%s。\n" % alt) if alt else ""
+    raise errors.NotSupportedError(
+        "%s 在当前 App 版本未实现（本地实测回 104 通讯错误）—— 请求**没有发出**，"
+        "一个字节都没发。\n"
+        "它属于本地 dead 名单%s，名单是 %s 的实测负证据快照：App 升级后该命令可能"
+        "已经实现，确实要试一次就传 `allow_dead=True`（`call()` / `call_cmd()` "
+        "都有这个关键字）。\n"
+        "%s"
+        "替代路线：`tdxdata.ctlmap.names('%s')` 查同前缀命令"
+        "（目录共 %s 条；`verified` 档 = 本地实测取到过数据）。"
+        % (cmd, scope, _DEAD_SNAPSHOT_DATE, alt_line,
+           cmd.split(".")[0] + "." if "." in cmd else cmd,
+           total if isinstance(total, int) else "800"))

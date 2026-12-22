@@ -61,13 +61,17 @@ from .models import (
     Quote, Quotes, Table, Tick, Ticks, ClockSource,
 )
 from .timeliness import FINAL_CUTOFF_HHMM, NowInfo
+from ._client.catalog import _CatalogMixin
+from ._client.guard import _GuardMixin
 from ._client.helpers import (  # 拆分后再导出（旧 `tdxdata.client.xxx` 全部可用）
-    _ADJUST_CODE, _ADJUST_NAME, _CAP_FIELD, _DEFAULT_GAP, _IND_DEFAULTS,
-    _IND_DEFAULT_PARAMS, _IND_NAMES, _INTRADAY, _NOT_IMPL, _PERIOD_DEAD, _PERIOD_STR,
-    _PLACEHOLDERS, _RESET_CODES, _adjust_code, _bar_as_of, _breadth_unknown_msg,
-    _collect_ticks, _f, _fill, _hhmm, _i, _indicator_columns, _num_or_none, _parse_stamp,
-    _peer_reset, _quote_from_page_row, _quote_from_row, _stamp, _tick_from_row, _vol_kind,
-    _vol_to_hand, set_default_date
+    _ADJUST_CODE, _ADJUST_NAME, _CAP_FIELD, _CHANNEL_OK_HINT, _DEAD_SNAPSHOT_DATE,
+    _DEFAULT_GAP, _EMPTY_CONTAINERS, _IND_DEFAULTS, _IND_DEFAULT_PARAMS, _IND_NAMES,
+    _INTRADAY, _NOT_IMPL, _NO_PARAMS, _PERIOD_DEAD, _PERIOD_STR, _PLACEHOLDERS,
+    _PROBE_OK_HINT, _RESET_CODES, _adjust_code, _bar_as_of, _breadth_unknown_msg,
+    _catalog_total, _check_dead_cmd, _check_empty_slots, _check_source_params, _cmd_params,
+    _collect_ticks, _f, _fill, _hhmm, _i, _indicator_columns, _near_cmd_hint, _num_or_none,
+    _parse_stamp, _peer_reset, _quote_from_page_row, _quote_from_row, _stamp,
+    _tick_from_row, _vol_kind, _vol_to_hand, set_default_date
 )
 
 __all__ = ["Client"]
@@ -131,228 +135,6 @@ def _templates() -> dict:
     return _CMD_TEMPLATES
 
 
-#: 空槽校验用的"标量模板"判据：模板里这一位是标量（str/int），用户却塞了空容器。
-_EMPTY_CONTAINERS = (list, dict)
-
-
-def _check_empty_slots(cmd: str, params) -> None:
-    """非空参数数组里出现 `[]` / `{}` → 服务端必然回 `-1002 请求参数错误`（本地就拦住）。
-
-    为什么这条值得单独写
-    --------------------
-    31 份抓包里「参数数组含空槽」的请求一共只出现 **2 次**，两次都是 `-1002`：
-
-    ```
-    CWServ.ph_tdxdatacenter_slb   ["zxt", [],      1, 0, 0, 0]    ← -1002
-    CWServ.ph_tdxdatacenter_aitc  ["zxgt", [],     1, 0, 0, 0, 0] ← -1002
-    ```
-
-    把 `[]` 改成 `""` 就通过。而**合法的空参数**是"整个参数数组为空"
-    （`{"Params": []}`，语料里 PASS/EMPTY_RS 都有），那不算空槽，不在本校验范围内。
-
-    判据取"够窄"：只有**产品台账里这一位是标量**时才拦 —— 台账里没这条命令、
-    或该位本来就是数组/对象时不拦（宁可放过，不可误杀）。
-    """
-    if params is None:
-        return
-    obj = params
-    if isinstance(obj, str):
-        try:
-            obj = json.loads(obj)
-        except (ValueError, TypeError):
-            return                      # 非 JSON 字符串：无法判断，交给服务端
-    arr = obj.get("Params") if isinstance(obj, dict) and "Params" in obj else obj
-    if not isinstance(arr, list) or not arr:
-        return                          # 整个数组为空 = 合法的"无参数"，不拦
-
-    template = _templates().get(cmd)
-    if not template:
-        return                          # 没模板 → 不猜
-
-    for i, val in enumerate(arr):
-        if i >= len(template):
-            break
-        slot = template[i]
-        if isinstance(val, _EMPTY_CONTAINERS) and len(val) == 0 \
-                and not isinstance(slot, _EMPTY_CONTAINERS):
-            raise errors.ParamError(
-                "%s 的第 %d 个参数是空%s %r，服务端会回 -1002「请求参数错误」。"
-                "抓包实证：31 份语料里「参数数组含空槽」的请求只出现过 2 次，"
-                "两次都是 -1002（ph_tdxdatacenter_slb / ph_tdxdatacenter_aitc）。"
-                "空槽请写成空字符串 \"\" —— 该位在台账里是标量（模板值 %r）。"
-                % (cmd, i + 1, "列表" if isinstance(val, list) else "字典", val, slot))
-
-
-def _check_source_params(name: str, params) -> None:
-    """带 `source` 元数据的产品：辅助 id 槽位还是空串 → 本地 `ParamError`（带 `source.how`）。
-
-    为什么单独一条校验（与 `_check_empty_slots` 同族、同为"**发请求之前**"）：
-    `agf10_cw_zyzbxqy` 的第 1 参 `@jgid@` 是**内部 id**（如 `gssh0600519`），
-    `ctlmap.PLACEHOLDER` 给它的缺省值是 `""`。库不猜、也不在 `get()` 里隐式再发
-    一次网络请求去取（架构 §10-4）；不拦住的话它会以空串发给服务端 → 回空/`-1002`。
-
-    判据**够窄**：只有"模板这一位是占位符（串里含 `@`/`#`）、填充后却仍是空串"才抛。
-    模板里本来就是空串的位（如 `["001","","","",""]`、`["@jgid@","",""]` 的后两位）
-    **合法为空**，不能误杀 —— 那正是 `_check_empty_slots` 与本法同为"放过合法空"的口径。
-    """
-    try:
-        spec = _catalog()["products"].get(name)
-    except Exception:               # noqa: BLE001  ← 台账读不出来不该挡住产品校验
-        return
-    if not isinstance(spec, dict):
-        return
-    src = spec.get("source")
-    template = spec.get("params")
-    if not isinstance(src, dict) or not isinstance(template, list):
-        return
-    obj = params
-    if isinstance(obj, str):
-        try:
-            obj = json.loads(obj)
-        except (ValueError, TypeError):
-            return
-    arr = obj.get("Params") if isinstance(obj, dict) and "Params" in obj else obj
-    if not isinstance(arr, list):
-        return
-    for i, tpl in enumerate(template):
-        if i >= len(arr):
-            break
-        if not (isinstance(tpl, str) and tpl and ("@" in tpl or "#" in tpl)):
-            continue
-        val = arr[i]
-        if isinstance(val, str) and not val.strip():
-            raise errors.ParamError(
-                "%s（产品 `%s`）的第 %d 个参数 `%s` 还是空的 —— "
-                "这个辅助 id 库不替你猜，也不会在 get() 里隐式再发一次网络请求。\n"
-                "怎么取（source.how）：%s\n"
-                "（source.cmd = %s；取到后传进 get()，例如 `get(\"%s\", ...)`；"
-                "缺参时本地抛 ParamError，请求没有发出。）"
-                % (spec.get("cmd", ""), name, i + 1, tpl,
-                   src.get("how", ""), src.get("cmd", ""), name))
-
-
-# ══════════════════════════════════════════════════════════════════════════
-# 三档状态（`ctlmap.tier_for`）：`verified` 正常 / `probe_ok` 允许发 / `dead` 前置拦
-# ══════════════════════════════════════════════════════════════════════════
-#
-# 三档**不是三个异常类**（那会破坏现有异常契约），只是**同一套异常上的不同消息**：
-#   · verified   —— 本地实测取到过 rows>0，正常走；
-#   · probe_ok   —— 接口可达但本地只见过"空列返回"，0 行时把消息补上"不是命令坏"；
-#   · dead       —— 本地实测回 104（本版本 App 未实现），**发请求之前**就拦住。
-# 优先级是 `verified > dead`（有 rows>0 正证据的一律归 verified，不会被拦）——
-# 这个判定在 `ctlmap.tier_for` 里已经落好，这里**不重判**，只消费它的结论。
-_DEAD_SNAPSHOT_DATE = "2026-10-31"
-
-#: 目录里没有参数模板 / 抓包没留参数时用的**空参数**。
-#: 写成模块常量而不是 `return []`：`tools/gate.py` 的"空值冒充不可用"扫描会把
-#: 每处 `return []` 列进人工判据清单 —— 这里本来就该是"没有参数"，不必占名额。
-_NO_PARAMS = ()
-
-#: `probe_ok` 档 0 行时追加的说明（`EmptyResult` 的类**不变**，只把话说全）。
-_PROBE_OK_HINT = (" —— 该命令接口可达（本地曾探明有空列返回）、当前条件下无数据，"
-                  "**不是命令坏**：换个参数/日期再试，别去换接口。")
-
-#: `channel_ok` 档（13 条：通道通但当前参数/数据未解）追加的说明。
-#: **异常类不变**（0 行仍是 `EmptyResult`；无响应仍是 `NotSupportedError`）。
-_CHANNEL_OK_HINT = (" —— 该命令属于 channel_ok 档：**通道通**（服务端回 ErrorCode=0）、"
-                    "当前参数/数据未解，**不是命令不存在**；"
-                    "换参数/日期再试，或 `tdxdata cmds --status channel_ok` 看实测记录。")
-
-
-def _catalog_total():
-    """目录条数（`ctl_map.json` 的命令数）；读不到返回 `"?"`，绝不编一个数出来。"""
-    try:
-        n = ctlmap.stats().get("total")
-        return n if isinstance(n, int) else "?"
-    except Exception:                     # noqa: BLE001
-        return "?"
-
-
-def _cmd_params(cmd: str, *, code, date, extra) -> Any:
-    """命令目录 → 这次要发的参数（**唯一真相源 = `ctlmap.params_best_for`**）。
-
-    四档语义的细节在 `ctlmap.params_best_for()` 的 docstring 里，本方法**只消费**、
-    不另造一套（曾经的"25 条抓包元数据在 client 侧二次解码"已删除 —— 那是两份真相）：
-
-    1. **普通模板（707 条）** → `fill()` 填占位符（`code=` / `date=` / `extra=`）；
-    2. **`verified.json` 里的真参数 / 3. 解 `args_hex` 得到的"抓包样本参数"**
-       （共 12 条）→ 原样用。其中已经带 `CallName` / `Params` 的**整段请求体**
-       （`CWServ.ph_agf10_gzfx` / `ph_agf10_rdtc_bkztdb` / `ph_tdxdatacenter_cb_tjcb`）
-       由 `body_of` 走完整信封直通 —— 本方法**绝不拆包、也不再包一层**
-       （拆掉 `CallName` 会让服务端静默丢包；再包一层会变 `{"Params": {"Params": …}}`）。
-       ⚠️ 这一档是**抓包现场值**（代码/日期/页码），要换标的请显式给 `params=`；
-    4. **`None`（13 条：protobuf 通道等缺证据）** → **空参数**（不抛错：有些命令
-       本来就不收参数，`call(params=None)` 的历史行为也只是发空参数）。
-    """
-    tpl = ctlmap.params_best_for(cmd)
-    if tpl is None:
-        return list(_NO_PARAMS)
-    return ctlmap.fill(tpl, code=code, date=date, extra=extra)
-
-
-def _near_cmd_hint(cmd: str, limit: int = 5) -> str:
-    """同命名空间的相近命令提示（只按前缀列，**不做编辑距离** —— 猜错的建议比没有更坏）。"""
-    prefix = cmd.split(".")[0] + "." if "." in cmd else cmd
-    try:
-        near = [n for n in ctlmap.names(prefix) if n != cmd][:limit]
-    except Exception:                     # noqa: BLE001  ← 目录读不出来不该挡住这条错误路径
-        near = []
-    if not near:
-        return ""
-    return "；同前缀（`%s`）的相近命令：" % prefix + "、".join("`%s`" % n for n in near)
-
-
-def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
-    """`dead` 档（服务端连响应都没有：0 字节回包 / 连接被掐）→ **发请求之前**抛 `NotSupportedError`。
-
-    为什么必须前置：这类命令实测**连响应都没有**，走到发送层只会被重试逻辑
-    当成「疑似限流」—— 那是**错方向的重试**（白等 3 轮退避 + 把进程级间隔顶上去）。
-
-    ⚠️ 名单是**负证据**：随包的是 `tdxdata/_engine/catalog/dead_cmds.json`（**37 条**），
-    素材来自**仓库外**的 `F:\\TDX\\raw\\catalog\\not_in_app.json`（2026-10-31 实机快照，
-    **未随包分发** —— 想在包里找它找不到是正常的）；生成口径 = 该快照**减去**本地实测
-    `rows>0` 的命令（正向证据优先：与快照冲突的命令一律归 `verified`，不在这份名单里）。
-    ⚠️ `not_in_app.json` 是**静态快照**、不是 104 实测：`dead` 的口径只限「服务端无响应 /
-    连接被掐」，凡服务端回了任何业务码（-1 / -103 / -1005 / -110 / `ErrorCode=0` 空表）
-    都算**已实现**、不该在册（2026-11-20 就按这条口径清掉了 147 条误判项）。
-    **2026-11-01 真机复验**：原名单里 7 条**产品命令**实测都有数据（`zcjj` 4310 行、
-    `xg_xgjx` 10 行、`queryRandom` 2 行、`jjs_jgxq` 1 行、`north_jg` 8 行、
-    `bxzj_sy_bkbd` 1 行、`bxzj_sy_jgbd` 1 行），已移出名单（191 → 184）；2026-11-20 两轮
-    真机复核再移出 147 条（184 → 133 → 38 → 37，逐条见 `catalog/revived_cmds.json`）——
-    所以 dead 档**此后不含任何产品命令**，`get()` 不会再被这道理拦住。
-    App 升级后该命令可能已经实现了 —— 所以 `allow_dead=True` 是留给用户的逃生舱：
-    名单会过期，"一个字节都不许发"只应该是**默认**行为，不是永久判决。
-    """
-    if allow_dead:
-        return
-    if ctlmap.tier_for(cmd) != "dead":
-        return
-    try:
-        st = ctlmap.stats()
-        total, dead_n = st.get("total"), st.get("dead")
-    except Exception:                     # noqa: BLE001  ← 目录读不出来不该挡住这条错误路径
-        total, dead_n = None, None
-    scope = ("（这份名单共 %d 条）" % dead_n) if isinstance(dead_n, int) else ""
-    rec = ctlmap.dead_for(cmd) or {}
-    alt = rec.get("替代")
-    alt_line = ("已知替代：%s。\n" % alt) if alt else ""
-    raise errors.NotSupportedError(
-        "%s 在当前 App 版本未实现（本地实测回 104 通讯错误）—— 请求**没有发出**，"
-        "一个字节都没发。\n"
-        "它属于本地 dead 名单%s，名单是 %s 的实测负证据快照：App 升级后该命令可能"
-        "已经实现，确实要试一次就传 `allow_dead=True`（`call()` / `call_cmd()` "
-        "都有这个关键字）。\n"
-        "%s"
-        "替代路线：`tdxdata.ctlmap.names('%s')` 查同前缀命令"
-        "（目录共 %s 条；`verified` 档 = 本地实测取到过数据）。"
-        % (cmd, scope, _DEAD_SNAPSHOT_DATE, alt_line,
-           cmd.split(".")[0] + "." if "." in cmd else cmd,
-           total if isinstance(total, int) else "800"))
-
-
-
-
-
 #: 容器/表 `meta` 里**允许出现**的键（阶段 1 语义层）。
 #:
 #: ⚠️ 这份清单是**契约**，不是风格偏好：
@@ -386,11 +168,7 @@ _NO_AS_OF_DC = ("这条通道（数据中心 JSON，`ResultSets`）回包**不�
                 "（从首行 N001 推）或本表 provenance.data_date")
 
 
-
-
-
-
-class Client:
+class Client(_CatalogMixin, _GuardMixin):
     """通达信 7615 数据客户端（同步，可作上下文管理器）。
 
     参数
@@ -575,95 +353,6 @@ class Client:
             # 它也不认就原样抛 —— 它的错误文案带着"已登记的市场号表"，比"要 6 位数字"有用得多。
             return symbols.parse_quote(symbol)
 
-    def _load_products(self) -> None:
-        """挂上产品表（**进程级共享的只读缓存**，见 `_catalog()`）。
-
-        ENG-014：以前每个 `Client()` 都重读一次 `products.json`（77 KB / ~1.5 ms / 重新
-        JSON 解析一次）。502 条产品规格是**随包发布的只读数据**，10 个 Client 读 10 次纯浪费。
-        现在模块级只读一次，所有实例共享同一份 dict —— ⚠️ 因此**谁都不许原地改**
-        `self._products` / `self._pb_products`（要改请先 `dict(...)` 复制一份再改）。
-        """
-        cat = _catalog()
-        self._products = cat["products"]
-        self._pb_products = cat["pb_products"]
-
-    @staticmethod
-    def _filter_products(catalog_map: dict[str, dict],
-                         domain: str | None = None,
-                         keyword: str | None = None) -> list[ProductInfo]:
-        """按域和关键词过滤产品字典，返回 `ProductInfo` 列表。"""
-        kw = (keyword or "").strip().lower()
-        out = []
-        for name, spec in catalog_map.items():
-            dom = spec.get("domain", "")
-            if domain and dom != domain:
-                continue
-            if kw:
-                cmd = str(spec.get("cmd", ""))
-                if (kw not in name.lower()
-                        and kw not in cmd.lower()
-                        and kw not in dom.lower()):
-                    continue
-            out.append(ProductInfo(name=name, cmd=spec["cmd"], ctl=spec["ctl"],
-                                   domain=dom, params=spec.get("params")))
-        return out
-
-    def products(self, domain: str | None = None, *,
-                 keyword: str | None = None) -> list[ProductInfo]:
-        """列出全部数据产品（502 条；可按域 `domain=` 或关键词 `keyword=` 过滤）。"""
-        return self._filter_products(self._products, domain=domain, keyword=keyword)
-
-    def pb_products(self, domain: str | None = None, *,
-                    keyword: str | None = None) -> list[ProductInfo]:
-        """列出全部非表格 / PB / JSON 卡片产品（40 条；可按 `domain=` / `keyword=` 过滤）。"""
-        return self._filter_products(self._pb_products, domain=domain, keyword=keyword)
-
-    def domains(self) -> list[str]:
-        """列出有产品的域。"""
-        return sorted({v.get("domain", "") for v in self._products.values()})
-
-    def _check_cmd_prefix(self, cmd: str) -> None:
-        """命令名漏了命名空间前缀时**发请求前**就报错。
-
-        2026-10-30 实测（同一时刻、同一通道）：
-
-        | 调用 | 结果 |
-        |---|---|
-        | `get("tdxrb_qh")` | 100 行（内部用的是 `CWServ.ph_tdxdatacenter_tdxrb_qh`）|
-        | `call("ph_tdxdatacenter_tdxrb_qh", 34, [])` | 连续空包 → 抛 `RateLimited`，耗 40 s |
-        | `call("CWServ.ph_tdxdatacenter_tdxrb_qh", 34, [])` | 100 行 |
-
-        也就是说：**漏前缀的后果是"空包 + 误报限流"**，最容易把人带到"是不是被限流了"
-        这条错路上（本轮之前所有 `RateLimited` 都该用这个假设重新看一遍）。
-        这里花 502 次字符串比较，换掉一次 40 秒的错方向重试。
-        """
-        if "." in cmd or ":" in cmd:          # 已带命名空间（CWServ./HQServ:/DataAggregation.）
-            return
-        for spec in self._products.values():
-            full = str(spec.get("cmd", ""))
-            if full.endswith("." + cmd):
-                raise errors.ParamError(
-                    "%s 少了命名空间前缀，应写成 %s"
-                    "（数据中心命令要带 `CWServ.`，PB 命令形如 `HQServ:PBFXT`）。"
-                    "漏前缀时服务端只回空包，会被重试逻辑误报成限流 —— 所以在这里先拦住。"
-                    % (cmd, full))
-
-    # ── 底层调用 ──────────────────────────────────────────────────────────
-    def _pace(self) -> None:
-        """走**进程级**匀速闸门（不是本实例私有时钟）。
-
-        这样同一进程里开多个 Client 也不会把请求频率叠加起来 ——
-        服务端限流是按**来源 IP** 算的，不是按 Client 对象算的
-        （这也正是"多开连接换不来多份配额"的原因）。
-
-        调用形态恒为 `wait()`（**不传 `host=`**），所以
-        `golden_runner._NoPacer` 那种只实现 `wait(self)` 的假闸门照样能用。
-        """
-        self._pacer.wait()
-
-    def _note_limited(self) -> float:
-        """记一次限流（全局间隔翻倍）。"""
-        return self._pacer.note_limited()
 
     def _ensure(self):
         """懒建连（长连接复用；断了换服务器重连）。
@@ -3374,52 +3063,12 @@ class Client:
                                                     len(self._products))
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 #: 默认日期超过这个天数就告警：它是写死的常量，不跟着日历走。
 #: 为什么不禁用默认值：`c.get("lhb")` 不传 date 的写法在文档与用例里到处都是，
 #: 一刀切会让"无参依赖日期"的产品全部不可用。折中是**告警 + 可显式设置**，
 #: 让"我在查一份上个月的旧数据"这件事至少不会被静默吞掉。
 _DEFAULT_DATE_MAX_AGE_DAYS = 30
 _DATE_WARNED = False
-
-
 
 
 def _warn_if_date_stale() -> None:
