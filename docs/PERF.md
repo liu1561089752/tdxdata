@@ -204,3 +204,27 @@
   `zliblimit.inflate_limited`，没有新增解压入口）；
 * 所有数字都来自 `tools/bench.py` 的真实测量（`--save` 落的 JSON 可复核），
   没有估数；未达标的项目在表里标 **FAIL**，不改成"通过"。
+
+---
+
+## 四、回归门禁（T27）
+
+`tests/test_bench_smoke.py`（6 条，约 1.2 s）：
+
+* fixture 入仓齐全且总量 < 100 KB；
+* 基线 JSON 形状对（`schema` / `version=="0.3.0"` / 7 个指标都在）；
+* `tools/bench.py --json` 输出**可解析**、7 项指标齐全（带 `unit` / `n`）；
+* **宽松上界**（防量级回退，不掐目标值防 CI 抖动）：
+  `parse_us` / `parse_union_us` / `build_body_us` / `pb_decode_us` ≤ 1.05× 基线，
+  `mem_mb` ≤ 1.20×，`import_ms` ≤ 1.50×（子进程墙钟噪声最大），
+  `get_cache_hit_us` ≤ 1000 µs（绝对值）；
+* `--strict` 在已达标指标上退出码 0（`--compare` 的语义有测试守）；
+* 表格输出同时含 baseline / now 与可解析 JSON。
+
+命令：
+
+```
+python3 tools/bench.py --compare tools/bench_baseline_0.3.0.json
+python3 tools/bench.py --compare tools/bench_baseline_0.3.0.json --strict   # 不达标则退出码 1
+python3 -m pytest tests/test_bench_smoke.py -q -p no:pylama
+```

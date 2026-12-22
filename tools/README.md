@@ -4,6 +4,8 @@
 
 * `gate.py`：**11 条质量门禁**的唯一入仓实现（`python tools/gate.py`）；
 * `catalog/`：第 4/5 条门禁的证据源（接口目录的留档副本）；
+* `bench.py`：离线性能基准（v0.4 §5.1 七项指标）+ 0.3.0 基线 `bench_baseline_0.3.0.json`：
+  `--save/--compare/--only/--root/--strict/--importtime`（`tests/test_bench_smoke.py` 守）；
 * `check_imports.py`：`tdxdata/_client/` 的**依赖方向体检**（纯 ast，零 import）：
   `_client/*` 不得反向 import `tdxdata.client`、mixin 之间不得互相 import、`helpers.py` 是叶子、
   `__init__.py` 只做包标记、以 `client.py` 为根的图无环（`python tools/check_imports.py`，0 违规时退出码 0）；
