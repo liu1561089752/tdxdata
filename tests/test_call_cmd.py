@@ -379,3 +379,29 @@ def test_product_command_is_not_blocked_by_stale_dead_entry():
     ds = c.get("tjcb_sy")
     assert ds.table.cmd == cmd
     assert len(c._sess.calls) == 1, "get() 应当真的发一次请求"
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 七、v0.4：`@jgid@` 缺参 → `get()` 发请求前 `ParamError`（T14）
+# ══════════════════════════════════════════════════════════════════════════
+def test_get_missing_jgid_raises_paramerror_before_any_request():
+    """`get("agf10_cw_zyzbxqy")`（不传 jgid）→ ParamError，消息含 source.how；0 次请求。"""
+    c = _client()
+    c._load_products()
+    with pytest.raises(errors.ParamError) as ei:
+        c.get("agf10_cw_zyzbxqy")
+    msg = str(ei.value)
+    assert "ph_agf10_zxts" in msg, msg
+    assert "第 3 列" in msg, msg
+    assert c._sess.calls == [], "缺辅助 id 时不该发出任何请求"
+
+
+def test_get_with_jgid_passes_guard_and_sends():
+    """`get("agf10_cw_zyzbxqy", jgid="gssh0600519")` → 不报错、真的发一次、参数已填。"""
+    c = _client()
+    c._load_products()
+    ds = c.get("agf10_cw_zyzbxqy", jgid="gssh0600519")
+    assert ds.table.cmd == "CWServ.ph_agf10_cw_zyzbxqy"
+    assert len(c._sess.calls) == 1
+    sent = json.loads(c._sess.calls[0][2].decode("utf-8"))["Params"]
+    assert sent[0] == "gssh0600519", sent

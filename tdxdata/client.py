@@ -175,6 +175,54 @@ def _check_empty_slots(cmd: str, params) -> None:
                 % (cmd, i + 1, "列表" if isinstance(val, list) else "字典", val, slot))
 
 
+def _check_source_params(name: str, params) -> None:
+    """带 `source` 元数据的产品：辅助 id 槽位还是空串 → 本地 `ParamError`（带 `source.how`）。
+
+    为什么单独一条校验（与 `_check_empty_slots` 同族、同为"**发请求之前**"）：
+    `agf10_cw_zyzbxqy` 的第 1 参 `@jgid@` 是**内部 id**（如 `gssh0600519`），
+    `ctlmap.PLACEHOLDER` 给它的缺省值是 `""`。库不猜、也不在 `get()` 里隐式再发
+    一次网络请求去取（架构 §10-4）；不拦住的话它会以空串发给服务端 → 回空/`-1002`。
+
+    判据**够窄**：只有"模板这一位是占位符（串里含 `@`/`#`）、填充后却仍是空串"才抛。
+    模板里本来就是空串的位（如 `["001","","","",""]`、`["@jgid@","",""]` 的后两位）
+    **合法为空**，不能误杀 —— 那正是 `_check_empty_slots` 与本法同为"放过合法空"的口径。
+    """
+    try:
+        spec = _catalog()["products"].get(name)
+    except Exception:               # noqa: BLE001  ← 台账读不出来不该挡住产品校验
+        return
+    if not isinstance(spec, dict):
+        return
+    src = spec.get("source")
+    template = spec.get("params")
+    if not isinstance(src, dict) or not isinstance(template, list):
+        return
+    obj = params
+    if isinstance(obj, str):
+        try:
+            obj = json.loads(obj)
+        except (ValueError, TypeError):
+            return
+    arr = obj.get("Params") if isinstance(obj, dict) and "Params" in obj else obj
+    if not isinstance(arr, list):
+        return
+    for i, tpl in enumerate(template):
+        if i >= len(arr):
+            break
+        if not (isinstance(tpl, str) and tpl and ("@" in tpl or "#" in tpl)):
+            continue
+        val = arr[i]
+        if isinstance(val, str) and not val.strip():
+            raise errors.ParamError(
+                "%s（产品 `%s`）的第 %d 个参数 `%s` 还是空的 —— "
+                "这个辅助 id 库不替你猜，也不会在 get() 里隐式再发一次网络请求。\n"
+                "怎么取（source.how）：%s\n"
+                "（source.cmd = %s；取到后传进 get()，例如 `get(\"%s\", ...)`；"
+                "缺参时本地抛 ParamError，请求没有发出。）"
+                % (spec.get("cmd", ""), name, i + 1, tpl,
+                   src.get("how", ""), src.get("cmd", ""), name))
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # 三档状态（`ctlmap.tier_for`）：`verified` 正常 / `probe_ok` 允许发 / `dead` 前置拦
 # ══════════════════════════════════════════════════════════════════════════
@@ -1543,6 +1591,8 @@ class Client:
         spec = self._products.get(name)
         if spec is None:
             raise KeyError("没有这个产品：%s（用 products() 查看全部）" % name)
+        # 辅助 id（`@jgid@` 等）仍为空串 → 本地 ParamError 带 source.how（不发请求）
+        _check_source_params(name, params)
         # ARCH-003：DC-JSON 通路的取数管道**就是** `call()`（cache → pace →
         # transport+retry/switch → codec → 建容器 → 盖 Provenance → log 全在里面），
         # `get()` 是它的语义层加厚（时效判定需要 data_date/prev_trade_date，
