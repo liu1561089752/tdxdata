@@ -31,6 +31,11 @@ python3 setup.py bdist_wheel    # 老式入口，等价（不推荐，仅应急�
 产物：`dist/tdxdata-0.4.0-py3-none-any.whl`（纯 Python，无编译扩展）。
 `dist/` 已在 `.gitignore` 中，**构建产物不入库**。
 
+> ⚠️ **校验完请清理**：`rm -rf dist build *.egg-info`。`build/` 与 `*.egg-info/` 是
+> `pip wheel` / `setup.py` 的临时产物；`tests/test_packaging.py` 有一条
+> `test_no_build_artifacts_left_in_project` 断言项目树里**不得残留** `build/` / `dist/` /
+> `*.egg-info/`（所以跑全量 pytest 前先清，或把 `-w` 指到仓外临时目录）。
+
 wheel 内容约定（`pyproject.toml` 的 `[tool.setuptools.package-data]`）：
 
 - `tdxdata/py.typed`（PEP 561 类型标记，在包内）
