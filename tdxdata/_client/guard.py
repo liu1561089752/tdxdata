@@ -30,7 +30,6 @@ from ..models import (
     Quote, Quotes, Table, Tick, Ticks, ClockSource,
 )
 from ..timeliness import FINAL_CUTOFF_HHMM, NowInfo
-from . import helpers as _h
 
 
 class _GuardMixin:

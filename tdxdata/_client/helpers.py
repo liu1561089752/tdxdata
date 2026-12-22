@@ -824,3 +824,14 @@ def _check_dead_cmd(cmd: str, allow_dead: bool) -> None:
         % (cmd, scope, _DEAD_SNAPSHOT_DATE, alt_line,
            cmd.split(".")[0] + "." if "." in cmd else cmd,
            total if isinstance(total, int) else "800"))
+
+
+#: 「这条通道为什么给不出 `as_of`」的标准说法（数据中心 JSON 通道专用）。
+#:
+#: ⚠️ 它进 **`provenance.notes`**（与时效判定原因同放但语义不同段）：
+#: "为什么没有数据时刻"与"为什么判成这个时效档"都要能从 notes 里看出来。
+#: 合成一句会让人分不清"是数据不定稿"还是"是通道压根没给时刻"——两件事的处置完全不同
+#: （前者等收盘，后者只能自己按数据日推断）。
+_NO_AS_OF_DC = ("这条通道（数据中心 JSON，`ResultSets`）回包**不带数据日期/时间**，"
+                "所以 as_of 无法确定；要知道数据日请用 `Client.get(...).data_date`"
+                "（从首行 N001 推）或本表 provenance.data_date")
