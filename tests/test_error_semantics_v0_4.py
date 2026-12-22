@@ -407,7 +407,8 @@ def test_fund_and_board_codes_are_literals_not_placeholders(name, code):
     dumped = json.dumps(spec["params"], ensure_ascii=False)
     assert code in dumped, "%s 的参数里找不到字面量 %s" % (name, code)
     assert "@code@" not in dumped, "%s 把基金码/板块码写成了 @code@（会静默查错标的）" % name
-    filled = tdxdata.client._fill(spec["params"], {"code": "600519"}, name)
+    import tdxdata.client as _cmod
+    filled = _cmod._fill(spec["params"], {"code": "600519"}, name)
     assert code in json.dumps(filled, ensure_ascii=False), filled
     assert "600519" not in json.dumps(filled, ensure_ascii=False), (
         "%s 的基金码/板块码被 code= 替换掉了：%r" % (name, filled))

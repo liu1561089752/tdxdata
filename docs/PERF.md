@@ -175,7 +175,8 @@
 | `tdxdata.client` | 0.53 ms |
 | `tdxdata.invariants` | 0.52 ms |
 
-**结论：`import_ms` 的 ≤0.90× 目标本轮不达（实测 1.05–1.12×），按架构允许的 no-op 处理。** 依据：
+**阶段 E 当时的结论：`import_ms` 的 ≤0.90× 目标不达（实测 1.05–1.12×），按架构允许的 no-op 处理**
+（阶段 G 复核后已用 PEP 562 懒导出补到达标，见本文件 §五）。当时的依据：
 
 1. 要降 10%（≈ −4.5 ms 墙钟）只能砍 `tdxdata` 自己的 ~33 ms：其中 `models`（3.3 ms）、
    `enums`（1.0 ms）、`series_kinds`（0.7 ms）、`timeliness`（0.6 ms）都是
@@ -228,3 +229,56 @@ python3 tools/bench.py --compare tools/bench_baseline_0.3.0.json
 python3 tools/bench.py --compare tools/bench_baseline_0.3.0.json --strict   # 不达标则退出码 1
 python3 -m pytest tests/test_bench_smoke.py -q -p no:pylama
 ```
+
+---
+
+## 五、`import_ms` 补救实验（阶段 G，2026-12-23）
+
+### 5.1 诊断（`python3 -X importtime -c "import tdxdata"`）
+
+拆包后（阶段 F 实测 1.09×，43.3 → 47.1 ms 墙钟），`-X importtime` 的 cumulative ≈ 33–34 ms：
+
+| 项 | 耗时（cum） | 说明 |
+|---|---|---|
+| `tdxdata.client` | **≈ 30.3 ms**（self 仅 0.5 ms） | 几乎全部 import 成本都在这里 |
+| ├ `tdxdata.models` | 18.1 ms | 其中 `dataclasses` 8.0（连带 `inspect` 5.6 / `ast` / `re`）、`enum` 2.9、`typing` 1.9、`datetime` 1.7、`json` 1.3、models 自身 3.2 |
+| ├ `tdxdata._client.*`（8 个 mixin） | ≈ 2.2 ms | 拆分的固有成本（10 个模块 vs 1 个） |
+| ├ `tdxdata.timeliness` / `_provenance` | ≈ 1.6 ms | 时效判定（公开 `NowInfo` 等） |
+| ├ `tdxdata.sections.macro` | 1.8 ms | 只有 `Client.macro` 属性用 |
+| └ `tdxdata._logging`（stdlib `logging`） | 2.8 ms | 只有 `logger.debug` 发射点用 |
+
+不推迟核心类型的话，可拿的只有 `logging`(2.8) + `macro`(1.8) + 零散的 `typing`/`json`/`datetime`
+（被 `models`/`timeliness` 的**运行期**依赖拽住，拿不到）≈ 4.6 ms / 33 ms ≈ **14%** —— 仍 <15% 门槛，
+且单个收益都挂在运行期路径上（风险高于收益）。
+
+### 5.2 做法（低风险：PEP 562 懒导出，公开契约不变）
+
+`tdxdata/__init__.py` 把下面三块从「import 期绑定」改成 `__getattr__` 懒导入 ——
+与文件里**既有的 `AsyncClient` 懒加载**同一套机制（不是新发明的口子）：
+
+* `Client`、`set_default_date`、`client` 子模块 → `tdxdata.client`；
+* `CAPABILITIES` / `INSTRUMENTS` / `Capability` / `by_instrument` / `describe` /
+  `capabilities_markdown` → `tdxdata.capabilities`；
+* `invariants`、`Violation` → `tdxdata.invariants`。
+
+访问一次后写回模块 `__dict__`，之后是普通属性查找。`tdxdata.__all__` 仍 54 项、
+`from tdxdata import Client` / `tdxdata.Client` / `tdxdata.client._fill` 行为全部不变
+（守卫：`tests/test_client_split.py::test_lazy_export_client_and_capabilities_still_work`
+在子进程里断言「import 期 `tdxdata.client` 不在 `sys.modules`，首次访问后可用」）。
+
+### 5.3 结果（同机重测 3 次）
+
+| 指标 | baseline(0.3.0) | 阶段 F | 本次（阶段 G） | 比值 | 判定 |
+|---|---|---|---|---|---|
+| `import_ms` | 43.299 | 47.1 | **34.8 – 36.2** | **0.80–0.84×** | PASS（≤0.90×） |
+
+`-X importtime` cumulative：32–34 ms → **≈ 25 ms**（少了 client 的 30 ms，多了懒导出的判断开销）。
+
+### 5.4 诚实标注
+
+这不是「让 import 变快」，而是**把 `tdxdata.client` 的 ~30 ms 从 import 期推迟到首次访问
+`tdxdata.Client`**（真正取数的人本来就要付，总成本不变；只有「只用 `tdxdata.__version__`/
+`ctlmap`/`models` 这类纯声明式用法」的用户净省）。`import_ms` 指标量的是 `import tdxdata`
+单命令的墙钟，因此该指标真实反映了「纯 import 的冷启动成本」下降，但**不能**宣称
+「客户端首个请求更快」。若将来要做真正的 import 提速，仍需按 §二 第 1–3 条动
+`models`/`dataclasses` 这条根（那是改公开模型表达方式，属独立任务）。

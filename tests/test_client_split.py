@@ -348,3 +348,34 @@ def test_import_does_not_load_catalog_data():
                           text=True, cwd=_ROOT)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "OK" in proc.stdout
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 九、PEP 562 懒导出（性能补救）：`import tdxdata` 不拖 client，但属性访问照旧
+# ══════════════════════════════════════════════════════════════════════════
+def test_lazy_export_client_and_capabilities_still_work():
+    """`import tdxdata` 不再加载 `tdxdata.client`；`tdxdata.Client` / `from tdxdata import Client`
+    首次访问才导入且结果正确（与既有 `AsyncClient` 同一套 `__getattr__` 机制）。"""
+    import subprocess
+    import sys
+
+    lines = [
+        "import sys, tdxdata",
+        "assert 'tdxdata.client' not in sys.modules, 'import 期就把 client 拖进来了'",
+        "assert 'tdxdata.capabilities' not in sys.modules, 'capabilities 也应懒加载'",
+        "c = tdxdata.Client",
+        "assert c.__module__ == 'tdxdata.client' and c.__name__ == 'Client'",
+        "assert 'tdxdata.client' in sys.modules",
+        "assert tdxdata.client.Client is c",
+        "assert callable(tdxdata.set_default_date)",
+        "assert len(tdxdata.CAPABILITIES) > 0 and tdxdata.capabilities_markdown()",
+        "assert tdxdata.invariants.validate is not None and tdxdata.Violation is not None",
+        "from tdxdata import Client as C2, CAPABILITIES, invariants",
+        "assert C2 is c and CAPABILITIES is tdxdata.CAPABILITIES",
+        "print('OK')",
+    ]
+    code = chr(10).join(lines)
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                          text=True, cwd=_ROOT)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "OK" in proc.stdout

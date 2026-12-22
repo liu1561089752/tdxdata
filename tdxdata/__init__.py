@@ -43,8 +43,10 @@
 | **复权 K 线** | ✅ | **`PBFXT` 的 `field8` 即复权开关**（2026-10-25 实测）：`Adjust.QFQ`=前复权、`Adjust.HFQ`=后复权，服务端算 |
 | 证券代码表 / 板块成分 | ⚠️ 部分 | `get_universe` 只枚举「行情列表」；无完整代码表命令 |
 """
-from .client import Client
-from .client import set_default_date
+#: ⚠️ `Client` / `set_default_date` **不再在 import 期绑定**（性能，见 `docs/PERF.md`）：
+#: 它们由文件末尾的 `__getattr__` 懒导入（PEP 562，与 `AsyncClient` 同一套机制）。
+#: 效果：`import tdxdata` 只加载 models/enums/ctlmap 等轻模块；首次访问 `tdxdata.Client`
+#: 时才 import `tdxdata.client`（`from tdxdata import Client` / `tdxdata.Client` 行为完全不变）。
 from .enums import Adjust, KlinePeriod, Market, Status
 from .errors import (
     AmbiguousSymbol,
@@ -88,14 +90,7 @@ from .series_kinds import (
 #: 能力边界注册表（阶段 6）。⚠️ 它自己的渲染函数在这里叫 `capabilities_markdown` ——
 #: 因为 `tdxdata.as_markdown_table` **已经**是 `series_kinds` 那个，包级命名空间是
 #: 已发布的契约，不许为了新模块改老导出的含义。模块内的名字仍是 `as_markdown_table`。
-from .capabilities import (
-    CAPABILITIES,
-    INSTRUMENTS,
-    Capability,
-    by_instrument,
-    describe,
-)
-from .capabilities import as_markdown_table as capabilities_markdown
+# (lazy: capabilities 走末尾 __getattr__)
 
 #: 命令目录查表层（800 条：`ctl` / 请求体形态 / 参数模板 / 三档状态）。
 #: **真实 import**（不是 `__getattr__` 懒加载）：`import tdxdata` 后
@@ -110,19 +105,46 @@ from .caching import TTLCache, auto_cache, default_ttl, ttl_for_cmd
 
 #: 恒等式运行时闸门（批次 E，报告 §6.5）：`invariants.validate(container)`
 #: 显式调用入口。闸门不自动开（性能取舍），详见 `tdxdata/invariants.py` 模块文档。
-from . import invariants
-from .invariants import Violation
+# (lazy: invariants 走末尾 __getattr__)
 
 def __getattr__(name):
-    """`AsyncClient` 懒导入：`import tdxdata` 不必拖进 asyncio。
+    """PEP 562 懒导入：`import tdxdata` 不必拖进 asyncio / `client` 这两块重模块。
 
-    同时也让 `tdxdata.indicator` / `tdxdata.limits` 这类子模块可以用
-    `tdxdata.indicator` 直接访问（它们本来就是子模块，这里只是方便）。
+    · `AsyncClient` → `tdxdata.aio`（asyncio 只在真用异步时才加载）；
+    · `Client` / `set_default_date` / `client` 子模块 → `tdxdata.client`
+      （v0.4 性能：拆包后 `client` 连同 8 个 mixin 约 30ms import 成本，推迟到首次访问；
+      访问一次后写回模块 `__dict__`，之后是普通属性查找）。
+    · 同时也让 `tdxdata.indicator` / `tdxdata.limits` 这类子模块可以用
+      `tdxdata.indicator` 直接访问（它们本来就是子模块，这里只是方便）。
     """
     if name == "AsyncClient":
         from .aio import AsyncClient as _AC
 
         return _AC
+    if name in ("Client", "set_default_date", "client"):
+        import importlib
+
+        mod = importlib.import_module(".client", __name__)
+        if name == "client":
+            globals()[name] = mod
+            return mod
+        val = getattr(mod, name)
+        globals()[name] = val
+        return val
+    if name in ("CAPABILITIES", "INSTRUMENTS", "Capability", "by_instrument",
+                "describe", "capabilities_markdown", "invariants", "Violation"):
+        import importlib
+
+        sub = ".invariants" if name in ("invariants", "Violation") else ".capabilities"
+        mod = importlib.import_module(sub, __name__)
+        if name == "invariants":
+            val = mod
+        elif name == "capabilities_markdown":
+            val = mod.as_markdown_table
+        else:
+            val = getattr(mod, name)
+        globals()[name] = val
+        return val
     raise AttributeError("module %r has no attribute %r" % (__name__, name))
 
 
