@@ -95,7 +95,7 @@ _DEAD_PATH = os.path.join(_CATALOG_DIR, "dead_cmds.json")
 #: 负面留痕：**通道通（ErrorCode=0）但参数/数据未解**的 13 条（2026-12-21 实测）。
 #: 它们**不是产品**；`status()` 在产品化口径里把这一档排在 `verified` 之前。
 _CHANNEL_OK_PATH = os.path.join(_CATALOG_DIR, "channel_ok.json")
-#: 进这张表要满足**两种等价硬证据之一**（合计 **21 条**）：
+#: 进这张表要满足**下面这几种硬证据之一**（合计 **21 条**）：
 #: ① **双源一致**（19 条）：源 A = 线上抓包 `pcap_req_args.json` 的 `args_hex` 解码
 #:    + 包内的 `raw_args.json`，源 B = `api_catalog_usable.json[cmd]["body_form"]`，
 #:    两者相等且唯一才收；
@@ -106,6 +106,9 @@ _CHANNEL_OK_PATH = os.path.join(_CATALOG_DIR, "channel_ok.json")
 #:    `merge_fills.py` 的 `body_form = w.get("form")`，而 `w["form"]` 来自
 #:    `ctl_map` 的 `form` 字段（`fill_params.py` 记录时取 `e.get("form")`），
 #:    等于拿目录的猜测去"印证"目录，不是观测值。重放命中行数才是观测。
+#: ③ **unlock 分支真机实测出数**（1 条：`CWServ.ph_agf10_rdtc_bkztdb` = `call`，
+#:    2026-12-21 实测 `["001","603028","","",0]` → 23 行 × 2 列）：
+#:    抓包侧只有 `CallName` 信封（`ctl_map` 旧 `form` 是 `base`），实测证明必须 `call`。
 #: 素材都在**仓库外** `F:/TDX/raw/catalog/`（2026-10-31 快照，未随包分发）。
 #: 不是 802 条的缺省填充，也不是那 63 条单源 `body_form`（它与抓包有 12 条冲突）。
 _FORM_MEASURED_PATH = os.path.join(_CATALOG_DIR, "form_measured.json")
@@ -270,6 +273,10 @@ def form_measured_for(cmd):
        `merge_fills.py` 里 `body_form = w.get("form")`，而 `w["form"]` 来自
        `ctl_map` 的 `form` 字段 → 拿目录的猜测去"印证"目录。
        所以它是"两份不同性质证据（重放命中 vs 目录缺省）"，证据等级**高于**①。
+    ③ **unlock 分支真机实测出数**（1 条：`CWServ.ph_agf10_rdtc_bkztdb` = `call`）——
+       2026-12-21 实测参数 `["001","603028","","",0]` 拿到 **23 行 × 2 列**
+       （主题板块字典）。抓包侧只有 `CallName` 信封直通记录、`ctl_map` 旧 `form` 是
+       `base`；实测证明必须按 `call` 发。
 
     同一条命令抓到多种形态（说明服务端都收）、解码不出 JSON（protobuf 体）的都不作判据。
     素材都在**仓库外** `F:/TDX/raw/catalog/`（2026-10-31 快照，未随包分发）。
