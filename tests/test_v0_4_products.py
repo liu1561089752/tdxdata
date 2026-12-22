@@ -224,14 +224,22 @@ def test_bare_products_really_send_bare_body():
 
 
 def test_call_form_products_carry_the_catalog_annotation():
-    """`form=call` 的产品在目录里要标 `call`；`agf10_rdtc_bkztdb` 还有实测证据（会真发 call）。"""
-    for name in ("agf10_rdtc_bkztdb", "dzjy_kzzxq"):
-        cmd = NEW_PRODUCTS[name][0]
-        assert ctlmap.form_for(cmd) == "call", (cmd, ctlmap.form_for(cmd))
+    """`form=call` 的产品在目录里要标 `call`；`agf10_rdtc_bkztdb` 还有实测证据（会真发 call）。
+
+    `dzjy_kzzxq` 例外（QA 复核，2026-12-23）：unlock 实测 args_final 是 `{"Params":…}`（base）
+    并且出了 8×N 行 —— 目录原标 `call` 只有 tap JS 单源、没有实测证据，现按证据改成 `base`
+    （`form_measured.json` 仍 21 条不动，行为零变化：`body_of` 走 `CWServ.` 前缀规则本来发 base）。
+    """
     cmd = "CWServ.ph_agf10_rdtc_bkztdb"
-    assert ctlmap.form_measured_for(cmd) == "call"
+    assert ctlmap.form_for(cmd) == "call" and ctlmap.form_measured_for(cmd) == "call"
     got = json.loads(S.body_of(cmd, ["001", "603028", "", "", 0]))
     assert got["CallName"] == "ph_agf10_rdtc_bkztdb", got
+
+    cmd = "CWServ.ph_tdxdatacenter_dzjy_kzzxq"
+    assert ctlmap.form_for(cmd) == "base", ctlmap.form_for(cmd)
+    assert ctlmap.form_measured_for(cmd) is None
+    sent = json.loads(S.body_of(cmd, ["002", "123076", "0", 0, 0]))
+    assert "CallName" not in sent and sent["Params"] == ["002", "123076", "0", 0, 0], sent
 
 
 def test_new_products_are_listable_through_the_catalog_cache():

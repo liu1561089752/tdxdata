@@ -3712,7 +3712,7 @@
   },
   "CWServ.ph_tdxdatacenter_dzjy_kzzxq": {
    "ctl": 36,
-   "form": "call",
+   "form": "base",
    "params": [
     "001",
     "@code@",
@@ -3723,7 +3723,8 @@
    "verified": true,
    "probe_ok": true,
    "probe_cols": 0,
-   "probe_shape": ""
+   "probe_shape": "",
+   "form_note": "实测形态 base：unlock 2026-12-21 args_final={\"Params\":[\"002\",\"123076\",\"0\",0,0]} 出 8×N；旧 form=call 仅来自 tap JS（无实测证据）。form_measured 仍 21 条（不占名额）；body_of 走 CWServ 前缀规则本来就是 base，行为零变化"
   },
   "CWServ.ph_zqf10_zx_xggg": {
    "ctl": 25,

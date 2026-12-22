@@ -42,7 +42,7 @@
 | 16 | CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs | 40 | base | **P** | `gzzc_ggxq_gzzs` | `["@code@","3Y","1"]` | 2 表；`parse` 只回**主表** 728×4（p3=1..4 → PE/PB/PS/PCF） | 估值 |
 | 17 | DataAggregation.queryBigDataEffect | 36 | bare | **P** | `queryBigDataEffect` | `[{"year":2025,"timetype":"3"}]` | TQL 信封 → `parse` PASS；**`year` 必须是 int** | 其他 |
 | 18 | CWServ.ph_tdxdatacenter_cb_tjcb | 33 | base | **P** | `cb_tjcb` | `["001","@code@",""]` | 6×4（报告期清单）；子表号 003 → 5×1 | 财报 |
-| 19 | CWServ.ph_tdxdatacenter_dzjy_kzzxq | 36 | call | **P** | `dzjy_kzzxq` | `["002","@code@","0",0,0]` | 8×N | 新股与再融资 |
+| 19 | CWServ.ph_tdxdatacenter_dzjy_kzzxq | 36 | base（实测；旧标 call 仅 tap JS 单源） | **P** | `dzjy_kzzxq` | `["002","@code@","0",0,0]` | 8×N | 新股与再融资 |
 | 20 | CWServ.ph_agf10_gzfx | 22 | base | **P** | `agf10_gzfx` | `["@code@","1Y","PE"]` | 242×2（N002 日期 / N008 PE 值）；p2∈{1Y,3Y}×p3∈{PE,PB} | F10与个股资料 |
 | 21 | CWServ.ph_zt_lhb_sy_yzxq | 26 | base | **P** | `zt_lhb_sy_yzxq` | `["00402","","","",""]` | 1×3；**第 2 参必须空串**（传具体名 -1002） | 龙虎榜与两融 |
 | 22 | CWServ.ph_tdxdatacenter_tjcb_cwfx_cwbhqs | 42 | base | **P** | `tjcb_cwfx_cwbhqs` | `["00101","@code@","#date#"]` | 1×N；**必须显式 `date=`**（用当天日期 → 空表） | 其他 |

@@ -201,7 +201,8 @@ def test_stats_keeps_flag_semantics_and_adds_evidence_counts():
     assert s["with_params"] == 527
     assert s["verified"] == 546          # ctl_map 的布尔标记（历史口径）
     assert set(s["forms"]) <= {"base", "call", "bare", "obj", "pb_raw"}
-    assert s["forms"] == {"base": 779, "call": 12, "bare": 10, "pb_raw": 1}
+    # QA 复核后 dzjy_kzzxq 的 form 由未实测的 call 改为有实测证据的 base（780/11）
+    assert s["forms"] == {"base": 780, "call": 11, "bare": 10, "pb_raw": 1}
     # 新增证据计数，与布尔标记分开口径
     assert s["verified_rows"] == 422
     assert s["dead"] == 39
