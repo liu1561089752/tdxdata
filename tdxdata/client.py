@@ -1597,16 +1597,6 @@ class Client:
         # transport+retry/switch → codec → 建容器 → 盖 Provenance → log 全在里面），
         # `get()` 是它的语义层加厚（时效判定需要 data_date/prev_trade_date，
         # `_fetch` 的 judge(info) 形态表达不了，故留在 `_describe_product`）。
-        # 产品表是**正向证据**（实测出数）：若某产品命令同时还在 dead 名单里
-        # （v0.4 的 `tjcb_sy`：unlock 2026-12-21 实测 20×8，而 2026-10-31 的负证据
-        # 快照仍标"未实现"；见 docs/productization-mapping-v0.4.md §5），
-        # 按「正向证据优先」放行 —— 否则这 1 条产品永远取不到数。
-        # 只认**真实 dead 记录**（`ctlmap.dead_for(cmd)` 非空），只影响 `get()` 通路；
-        # 非产品命令的 dead 闸不变（`call_cmd()` / `call()` 照拦），
-        # 测试里 monkeypatch `tier_for` 造的"假 dead"也仍按默认拦住
-        # （tests/test_dead_cmds.py::test_get_allow_dead_transparent）。
-        if ctlmap.dead_for(spec["cmd"]) is not None:
-            allow_dead = True
         table = self.call(spec["cmd"], spec["ctl"], params,
                           allow_empty=allow_empty, allow_dead=allow_dead)
         table.domain = spec.get("domain", "")

@@ -22,8 +22,9 @@ def test_cli_doctor_json_and_text(capsys):
     assert payload["products"] == 525
     assert payload["pb_products"] == 50
     # v0.4 合入 unlock 分支：ctl_map 800 → 802（+2 条目录外命令）、dead 37 → 40（+3 条旧名/备用名）
+    # T07b：`tjcb_sy` 实测证伪移出 dead → 39
     assert payload["ctl_map"]["total"] == 802
-    assert payload["tiers"]["dead"] == 40
+    assert payload["tiers"]["dead"] == 39
 
     assert cli.main(["doctor"]) == 0
     text = capsys.readouterr().out
@@ -61,7 +62,7 @@ def test_cli_cmds_status_includes_channel_ok(capsys):
 
     assert cli.main(["cmds", "--status", "dead", "--limit", "0", "--json"]) == 0
     dead = json.loads(capsys.readouterr().out)
-    assert len(dead) == 40
+    assert len(dead) == 39
     assert all(it["status"] == "dead" for it in dead)
 
     assert cli.main(["cmds", "--status", "all", "--limit", "0", "--json"]) == 0
@@ -87,13 +88,17 @@ def test_cli_products_status_filter(capsys):
     assert cli.main(["products", "--pb", "--status", "channel_ok", "--limit", "0", "--json"]) == 0
     assert json.loads(capsys.readouterr().out) == []
 
-    # dead 口径冲突留痕：表格产品里 1 条（tjcb_sy）、PB 里 1 条（cwsearch）
+    # T07b 后表格产品里已无 dead 条目（`tjcb_sy` 移入 verified）；PB 里仍 1 条（cwsearch）
     assert cli.main(["products", "--status", "dead", "--limit", "0", "--json"]) == 0
-    dead_products = json.loads(capsys.readouterr().out)
-    assert [it["name"] for it in dead_products] == ["tjcb_sy"], dead_products
+    assert json.loads(capsys.readouterr().out) == []
     assert cli.main(["products", "--pb", "--status", "dead", "--limit", "0", "--json"]) == 0
     dead_pb = json.loads(capsys.readouterr().out)
     assert [it["name"] for it in dead_pb] == ["cwsearch"], dead_pb
+    # `tjcb_sy` 现归 verified
+    assert cli.main(["products", "--status", "verified", "--search", "tjcb_sy",
+                     "--limit", "0", "--json"]) == 0
+    names = [it["name"] for it in json.loads(capsys.readouterr().out)]
+    assert "tjcb_sy" in names, names
 
 
 def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):

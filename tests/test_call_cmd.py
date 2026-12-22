@@ -362,23 +362,25 @@ def test_probe_ok_allow_empty_returns_empty_table():
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# 六、v0.4 偏差：产品表 vs dead 快照冲突时，产品通路按正向证据放行
+# 六、T07b 回归：`tjcb_sy` 已移出 dead → `get()` / `call_cmd()` 均放行
 # ══════════════════════════════════════════════════════════════════════════
-def test_product_command_is_not_blocked_by_stale_dead_entry():
-    """`tjcb_sy`（unlock 实测 20×8）同时还在 2026-10-31 的 dead 快照里。
-
-    产品表 = 正向证据：`get()` 必须放行（否则 525 条里有一条永远取不到数）。
-    记录在 `docs/productization-mapping-v0.4.md` §5；非产品命令的 dead 闸不变。
-    """
+def test_tjcb_sy_is_not_blocked_by_dead_gate_anymore():
+    """`tjcb_sy`（unlock 实测 20×8）已从 dead 移入 verified：`get()` 与 `call_cmd()` 都放行。"""
     from tdxdata import client as CL
 
     cmd = "CWServ.ph_tdxdatacenter_tjcb_sy"
-    assert ctlmap.tier_for(cmd) == "dead", "夹具假设变了：%s 不在 dead 快照里" % cmd
+    assert ctlmap.status(cmd) == "verified"
+    assert ctlmap.dead_for(cmd) is None
+
     c = _client()
     c._products = CL._catalog()["products"]
     ds = c.get("tjcb_sy")
     assert ds.table.cmd == cmd
     assert len(c._sess.calls) == 1, "get() 应当真的发一次请求"
+
+    c2 = _client()
+    c2.call_cmd(cmd)
+    assert len(c2._sess.calls) == 1, "call_cmd() 也应当放行"
 
 
 # ══════════════════════════════════════════════════════════════════════════

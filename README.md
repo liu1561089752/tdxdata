@@ -459,7 +459,7 @@ with tdxdata.Client() as c:
 * `code=` / `date=` / `extra=` 只填**目录模板里的占位符** —— 只对模板里**真有**占位符的命令生效（如示例二那条；`CWServ.ph_agf10_gsjj` 的模板是 `["00201","600303","0"]`，对它传 `code=` 是空操作）；`params=` 一给就完全用它（模板不参与）。⚠️ 少数命令（`catalog` 里 25 条）的参数是**抓包样本值**：里面的标的代码/日期是抓包当时的现场值，不是通用默认值 —— 要换标的就显式传 `params=`。
 * `{{searchText}}` 是 App 端 JS 模板语法，本库不填 —— 自己给 `extra` 或 `params`。
 * 命令不在目录：抛 `NotSupportedError`（消息里列同前缀的相近命令，不做编辑距离）。
-* `dead` 档（**服务端连响应都没有**：0 字节回包 / 连接被掐）：**发请求之前**就抛 `NotSupportedError`，一个字节都不发；名单源自 2026-10-31 的**静态快照**（`not_in_app.json`，不等于 104 实测），2026-11-20 三轮真机复核后由 184 条压到 **37 条**，移出的 147 条（凡服务端回过任何业务码的都算「已实现」）逐条记在 `tdxdata/_engine/catalog/revived_cmds.json`；确实要试一次就传 `allow_dead=True`。
+* `dead` 档（**服务端连响应都没有**：0 字节回包 / 连接被掐）：**发请求之前**就抛 `NotSupportedError`，一个字节都不发；名单源自 2026-10-31 的**静态快照**（`not_in_app.json`，不等于 104 实测），2026-11-20 三轮真机复核后由 184 条压到 **37 条**，2026-12-22 合入 unlock 分支 +3 条旧名/备用名后再移出实测证伪的 `tjcb_sy`（20×8）→ **39 条**，移出的 147 条（凡服务端回过任何业务码的都算「已实现」）逐条记在 `tdxdata/_engine/catalog/revived_cmds.json`；确实要试一次就传 `allow_dead=True`。
 * 通道通但 0 行：抛 `EmptyResult`（`probe_ok` 档的消息会写明"接口可达、不是命令坏"）；只要空表就传 `allow_empty=True`。
 
 命令清单：`tdxdata.ctlmap.names()`；某条命令的三档状态：`tdxdata.ctlmap.tier_for(cmd)`（`verified` / `probe_ok` / `dead` / `None`）。

@@ -163,11 +163,11 @@ def test_tier_for_four_states():
     counts = {}
     for n in ctlmap.names():
         counts[ctlmap.tier_for(n)] = counts.get(ctlmap.tier_for(n), 0) + 1
-    # 合入 unlock 分支后的实测基数：表 802 条、verified.json 421、dead_cmds 40、probe_ok 52
-    assert counts.get("verified") == 421, counts
-    assert counts.get("dead") == 40, counts
+    # 合入 unlock 分支后的实测基数：表 802 条、verified.json 422（T07b +tjcb_sy）、dead_cmds 39、probe_ok 52
+    assert counts.get("verified") == 422, counts
+    assert counts.get("dead") == 39, counts
     assert counts.get("probe_ok") == 52, counts
-    assert counts.get(None) == 802 - 421 - 40 - 52, counts
+    assert counts.get(None) == 802 - 422 - 39 - 52, counts
 
 
 def test_tier_positive_evidence_beats_dead():
@@ -203,20 +203,20 @@ def test_stats_keeps_flag_semantics_and_adds_evidence_counts():
     assert set(s["forms"]) <= {"base", "call", "bare", "obj", "pb_raw"}
     assert s["forms"] == {"base": 779, "call": 12, "bare": 10, "pb_raw": 1}
     # 新增证据计数，与布尔标记分开口径
-    assert s["verified_rows"] == 421
-    assert s["dead"] == 40
+    assert s["verified_rows"] == 422
+    assert s["dead"] == 39
     assert s["form_measured"] == 21
     assert s["channel_ok"] == 13         # channel_ok.json（通道通但未出数，不是产品）
 
 
 def test_catalog_evidence_files_shape():
-    """四份证据文件的条数与字段形状（判据：421 / 40 / 21 / 13；dead 184 → 37 → 40）。"""
+    """四份证据文件的条数与字段形状（判据：422 / 39 / 21 / 13；dead 184 → 37 → 40 → 39）。"""
     verified = _sidecar("verified.json")
     dead = _sidecar("dead_cmds.json")
     measured = _sidecar("form_measured.json")
 
-    assert len(verified) == 421
-    assert len(dead) == 40
+    assert len(verified) == 422
+    assert len(dead) == 39
     assert len(measured) == 21
     assert len(ctlmap._channel_ok()) == 13
 
@@ -224,8 +224,9 @@ def test_catalog_evidence_files_shape():
         assert set(rec) == {"rows", "cols", "params", "checked_at"}, (cmd, sorted(rec))
         assert isinstance(rec["rows"], int) and rec["rows"] > 0, cmd
         assert isinstance(rec["cols"], int) and rec["cols"] >= 0, cmd
-        # 2026-10-31 = 第 1 批（414 条）；2026-11-01 = 真机复验复活的 7 条产品命令
-        assert rec["checked_at"] in {"2026-10-31", "2026-11-01"}, (cmd, rec["checked_at"])
+        # 2026-10-31 = 第 1 批（414 条）；2026-11-01 = 真机复验复活的 7 条产品命令；
+        # 2026-12-22 = T07b 补录 unlock 实测的 `tjcb_sy`（20×8）
+        assert rec["checked_at"] in {"2026-10-31", "2026-11-01", "2026-12-22"}, (cmd, rec["checked_at"])
         assert "args_hex" not in json.dumps(rec, ensure_ascii=False), cmd
 
     with_alt = set()
@@ -463,3 +464,17 @@ def test_wrapped_capture_sample_passes_through_body_of_unchanged():
         # 4) 逐字节等价：直通就是直通，不带任何改写
         assert got == sample, (cmd, got, sample)
 
+
+def test_tjcb_sy_is_verified_not_dead():
+    """T07b：`CWServ.ph_tdxdatacenter_tjcb_sy` 已移出 dead，实测证据入 verified.json。
+
+    unlock 2026-12-21 实测 20×8（已入产品 `tjcb_sy`）；2026-10-31 的旧死记录证伪，
+    dead 40→39、verified_rows 421→422；`status()` 为 `verified` 而非 `dead`。
+    """
+    cmd = "CWServ.ph_tdxdatacenter_tjcb_sy"
+    assert ctlmap.status(cmd) == "verified"
+    assert ctlmap.tier_for(cmd) == "verified"
+    assert ctlmap.dead_for(cmd) is None
+    rec = ctlmap._verified().get(cmd)
+    assert rec is not None and rec["rows"] == 20 and rec["cols"] == 8, rec
+    assert cmd not in _sidecar("dead_cmds.json")

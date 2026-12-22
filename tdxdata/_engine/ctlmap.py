@@ -32,10 +32,11 @@
 
 三档状态与形态证据（边车文件，缺了也照常 import）
 --------------------------------------------------
-* `catalog/verified.json` —— 421 条实测 `rows>0` 的「已验证有数据」证据 → `tier_for()`
-* `catalog/dead_cmds.json` —— 40 条「服务端无响应（0 字节回包 / 连接被掐）」 → `tier_for()`
+* `catalog/verified.json` —— 422 条实测 `rows>0` 的「已验证有数据」证据 → `tier_for()`
+* `catalog/dead_cmds.json` —— 39 条「服务端无响应（0 字节回包 / 连接被掐）」 → `tier_for()`
   （191 →（2026-11-01 复验 7 条产品命令有数据）184 →（2026-11-20 两轮复核：凡服务端
-  回了任何业务码的都算已实现）37 →（2026-12-22 合入 unlock 分支 +3 条旧名/备用名）40；
+  回了任何业务码的都算已实现）37 →（2026-12-22 合入 unlock 分支 +3 条旧名/备用名）40
+  →（T07b：`tjcb_sy` 已由 unlock 实测 20×8 证伪，移入 verified.json）39；
   移出的 147 条逐条记在 `catalog/revived_cmds.json`）
 * `catalog/form_measured.json` —— 21 条**有硬证据**的实测请求体形态 → `form_measured_for()`
   （门槛是"两种等价硬证据之一"，见 `form_measured_for()` docstring：
@@ -571,13 +572,14 @@ def stats():
 
     * `"verified"` —— `ctl_map.json` 里的**布尔标记** `verified: true`（546 条）。
       历史口径：当时确认 ctl 打对了并且实测取到过数据。
-    * `"verified_rows"` —— `verified.json` 的条数（**421** 条）：带 `rows`/`cols`
+    * `"verified_rows"` —— `verified.json` 的条数（**422** 条）：带 `rows`/`cols`
       实际数值的「已验证有数据」证据，比布尔标记严（要能指到行数）。
     * `"dead"` —— `dead_cmds.json` 的条数（**40** 条）：实测**服务端连响应都没有**
       （0 字节回包 / 连接被掐），状态判不了。
       （2026-11-01 复验 7 条产品命令有数据 → 191 → 184；2026-11-20 两轮复核再移出
       147 条「服务端其实有响应」的误判项 → 184 → 37；2026-12-22 合入 unlock 分支
-      +3 条旧名/备用名 → 40，逐条见 `catalog/revived_cmds.json` 与 `dead_cmds.json`。）
+      +3 条旧名/备用名 → 40，T07b 移出 `tjcb_sy`（unlock 实测 20×8）→ 39，逐条见
+      `catalog/revived_cmds.json` 与 `dead_cmds.json`。）
     * `"channel_ok"` —— `channel_ok.json` 的条数（**13** 条）：通道通但未出数（不是产品）。
       （`status()` 的状态分布**不进**本函数：这里只报这一份条数，别往里加新键。）
     * `"form_measured"` —— `form_measured.json` 的条数（**21** 条）：有硬证据的形态。
@@ -610,8 +612,8 @@ def tier_for(cmd):
 
     判定顺序是**硬约定**（正向证据优先）：
 
-    1. `"dead"`     —— 在 `dead_cmds.json` 里（40 条：服务端无响应 / 连接被掐）；
-    2. `"verified"` —— 在 `verified.json` 里（421 条：实测 `rows>0`，有具体行数证据）；
+    1. `"dead"`     —— 在 `dead_cmds.json` 里（39 条：服务端无响应 / 连接被掐）；
+    2. `"verified"` —— 在 `verified.json` 里（422 条：实测 `rows>0`，有具体行数证据）；
     3. `"probe_ok"` —— `ctl_map.json` 的 `probe_ok` 为真，且上面两档都没占（52 条）；
     4. `None`       —— 其余（含不在 802 条表里的命令）。**不造第四档。**
 
@@ -631,7 +633,7 @@ def tier_for(cmd):
     📍 名单从哪来（**排障只看包内生成物**）：死名单的素材是**仓库外**的
     `F:/TDX/raw/catalog/not_in_app.json`（2026-10-31 实机快照，**未随包分发**，
     包里 `catalog/` 下没有这个文件）；随包的是**生成物**
-    `tdxdata/_engine/catalog/dead_cmds.json`（40 条 = 该快照 238 条减去实测有响应的命令 + unlock 分支 3 条旧名/备用名）。
+    `tdxdata/_engine/catalog/dead_cmds.json`（39 条 = 该快照 238 条减去实测有响应的命令 + unlock 分支 3 条旧名/备用名 - `tjcb_sy`）。
     同理 `verified.json` 的素材 `verified_working.json` 也在仓库外。
     所以：**`dead_cmds.json` / `verified.json` 才是包内可查的真相源**，
     别按 `not_in_app.json` 去包内找。
@@ -688,9 +690,9 @@ def status(cmd):
 
     判定顺序是硬约定，**负证据优先**：
 
-    1. `"dead"`       —— 在 `dead_cmds.json` 里（40 条：服务端无响应 / 旧名 / 备用名）；
+    1. `"dead"`       —— 在 `dead_cmds.json` 里（39 条：服务端无响应 / 旧名 / 备用名）；
     2. `"channel_ok"` —— 在 `channel_ok.json` 里（13 条：通道通但未出数）；
-    3. `"verified"`   —— 在 `verified.json` 里（421 条）**或** `ctl_map[cmd].verified` 为真。
+    3. `"verified"`   —— 在 `verified.json` 里（422 条）**或** `ctl_map[cmd].verified` 为真。
        （两处口径都要认：`verified.json` 要能指到行数，`ctl_map` 的布尔是历史标记，
        见模块 docstring；合并后 ctl_map 布尔 546 条）
     4. `"probe_ok"`   —— `ctl_map[cmd].probe_ok` 为真（57 条里未被上面几档占的）；

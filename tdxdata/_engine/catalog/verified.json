@@ -2658,6 +2658,15 @@
   ],
   "rows": 198
  },
+ "CWServ.ph_tdxdatacenter_tjcb_sy": {
+  "checked_at": "2026-12-22",
+  "cols": 8,
+  "params": [
+   "00101",
+   "1"
+  ],
+  "rows": 20
+ },
  "CWServ.ph_tdxdatacenter_tjcb_xqydb": {
   "checked_at": "2026-10-31",
   "cols": 4,
