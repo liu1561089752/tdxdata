@@ -4,6 +4,9 @@
 
 * `gate.py`：**11 条质量门禁**的唯一入仓实现（`python tools/gate.py`）；
 * `catalog/`：第 4/5 条门禁的证据源（接口目录的留档副本）；
+* `check_imports.py`：`tdxdata/_client/` 的**依赖方向体检**（纯 ast，零 import）：
+  `_client/*` 不得反向 import `tdxdata.client`、mixin 之间不得互相 import、`helpers.py` 是叶子、
+  `__init__.py` 只做包标记、以 `client.py` 为根的图无环（`python tools/check_imports.py`，0 违规时退出码 0）；
 * `verify_pending.py`：把「只能真机才能定」的几类遗留项列成清单的核对工具
   （**默认 dry-run 不联网**，加 `--run` 才真连；只报告、不改任何数据文件）。
 

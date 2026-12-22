@@ -292,3 +292,36 @@ def test_templates_patch_target_lives_in_client_namespace(monkeypatch):
     got = client_mod._templates()
     assert got is client_mod._CMD_TEMPLATES
     assert got, "模板索引不该为空"
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 七、依赖体检脚本（tools/check_imports.py）自己也得是绿的
+# ══════════════════════════════════════════════════════════════════════════
+def test_check_imports_script_reports_zero_violations():
+    """`tools/check_imports.py`（T22）跑在本仓库上必须 0 违规、退出码 0。"""
+    import subprocess
+    import sys
+
+    script = os.path.join(_ROOT, "tools", "check_imports.py")
+    proc = subprocess.run([sys.executable, script], capture_output=True,
+                          text=True, cwd=_ROOT)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "违规 0 条" in proc.stdout, proc.stdout
+
+
+def test_every_function_in_client_package_has_a_docstring():
+    """`_client/*.py` 里的函数/类（含 mixin 方法）必须逐个带 docstring（T22 判据）。"""
+    missing = []
+    for fname in CLIENT_PKG_MODULES:
+        path = os.path.join(_CLIENT_PKG, fname)
+        tree = ast.parse(open(path, encoding="utf-8").read(), filename=path)
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                if not ast.get_docstring(node):
+                    missing.append("%s:%s" % (fname, node.name))
+            if isinstance(node, ast.ClassDef):
+                for sub in node.body:
+                    if isinstance(sub, ast.FunctionDef) \
+                            and not ast.get_docstring(sub):
+                        missing.append("%s:%s.%s" % (fname, node.name, sub.name))
+    assert not missing, missing

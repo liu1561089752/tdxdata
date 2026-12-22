@@ -253,6 +253,7 @@ def _breadth_unknown_msg(code) -> str:
         "若它确实是价格序列，直接用 `get_bars()`。" % (known, code))
 
 def _f(v, default: float = 0.0) -> float:
+    """宽松的 `float()`：转不动（`None` / 空串 / 垃圾）就回 `default`，绝不抛。"""
     try:
         return float(v)
     except (TypeError, ValueError):
