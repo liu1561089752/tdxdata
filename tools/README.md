@@ -6,6 +6,7 @@
 * `catalog/`：第 4/5 条门禁的证据源（接口目录的留档副本）；
 * `bench.py`：离线性能基准（v0.4 §5.1 七项指标）+ 0.3.0 基线 `bench_baseline_0.3.0.json`：
   `--save/--compare/--only/--root/--strict/--importtime`（`tests/test_bench_smoke.py` 守）；
+* `verify_v0_4.py`：**v0.4 收口对账**（T33）——45/13/3、产品/目录/文档计数的一次性只读核对（`python3 tools/verify_v0_4.py`）；
 * `verify_release.py`：**发布产物校验**（T32）——把 `dist/tdxdata-*.whl` 装进临时 venv，断言版本 0.4.0 / 无运行期依赖 / 525·50 产品 / py.typed / 9 个 catalog json / CLI；构建命令与完整发布流程见 `docs/RELEASE.md`；
 * `check_imports.py`：`tdxdata/_client/` 的**依赖方向体检**（纯 ast，零 import）：
   `_client/*` 不得反向 import `tdxdata.client`、mixin 之间不得互相 import、`helpers.py` 是叶子、
