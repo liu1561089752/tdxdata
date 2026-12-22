@@ -97,7 +97,7 @@ def _catalog() -> dict:
     逻辑在 `_client.catalog._read_catalog()`；缓存本体 `_CATALOG` 与路径 `_DATA`
     留在本模块 —— 测试 monkeypatch 的正是这两个名字（patch 目标不搬家）。
     """
-    return _read_catalog(_CATALOG, _DATA)
+    return _read_catalog(_CATALOG, _DATA, _CMD_TEMPLATES)
 
 #: 「命令名 → 参数模板」索引（懒建一次，之后 O(1)）。
 #: 别在每次取数时线性扫 502 条产品 —— 那是每请求 40 µs 的白烧。
@@ -105,8 +105,14 @@ _CMD_TEMPLATES: dict = {}
 
 
 def _templates() -> dict:
-    """把台账里"参数是位置数组"的产品收成 `{cmd: params}`（只读，勿改）。"""
-    return _build_templates(_catalog(), _CMD_TEMPLATES)
+    """把台账里"参数是位置数组"的产品收成 `{cmd: params}`（只读，勿改）。
+
+    正常路径下 `_catalog()` 第一次读台账时**已经顺手建好**（一趟遍历两个用途，T25）；
+    这里的懒建只在 `_CMD_TEMPLATES` 被单独清空（测试）时兜底。
+    """
+    if not _CMD_TEMPLATES:
+        _build_templates(_catalog()["products"], _CMD_TEMPLATES)
+    return _CMD_TEMPLATES
 
 
 class Client(_DcApiMixin, _CatalogMixin, _GuardMixin, _StateMixin,

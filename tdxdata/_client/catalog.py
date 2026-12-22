@@ -7,59 +7,48 @@
 """
 from __future__ import annotations
 
-import dataclasses
 import json
 import os
-import threading
-import time
-import warnings
-from collections.abc import Iterable, Iterator
-from datetime import date, datetime
-from typing import Any
 
-from .. import _core, errors, series_kinds, symbols, timeliness
-from .. import _logging as _logging_mod
-from .._engine import ctlmap
-from .._engine import pacer as _pacer_mod
-from ..calendar import TradeCalendar
-from ..master import SecMaster
-from ..sections.macro import Macro as _Macro
-from ..enums import Adjust, KlinePeriod, Status
-from ..models import (
-    Bar, Bars, Dataset, MinutePoint, Minutes, ProductInfo, Provenance,
-    Quote, Quotes, Table, Tick, Ticks, ClockSource,
-)
-from ..timeliness import FINAL_CUTOFF_HHMM, NowInfo
+from .. import errors
+from ..models import ProductInfo
 from . import helpers as _h
 
 
-def _read_catalog(cat: dict, data_path: str) -> dict:
+def _read_catalog(cat: dict, data_path: str, templates: dict | None = None) -> dict:
     """读一次 `products.json` 填进 `cat` 并返回（**进程级只读缓存**，ENG-014）。
 
     502 条产品规格随包发布、运行期不会变，所以"每个 Client 重读一次"是纯浪费
     （77 KB + 一次 JSON 解析 ≈ 1.5 ms/实例）。返回值里的两个 dict **不许原地修改**。
     缓存本体（`_CATALOG`）/ 路径（`_DATA`）留在 `tdxdata.client` —— 那是测试
     monkeypatch 的命名空间（patch 目标不搬家），本函数只按传入的对象干活。
+
+    `templates` 给了就**顺手建好**「命令 → 参数模板」索引（v0.4 T25）：旧实现是
+    "读完台账，等第一次 `_templates()` 再扫一遍 525 条"，两次遍历同一份数据。
+    合到一趟只多 1 个循环体，省掉第二次遍历与一次"要不要建"的判断。
     """
     if not cat:
         if not os.path.exists(data_path):
             raise errors.TdxError("产品数据缺失：%s" % data_path)
         with open(data_path, encoding="utf-8") as f:   # 必须 with：裸 open 会漏句柄
             payload = json.load(f)
-        cat["products"] = payload.get("products", {})
+        products = payload.get("products", {})
+        cat["products"] = products
         cat["pb_products"] = payload.get("pb_products", {})
+        if templates is not None:
+            _build_templates(products, templates)
     return cat
 
 
-def _build_templates(cat: dict, templates: dict) -> dict:
+def _build_templates(products: dict, templates: dict) -> dict:
     """把台账里"参数是位置数组"的产品收成 `{cmd: params}`（只读，勿改）。
 
     索引本体（`_CMD_TEMPLATES`）留在 `tdxdata.client`（同样是 patch 目标不搬家）；
-    别在每次取数时线性扫 502 条产品 —— 那是每请求 40 µs 的白烧。
+    别在每次取数时线性扫 525 条产品 —— 那是每请求 40 µs 的白烧。
     """
     if not templates:
         try:
-            for _spec in cat["products"].values():
+            for _spec in products.values():
                 cmd = _spec.get("cmd")
                 params = _spec.get("params")
                 if cmd and isinstance(params, list):

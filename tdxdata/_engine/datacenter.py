@@ -207,7 +207,9 @@ def unwrap(buf: bytes) -> list[bytes]:
     先按 HDR_RE 找 {"Length": "N"} 定位包体，找不到再按 0x78 的 zlib 魔数扫。
     """
     out: list[bytes] = []
-    if not buf:
+    # 快路径（v0.4 T25）：`{"Length": "N"}` 头最短 16 字节、合法 zlib 帧（2 头 + 压缩体 +
+    # 4 校验）也不可能短于 8 字节 —— 不足 8 字节连一次正则都不用跑。
+    if len(buf) < 8:
         return out
     pos = 0
     while True:
@@ -342,7 +344,14 @@ def _try_zlib(blob: bytes):
 
     返回 `None` = "不是 zlib / 解不出"（探测语义，调用方继续找别的包体边界）；
     超硬上限则抛 `ProtocolError` —— 那是攻击/畸形，不该被当成"猜错"。
+
+    2 字节魔数快判（v0.4 T25）：`unwrap()` 每个包体候选偏移（最多 13 个）都要试一次，
+    而"解压器遇到非 zlib 输入"是**抛异常**（经 `zliblimit.inflate_limited` 包着）——Python 里
+    一次异常的代价比一次位与判贵两个数量级。zlib 头的 CM（压缩方法）恒为 8（deflate），
+    就在首字节低 4 位 —— 先看这一位，挡掉绝大多数无效尝试，且**不会误拒**合法流。
     """
+    if len(blob) < 2 or (blob[0] & 0x0F) != 8:
+        return None
     try:
         t = zliblimit.inflate_limited(blob, context="按 0x78 魔数扫到的")
         return t if len(t) > 1 else None
