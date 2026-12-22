@@ -142,8 +142,10 @@ def check() -> list:
     prod_cmds = {str(s.get("cmd", "")) for s in products.values()}
     pb_cmds = {str(s.get("cmd", "")) for s in pb_products.values()}
     ctl_map = _load(CTL_MAP).get("commands", {})
-    no_entry, multi, bad_ctl = [], [], []
+    no_entry, multi, bad_ctl, bad_status = [], [], [], []
     for cmd in by_status.get("VERIFIED", []):
+        if ctlmap.status(cmd) != "verified":
+            bad_status.append((cmd, ctlmap.status(cmd)))
         hits = []
         if cmd in prod_cmds:
             hits.append("products")
@@ -164,9 +166,9 @@ def check() -> list:
         got_ctl = ctlmap.ctl_for(cmd)
         if want_ctl is not None and got_ctl != want_ctl:
             bad_ctl.append((cmd, want_ctl, got_ctl))
-    add("45 条 VERIFIED 各有主入口（双入口仅 bkf10_cpbd）",
-        not no_entry and not multi,
-        "无入口=%s 多入口=%s" % (no_entry, multi))
+    add("45 条 VERIFIED 各有主入口（双入口仅 bkf10_cpbd）且 status()==verified",
+        not no_entry and not multi and not bad_status,
+        "无入口=%s 多入口=%s status≠verified=%s" % (no_entry, multi, bad_status))
     add("registry.ctl_verified == ctlmap.ctl_for(cmd)",
         not bad_ctl, "不符=%s" % (bad_ctl,))
     add("7 条具名方法命令不在产品表里",

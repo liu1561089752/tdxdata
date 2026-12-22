@@ -719,6 +719,12 @@ def status(cmd):
     3. `"verified"`   —— 在 `verified.json` 里（422 条）**或** `ctl_map[cmd].verified` 为真。
        （两处口径都要认：`verified.json` 要能指到行数，`ctl_map` 的布尔是历史标记，
        见模块 docstring；合并后 ctl_map 布尔 546 条）
+       **外加** `ctl_map[cmd].verified_evidence` 非空——unlock registry 的 45 条 VERIFIED 里
+       有 5 条（`gzzc_ggxq_gzzs` / `queryBigDataEffect` / `queryRecommendedKeywords` /
+       `agf10_slsqy` / `phbkf10_cpbd`）既没有 `verified` 布尔（保住 546 口径）也没进
+       `verified.json`（保住 422 口径），但 registry 记着 2026-12-21 实测出数；只在
+       `ctl_map` 的这条记录上挂 `verified_evidence` 出处，`status()` 认它 → `cmds --status verified`
+       能把 45 条 VERIFIED 产品全列出来（不改既有两个计数）。
     4. `"probe_ok"`   —— `ctl_map[cmd].probe_ok` 为真（57 条里未被上面几档占的）；
     5. `None`         —— 其余（含不在 802 条表里的命令）。**不造新档。**
 
@@ -739,7 +745,7 @@ def status(cmd):
     if cmd in _verified():
         return "verified"
     rec = _load().get(cmd)
-    if rec is not None and rec.get("verified"):
+    if rec is not None and (rec.get("verified") or rec.get("verified_evidence")):
         return "verified"
     if rec is not None and rec.get("probe_ok"):
         return "probe_ok"
