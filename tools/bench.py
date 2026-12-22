@@ -321,7 +321,7 @@ def importtime_profile(root: str, top: int = 15) -> dict:
     proc = subprocess.run(
         [sys.executable, "-X", "importtime", "-c", "import tdxdata"],
         cwd=root, env=env, capture_output=True)
-    total_us = 0
+    total_us = 0            # `tdxdata` 自己的**累计** import 时间（不含解释器启动）
     rows = []
     for line in proc.stderr.decode("utf-8", "replace").splitlines():
         if not line.startswith("import time:"):
@@ -332,11 +332,12 @@ def importtime_profile(root: str, top: int = 15) -> dict:
             continue
         try:
             self_us = int(parts[0].strip())
+            cum_us = int(parts[1].strip())
         except ValueError:
             continue
         name = parts[2].strip()
         if name == "tdxdata":
-            total_us = self_us
+            total_us = cum_us
         if name.startswith("tdxdata"):
             rows.append((self_us, name))
     rows.sort(reverse=True)

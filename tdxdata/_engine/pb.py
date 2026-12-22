@@ -29,10 +29,20 @@ WIRE_VARINT, WIRE_64, WIRE_LEN, WIRE_32 = 0, 1, 2, 5
 
 
 def read_varint(buf, pos):
-    """读 varint，返回 (值, 新位置)。"""
+    """读 varint，返回 (值, 新位置)。
+
+    热点（v0.4 T26）：`decode_message` 每解一个字段都要调它两次，其中**绝大多数是
+    单字节**（字段号/tag 与短长度）。所以第 1 个字节走快路径直接返回，不进循环；
+    `len(buf)` 提到循环外（旧写法每轮都调一次 `len`）。
+    """
+    n = len(buf)
+    if pos < n:
+        b = buf[pos]
+        if b < 0x80:                    # 单字节 varint（最常见）：一次取字节就完事
+            return b, pos + 1
     val = 0
     shift = 0
-    while pos < len(buf):
+    while pos < n:
         b = buf[pos]
         pos += 1
         val |= (b & 0x7F) << shift
@@ -73,15 +83,45 @@ def write_varint(val):
             return bytes(out)
 
 
-def _looks_text(raw):
-    """判断一段字节是否像 UTF-8 文本。"""
+#: ASCII 可打印字符集（含 `\r\n\t`）：`_text_of` 的快路径用它做 C 级 `bytes.translate` 判。
+_TEXT_OK = bytes(range(0x20, 0x7F)) + b"\r\n\t"
+
+
+def _text_of_impl(raw):
+    """`raw` 是文本就返回解出的 `str`，否则 `None`（= 交给子消息解码）。
+
+    判据与旧 `_looks_text` 逐字相同（UTF-8 可解 且 每个字符可打印 / `\r\n\t`），
+    但**只解一次码**：旧写法 `_looks_text(raw)` 判完，`decode_message` 又
+    `raw.decode("utf-8")` 一遍 —— 热路径上白做一次解码。
+
+    纯 ASCII 走 C 级快路径（v0.4 T26）：`bytes.translate(None, _TEXT_OK)` 把
+    "可打印 ASCII" 全删掉，剩下空就是全可打印 —— 比逐字符 `isprintable()` 的
+    生成器快一个数量级（非 ASCII 仍走逐字符，语义不变）。
+    """
     if not raw:
-        return False
+        return None
+    if raw.isascii():
+        if raw.translate(None, _TEXT_OK):
+            return None
+        return raw.decode("utf-8")
     try:
         t = raw.decode("utf-8")
     except UnicodeDecodeError:
-        return False
-    return all(c.isprintable() or c in "\r\n\t" for c in t)
+        return None
+    for c in t:
+        if not (c.isprintable() or c in "\r\n\t"):
+            return None
+    return t
+
+
+def _text_of(raw):
+    """`_text_of_impl` 的公开（模块级）名字：`decode_message` 里绑的是局部名。"""
+    return _text_of_impl(raw)
+
+
+def _looks_text(raw):
+    """判断一段字节是否像 UTF-8 文本（`_text_of(raw) is not None` 的薄壳，保留旧名）。"""
+    return _text_of_impl(raw) is not None
 
 
 def decode_message(buf):
@@ -93,12 +133,18 @@ def decode_message(buf):
         2 → 子消息列表（能解就递归）/ bytes / str
         5 → 4 字节原样
     """
+    # 热点（v0.4 T26）：把"每轮都要查一次"的名字绑成局部（`read_varint` / `_text_of` /
+    # 自己的递归名 / 列表 `append`）。语义一字不改，只是省掉逐次的全局查表。
     out = []
+    append = out.append
     pos = 0
     n = len(buf)
+    _read_varint = read_varint
+    _text_of = _text_of_impl
+    _self = decode_message
     while pos < n:
         try:
-            key, pos = read_varint(buf, pos)
+            key, pos = _read_varint(buf, pos)
         except ValueError:
             break
         field, wire = key >> 3, key & 7
@@ -106,41 +152,39 @@ def decode_message(buf):
             break
         if wire == WIRE_VARINT:
             try:
-                v, pos = read_varint(buf, pos)
+                v, pos = _read_varint(buf, pos)
             except ValueError:
                 break
-            out.append((field, wire, v))
+            append((field, wire, v))
         elif wire == WIRE_64:
             if pos + 8 > n:
                 break
-            out.append((field, wire, buf[pos:pos + 8]))
+            append((field, wire, buf[pos:pos + 8]))
             pos += 8
         elif wire == WIRE_LEN:
             try:
-                ln, pos = read_varint(buf, pos)
+                ln, pos = _read_varint(buf, pos)
             except ValueError:
                 break
             if pos + ln > n:
                 break
             raw = buf[pos:pos + ln]
             pos += ln
-            sub = None
-            # 先按可打印文本判，再尝试递归解子消息
-            if _looks_text(raw):
-                sub = raw.decode("utf-8")
-            else:
+            # 先按可打印文本判（一次解码就够，见 `_text_of`），再尝试递归解子消息
+            sub = _text_of(raw)
+            if sub is None:
                 try:
-                    parsed = decode_message(raw)
+                    parsed = _self(raw)
                     # 至少两个字段、且消费完整才算子消息
                     if len(parsed) >= 1:
                         sub = parsed
                 except Exception:
                     sub = None
-            out.append((field, wire, sub if sub is not None else raw))
+            append((field, wire, sub if sub is not None else raw))
         elif wire == WIRE_32:
             if pos + 4 > n:
                 break
-            out.append((field, wire, buf[pos:pos + 4]))
+            append((field, wire, buf[pos:pos + 4]))
             pos += 4
         else:
             break

@@ -325,3 +325,26 @@ def test_every_function_in_client_package_has_a_docstring():
                             and not ast.get_docstring(sub):
                         missing.append("%s:%s.%s" % (fname, node.name, sub.name))
     assert not missing, missing
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 八、import 期不读任何目录数据（性能：架构 §5.2-4 的守卫）
+# ══════════════════════════════════════════════════════════════════════════
+def test_import_does_not_load_catalog_data():
+    """`import tdxdata` 只加载代码：产品表 / 命令目录都必须**还没读**。"""
+    import subprocess
+    import sys
+
+    lines = [
+        "import tdxdata, tdxdata.client as C",
+        "from tdxdata._engine import ctlmap",
+        "assert C._CATALOG == {}, 'import 期就读了 products.json'",
+        "assert C._CMD_TEMPLATES == {}, 'import 期就建了模板索引'",
+        "assert ctlmap._cache is None, 'import 期就读了 ctl_map.json'",
+        "print('OK')",
+    ]
+    code = chr(10).join(lines)
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                          text=True, cwd=_ROOT)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "OK" in proc.stdout

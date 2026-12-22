@@ -44,7 +44,9 @@ def _ragged_note(table):
 # `_finish_series` ×8。
 # `_fetch(spec)` 把这 6 步收口成**一处**；公开方法的差异全部落进
 # `FetchSpec` 的声明字段里（见各方法的调用点）。
-@dataclasses.dataclass(frozen=True)
+# v0.4 T26：每次 `_fetch()` 都造一个 spec，`slots=True` 省掉实例 `__dict__`
+#（Python 3.10 起支持；frozen+slots 与 `dataclasses.replace` 相容，已由测试钉住）。
+@dataclasses.dataclass(frozen=True, slots=True)
 class _FetchSpec:
     """一次取数的**声明式描述**（ARCH-003）。
 

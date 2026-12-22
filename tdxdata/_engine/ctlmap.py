@@ -484,6 +484,23 @@ def build_body(cmd, params=None):
     return _json_bytes({"Params": params})
 
 
+#: `fill()` 的**默认键序**（长的在前）：`PLACEHOLDER` ∪ `DATE_PLACEHOLDER` ∪ code 两个键。
+#: 每次调用都 `sorted(..., key=lambda kv: len(kv[0]), reverse=True)` 排 30 个键是白烧
+#: （v0.4 T26）—— 键集合绝大多数时候就是这一套，预先按长度排好、按同一插入序构造，
+#: 只有 `extra` 带来了**新键**时才回落到现排的 `sorted()`。
+#: 同长度的键谁先谁后不影响结果（等长键之间不可能是对方的子串）。
+def _default_sub_keys() -> tuple:
+    sub = dict(PLACEHOLDER)
+    sub["@code@"] = sub["#code#"] = ""
+    for k in DATE_PLACEHOLDER:
+        sub[k] = ""
+    return tuple(sorted(sub, key=len, reverse=True))
+
+
+_DEFAULT_SUB_KEYS = _default_sub_keys()
+_DEFAULT_SUB_KEY_SET = frozenset(_DEFAULT_SUB_KEYS)
+
+
 def fill(params, code=None, date=None, extra=None):
     """把参数模板里的占位符换成可用值（返回**新对象**，不改原模板）。
 
@@ -547,10 +564,17 @@ def fill(params, code=None, date=None, extra=None):
             sub[k] = "" if v is None else str(v)
 
     # 长的键先换：避免短 token 抢先吃掉长 token 的一段（如 `#code#` / `#setcode#`）。
-    pairs = sorted(sub.items(), key=lambda kv: len(kv[0]), reverse=True)
+    # 键集合没变（常态）就直接用预算好的键序，不再每次排序。
+    keys = (_DEFAULT_SUB_KEYS if sub.keys() == _DEFAULT_SUB_KEY_SET
+            else sorted(sub, key=len, reverse=True))
+    pairs = [(k, sub[k]) for k in keys]
 
     def one(x):
         if isinstance(x, str):
+            # 字符串里连占位符分隔符都没有（`"00201"` / `"600303"` 这种纯数字位最常见）
+            # → 不可能是占位符，直接返回（省掉 33 次 `in` 判断）
+            if "@" not in x and "#" not in x:
+                return x
             out = x
             for k, v in pairs:
                 if k in out:
