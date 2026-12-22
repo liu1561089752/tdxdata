@@ -702,5 +702,5 @@ def test_merge_catalog_check_exits_zero():
         text=True, timeout=60)
     assert proc.returncode == 0, (
         "merge_catalog --check 失败（T07b 有意移除 tjcb_sy 后未登记豁免）：\n%s"
-        % proc.stdout[-800:])
-    assert "未丢键" in proc.stdout, proc.stdout[-500:]
+        % (proc.stdout or "")[-800:])
+    assert "未丢键" in proc.stdout, (proc.stdout or "")[-500:]

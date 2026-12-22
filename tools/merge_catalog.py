@@ -98,16 +98,33 @@ INTENTIONAL_REMOVALS = {
 
 
 # ── git 读取 ────────────────────────────────────────────────────────────────
+def _candidate_refs(ref: str):
+    """ref 的解析顺序：先原样，再远端跟踪 `origin/<ref>`（CI 浅克隆无本地分支）。"""
+    if ref.startswith("origin/"):
+        return [ref]
+    return [ref, "origin/%s" % ref]
+
+
 def git_show(ref: str, rel_path: str) -> bytes:
-    """取 `ref` 上的文件原文（失败抛 `RuntimeError`，不静默返回空）。"""
-    proc = subprocess.run(
-        ["git", "show", "%s:%s" % (ref, rel_path.replace(os.sep, "/"))],
-        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError("git show %s:%s 失败：%s"
-                           % (ref, rel_path, proc.stderr.decode("utf-8", "replace").strip()))
-    return proc.stdout
+    """取 `ref` 上的文件原文（失败抛 `RuntimeError`，不静默返回空）。
+
+    `ref` 解析不到时回退 `origin/<ref>`（如 CI 里只有远端跟踪分支、没有本地
+    `main` / `unlock/unsolved-20261221`）；两者都失败才报错并列出尝试过的 ref。
+    """
+    spec_path = rel_path.replace(os.sep, "/")
+    errors = []
+    for candidate in _candidate_refs(ref):
+        proc = subprocess.run(
+            ["git", "show", "%s:%s" % (candidate, spec_path)],
+            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        if proc.returncode == 0:
+            return proc.stdout
+        errors.append("%s:%s → %s" % (
+            candidate, spec_path,
+            proc.stderr.decode("utf-8", "replace").strip()))
+    raise RuntimeError("git show 失败（已尝试 %s）：%s"
+                       % (", ".join(_candidate_refs(ref)), "；".join(errors)))
 
 
 def load_ref_doc(ref: str, filename: str) -> dict:

@@ -20,6 +20,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(_HERE)
 _BENCH = os.path.join(_ROOT, "tools", "bench.py")
@@ -104,6 +106,13 @@ def test_bench_emits_all_metrics_as_parseable_json():
         assert rec["value"] > 0, (key, rec)
 
 
+_CI_SKIP_REASON = (
+    "共享 CI runner 有 CPU 抖动/降频，基线是本机采集的；"
+    "性能阈值门禁在本机/基准机执行（CI 只跑功能与结构断言）"
+)
+
+
+@pytest.mark.skipif(bool(os.environ.get("CI")), reason=_CI_SKIP_REASON)
 def test_bench_metrics_are_within_loose_bounds():
     """宽松上界（见模块文档）：比值超了就是量级回退，值得人看一眼。"""
     report = _full_report()
@@ -123,6 +132,7 @@ def test_bench_metrics_are_within_loose_bounds():
     assert not bad, "性能量级回退：\n" + "\n".join(bad)
 
 
+@pytest.mark.skipif(bool(os.environ.get("CI")), reason=_CI_SKIP_REASON)
 def test_bench_strict_passes_on_the_optimised_metrics():
     """`--strict` 的退出码语义：达标 → 0。这里只挑已经达标的几项（import_ms 见 PERF.md
     的 no-op 说明，它不在 strict 样例里）。"""

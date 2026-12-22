@@ -169,8 +169,19 @@ def test_init_signature_is_unchanged():
 # ══════════════════════════════════════════════════════════════════════════
 # 三、`dir(Client)` 与重构前快照逐个相等
 # ══════════════════════════════════════════════════════════════════════════
+#: 随 CPython 小版本增减的 dunder（`object.__getstate__` 在 3.11+ 才存在），
+#: 快照是在 3.11+ 采的；比较时剔除这几个名字，其它名字仍逐个严格相等。
+VERSION_DEPENDENT_DUNDERS = {"__getstate__"}
+
+
+def _dir_client_names() -> list[str]:
+    return sorted(n for n in dir(_CLS) if n not in VERSION_DEPENDENT_DUNDERS)
+
+
 def test_dir_client_matches_pre_split_snapshot():
-    assert sorted(dir(_CLS)) == CLIENT_DIR_SNAPSHOT
+    expected = sorted(n for n in CLIENT_DIR_SNAPSHOT
+                      if n not in VERSION_DEPENDENT_DUNDERS)
+    assert _dir_client_names() == expected
 
 
 def test_public_method_names_match_pre_split_snapshot():
