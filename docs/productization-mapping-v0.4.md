@@ -108,3 +108,4 @@
    缺参时本地 `ParamError`（`tests/test_param_slots.py` / `tests/test_v0_4_products.py` 守）。
 6. **`HQServ.PBSample` 是 `form=pb_raw`**：`build_body` / `session.body_of` 遇它抛 `ProtocolError`
    并指路 `call_pb()` / `get_intraday_samples()`（v0.4 T11）；它只走具名方法，不进 `products`/`pb_products`。
+7. **`tjcb_sy` 与 dead 快照冲突（架构未预见）**：`CWServ.ph_tdxdatacenter_tjcb_sy` 是 unlock 2026-12-21 实测 VERIFIED 的产品（§3 表第 8 行，20×8），但 main/unlock 的 `dead_cmds.json`（2026-10-31 负证据快照）里仍有它，且 `ctl_map` 无 `verified` 布尔。架构 §2.2 与 PRD 都钉死 dead 保持 40 条 / 原有 37 条不丢，所以**数据未动**；`get()` 在产品通路上按「正向证据优先」放行这一条（`_get_with_params` 对真实 dead 记录 + 产品条目置 `allow_dead=True`），`call_cmd()` / `call()` 的 dead 闸不变。`ctlmap.status("CWServ.ph_tdxdatacenter_tjcb_sy")` 仍报 `dead`（优先级 dead > verified），`tdxdata products --status dead` 可发现该冲突。待 Lead 决定是否把它移出 dead（40→39）并补 verified 证据。

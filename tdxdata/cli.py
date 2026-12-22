@@ -114,6 +114,13 @@ def _cmd_products(args: argparse.Namespace) -> int:
     finally:
         c.close()
 
+    # `--status`：按 `ctlmap.status()` 的产品化口径过滤（verified/channel_ok/dead/probe_ok/all）。
+    # 产品表本身是"正向证据"，绝大多数命中 verified；`dead`/`channel_ok` 是留痕，
+    # 用来发现"产品表与证据文件口径冲突"的条目（如 `tjcb_sy`，见映射文档 §5）。
+    want_status = getattr(args, "status", None) or "all"
+    if want_status != "all":
+        items = [p for p in items if ctlmap.status(p.cmd) == want_status]
+
     total = len(items)
     if args.limit and args.limit > 0:
         items = items[:args.limit]
@@ -122,14 +129,16 @@ def _cmd_products(args: argparse.Namespace) -> int:
         _print_json([{
             "name": p.name, "domain": p.domain, "ctl": p.ctl,
             "cmd": p.cmd, "params": p.params,
+            "status": ctlmap.status(p.cmd),
         } for p in items])
         return 0
 
     if not items:
         print("未找到匹配产品。")
         return 0
-    rows = [(p.name, p.domain, p.ctl_hex, p.cmd) for p in items]
-    print(_format_grid(("名称", "域", "ctl", "命令"), rows))
+    rows = [(p.name, p.domain, p.ctl_hex, p.cmd, ctlmap.status(p.cmd) or "-")
+            for p in items]
+    print(_format_grid(("名称", "域", "ctl", "命令", "status"), rows))
     if len(items) < total:
         print(f"... 显示 {len(items)}/{total} 条（可用 --limit 0 查看全部）")
     return 0
@@ -137,18 +146,25 @@ def _cmd_products(args: argparse.Namespace) -> int:
 
 def _cmd_cmds(args: argparse.Namespace) -> int:
     kw = (args.search or "").strip().lower()
+    want_status = getattr(args, "status", None)
     matched = []
-    for cmd in ctlmap.names(args.ns):
+    for cmd in ctlmap.names(args.ns or ""):
         if kw and kw not in cmd.lower():
             continue
         tier = ctlmap.tier_for(cmd)
-        if args.tier and (tier or "none") != args.tier:
+        status = ctlmap.status(cmd)
+        # `--status` 走产品化口径（含 channel_ok）；`--tier` 保留旧的三档口径
+        if want_status and want_status != "all":
+            if status != want_status:
+                continue
+        elif args.tier and (tier or "none") != args.tier:
             continue
         matched.append({
             "cmd": cmd,
             "ctl": ctlmap.ctl_for(cmd),
             "form": ctlmap.form_for(cmd),
             "tier": tier,
+            "status": status,
             "params": ctlmap.params_for(cmd),
         })
 
@@ -163,8 +179,9 @@ def _cmd_cmds(args: argparse.Namespace) -> int:
     if not matched:
         print("未找到匹配命令。")
         return 0
-    rows = [(m["cmd"], m["ctl"], m["form"], m["tier"] or "-") for m in matched]
-    print(_format_grid(("命令", "ctl", "form", "tier"), rows))
+    rows = [(m["cmd"], m["ctl"], m["form"], m["tier"] or "-", m["status"] or "-")
+            for m in matched]
+    print(_format_grid(("命令", "ctl", "form", "tier", "status"), rows))
     if len(matched) < total:
         print(f"... 显示 {len(matched)}/{total} 条（可用 --limit 0 查看全部）")
     return 0
@@ -329,19 +346,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_doc.add_argument("--json", action="store_true", help="以 JSON 格式输出")
     p_doc.set_defaults(func=_cmd_doctor)
 
-    p_prod = sub.add_parser("products", help="离线检索 502 个表格产品 / 40 个 PB 产品")
+    p_prod = sub.add_parser("products", help="离线检索 525 个表格产品 / 50 个 PB 产品")
     p_prod.add_argument("--domain", help="按数据域精确过滤")
     p_prod.add_argument("--search", "-s", help="按名称/命令/域关键词模糊过滤")
-    p_prod.add_argument("--pb", action="store_true", help="改为查询 40 个非表格/PB 产品")
+    p_prod.add_argument("--pb", action="store_true", help="改为查询 50 个非表格/PB 产品")
+    p_prod.add_argument("--status",
+                        choices=("verified", "channel_ok", "dead", "probe_ok", "all"),
+                        default="all",
+                        help="按 ctlmap.status() 状态过滤（默认 all 不过滤；"
+                             "verified/dead 等用于发现口径冲突条目）")
     p_prod.add_argument("--limit", type=int, default=30, help="最多显示条数（0 为不限，默认 30）")
     p_prod.add_argument("--json", action="store_true", help="以 JSON 格式输出")
     p_prod.set_defaults(func=_cmd_products)
 
-    p_cmd = sub.add_parser("cmds", help="离线检索 800 条命令目录（ctl / form / tier）")
+    p_cmd = sub.add_parser("cmds", help="离线检索 802 条命令目录（ctl / form / tier / status）")
     p_cmd.add_argument("--ns", help="按命令前缀过滤（如 CWServ. / HQServ.）")
     p_cmd.add_argument("--search", "-s", help="按命令名关键词过滤")
     p_cmd.add_argument("--tier", choices=("verified", "probe_ok", "dead", "none"),
-                       help="按实测状态分档过滤")
+                       help="按实测状态分档过滤（旧口径，等价于 tier_for）")
+    p_cmd.add_argument("--status",
+                       choices=("verified", "channel_ok", "dead", "probe_ok", "all"),
+                       help="按 ctlmap.status() 产品化口径过滤（含 channel_ok 13 条；all 为不过滤）")
     p_cmd.add_argument("--limit", type=int, default=30, help="最多显示条数（0 为不限，默认 30）")
     p_cmd.add_argument("--json", action="store_true", help="以 JSON 格式输出")
     p_cmd.set_defaults(func=_cmd_cmds)

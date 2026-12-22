@@ -560,7 +560,7 @@ CAPABILITIES: tuple[Capability, ...] = (
     ),
     # ── 与品种无关 ────────────────────────────────────────────────────────
     Capability(
-        name="PB / 非表格通道直调（40 条 pb_products 或自定义 cmd）",
+        name="PB / 非表格通道直调（50 条 pb_products 或自定义 cmd）",
         instrument="all",
         interface="call_pb",
         available=True,

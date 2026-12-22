@@ -50,6 +50,52 @@ def test_cli_cmds_and_caps(capsys):
     assert hk_caps and all(c["instrument"] == "hk" and c["available"] for c in hk_caps)
 
 
+def test_cli_cmds_status_includes_channel_ok(capsys):
+    """`cmds --status channel_ok` 列出 13 条（arch §4.1 的发现入口）。"""
+    assert cli.main(["cmds", "--status", "channel_ok", "--limit", "50", "--json"]) == 0
+    items = json.loads(capsys.readouterr().out)
+    assert len(items) == 13, len(items)
+    assert all(it["status"] == "channel_ok" for it in items)
+    assert "CWServ.ph_zt_lhb_sy_ggxq_kzz" in [it["cmd"] for it in items]
+    assert all(it["tier"] in (None, "probe_ok") for it in items), "channel_ok 不该出现在别的档"
+
+    assert cli.main(["cmds", "--status", "dead", "--limit", "0", "--json"]) == 0
+    dead = json.loads(capsys.readouterr().out)
+    assert len(dead) == 40
+    assert all(it["status"] == "dead" for it in dead)
+
+    assert cli.main(["cmds", "--status", "all", "--limit", "0", "--json"]) == 0
+    every = json.loads(capsys.readouterr().out)
+    assert len(every) == 802
+
+
+def test_cli_products_status_filter(capsys):
+    """`products --status`：产品表按 `ctlmap.status()` 过滤。"""
+    assert cli.main(["products", "--status", "all", "--limit", "0", "--json"]) == 0
+    all_items = json.loads(capsys.readouterr().out)
+    assert len(all_items) == 525
+    assert all("status" in it for it in all_items)
+
+    assert cli.main(["products", "--status", "verified", "--limit", "0", "--json"]) == 0
+    verified = json.loads(capsys.readouterr().out)
+    assert 400 < len(verified) < 525
+    assert all(it["status"] == "verified" for it in verified)
+
+    # channel_ok 不是产品（arch §4.1）：表格产品与 PB 产品都过滤不到任何一条
+    assert cli.main(["products", "--status", "channel_ok", "--limit", "0", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert cli.main(["products", "--pb", "--status", "channel_ok", "--limit", "0", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+
+    # dead 口径冲突留痕：表格产品里 1 条（tjcb_sy）、PB 里 1 条（cwsearch）
+    assert cli.main(["products", "--status", "dead", "--limit", "0", "--json"]) == 0
+    dead_products = json.loads(capsys.readouterr().out)
+    assert [it["name"] for it in dead_products] == ["tjcb_sy"], dead_products
+    assert cli.main(["products", "--pb", "--status", "dead", "--limit", "0", "--json"]) == 0
+    dead_pb = json.loads(capsys.readouterr().out)
+    assert [it["name"] for it in dead_pb] == ["cwsearch"], dead_pb
+
+
 def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):
     class _FakeCli:
         def __enter__(self):
