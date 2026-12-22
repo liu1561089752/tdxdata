@@ -815,3 +815,28 @@ python3 tools/verify_release.py
 5. **`docs/PERF.md` §二 的 0.3.0 基线取法**：`/tmp/tdx_030` worktree 已移除，要复采需
    `git worktree add /tmp/tdx_030 e77ecae`（`bench_baseline_0.3.0.json` 已入仓，一般不需要）。
 6. **主理人/用户侧未做**：不 push、不合并 main、不开 PR（按任务要求留人工）。
+
+---
+
+## 附录 C：QA 独立验收缺陷修复（2026-12-23）
+
+QA 严过关以 `tests/test_qa_v0_4.py`（86 用例，纯离线、零真实网络）复现 7 红并给出 6 项缺陷。
+逐项修复如下（每项一个 commit；**未删改 QA 断言的任何一条**；测试数 2036 → **2122 collected**）：
+
+| # | 缺陷（QA 报告） | 修复（commit） | 证据 / 结果 |
+|---:|---|---|---|
+| 1 | 【高】`call_pb("pb_deepwarn")` base64(protobuf) 回包抛 `EmptyResult`；`call_pb("pb_moregpdata")` 管道文本被 `decode_any` 误判成 pb tree | `pb_specs.json` 给这两条登记 `response="raw"`（+补 `HQServ.PBMoreGPData` 条目，`kind="raw"`）；`pb_api._load_specs` 透传；`call_pb` 在 `decode_any` **之前**分流：`response=="raw"` 且非空 → 原样返回 `bytes` | 契约出处 arch §2 表 14/28（"`decode_any`→`("raw", bytes)`，按 `|`/换行切"、"call_pb 先落 raw，再 b64decode+decode_any"）；既有 21 条 PB 行为不变（`test_v0_4_pb.py` 全绿）；红→绿 2 条 |
+| 2 | 【中】PEP 562 懒导出不完整：缺 `__dir__`、`tdxdata.capabilities` AttributeError、`AsyncClient` 未缓存 | `__init__.py` 引入 `_LAZY_CLIENT/_LAZY_CAPABILITIES/_LAZY_INVARIANTS` 同一份清单，`__getattr__` 覆盖 `capabilities`/`client`/`invariants` 子模块与全部 `__all__` 名、命中写回 `globals()`（含 `AsyncClient`）；补 `__dir__()` = globals ∪ `__all__` ∪ 懒清单；`capabilities.py` 补 `capabilities_markdown` 模块级同名入口 | `dir(tdxdata)` 含 `Client`/`CAPABILITIES`/`capabilities`/`client` 等；import 期 `tdxdata.client`/`tdxdata.capabilities` 仍不在 `sys.modules`；`import_ms` 0.81× 未退化；红→绿 2 条 |
+| 3 | 【中】`tools/merge_catalog.py --check` 退出 1（T07b 移出 `tjcb_sy` 未登记） | 新增 `INTENTIONAL_REMOVALS = {"dead_cmds.json": {"CWServ.ph_tdxdatacenter_tjcb_sy": "T07b：…（40→39）"}}`；`check_invariants` 扣掉已登记键并在摘要里打印「有意移除（已登记）1 条 ← 理由」，**未登记丢键仍报红** | `--check` 退出 0 且输出含「未丢键」「有意移除（已登记）」；`pb_specs` 现 23 条（22 + PBMoreGPData）为合法叠加；红→绿 1 条 |
+| 4 | 【低】文档/文案旧数（README `pb_products` 40、RELEASE `1926 passed`/`10 条门禁`、`_client/dc_api.py` 800/524/37、`helpers.py` 37/800、`catalog.py` 40、`aio.py` 40、`__init__` 800） | 全部以实际数据为准统一：README 40→50（保持 CRLF 字节替换）；RELEASE 2122 passed / 11 条门禁；`dc_api` 802/527/39、`helpers` 39/802、`catalog`/`aio` 50、`__init__` 802 | 红→绿 2 条 |
+| 5 | 【低】5 条 registry VERIFIED 的 `ctlmap.status()` 为 `None`（`gzzc_ggxq_gzzs`/`queryBigDataEffect`/`queryRecommendedKeywords`/`agf10_slsqy`/`phbkf10_cpbd`）→ `cmds --status verified` 漏列 | **不改**两个冻结计数（`verified` 546 / `verified_rows` 422）：在这 5 条 `ctl_map` 记录上挂 `verified_evidence`（逐条写实测出处），`status()` 第 3 档认 `verified or verified_evidence`；`verify_v0_4.py` 的 45 条主入口核对**加上** `status()=="verified"`（仍 20 项） | 45/45 VERIFIED 命令 `status()=="verified"`；`tdxdata cmds --status verified` 552 条（546 布尔 + 5 evidence + 1 `tjcb_sy` 已在 422 内按 `verified.json` 计）；`channel_ok`/`dead` 优先级未动（`test_ctlmap`/`test_channel_ok` 全绿） |
+| 6 | 【备注】`CWServ.ph_tdxdatacenter_dzjy_kzzxq` 目录标 `form=call` 但无实测证据、`get()` 实发 base | 按证据统一：`ctl_map` 该条 `form: call → base` + `form_note` 记档（unlock `args_final={"Params":…}` 出 8×N；旧 `call` 仅 tap JS 单源）；`form_measured.json` 仍 21 条不动（行为零变化：`body_of` 走 `CWServ.` 前缀规则本来就发 base） | `stats().forms` = `{base:780, call:11, bare:10, pb_raw:1}`；`test_ctlmap` / `test_v0_4_products` / arch §2 表 / 映射表 / `tools/catalog/05-接口目录.md` 同步 |
+
+**修复后复核**：`pytest tests -q -p no:pylama -m "not online"` → **2122 passed**（`test_qa_v0_4.py` 86/86 全绿）；
+`tools/verify_v0_4.py` 20/20 PASS；`tools/check_imports.py` 0 违规；`tools/merge_catalog.py --check` 退出 0；
+`tools/bench.py --compare tools/bench_baseline_0.3.0.json --strict` 退出 0（`import_ms` 0.81× ≤ 0.90×）；
+`tools/gate.py` 通过 9 / 失败 1（第 7 条环境 pylama，与 B.5-1 同）/ 跳过 1（真机）。
+
+**取舍记录**：缺陷 5 的另一种做法是"往 `verified.json` 补 5 条 / 给 `ctl_map` 打 `verified: true`"——但那会把
+冻结数 422 → 427、546 → 551，需要连带改 QA 的计数断言（不许改）；故走 `verified_evidence` 这条**不改计数、
+只补口径**的路。缺陷 6 的"往 `form_measured.json` 补 base"同理会让 21 → 22（QA 冻结 21），故改目录 `form`。
