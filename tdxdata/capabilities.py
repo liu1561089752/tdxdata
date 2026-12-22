@@ -31,8 +31,8 @@ from dataclasses import dataclass
 
 __all__ = [
     "Capability", "CAPABILITIES", "INSTRUMENTS",
-    "as_markdown_table", "by_instrument", "describe", "select",
-    "market_domains_markdown", "CAPABILITY_COLS",
+    "as_markdown_table", "capabilities_markdown", "by_instrument", "describe",
+    "select", "market_domains_markdown", "CAPABILITY_COLS",
 ]
 
 #: `Client.capabilities()` 返回表的列顺序（**契约**，测试逐列核对）。
@@ -686,6 +686,13 @@ def as_markdown_table() -> str:
             _cell(cap.workaround) if cap.workaround else "—",
         ))
     return "\n".join([head] + rows)
+
+
+#: 包级别名 `tdxdata.capabilities_markdown` 的**模块内同名入口**（同一个函数对象）：
+#: `from .capabilities import as_markdown_table as capabilities_markdown` 让包级有这个名字，
+#: 这里再挂一份模块级同名属性，`tdxdata.capabilities.capabilities_markdown` 也能取到
+#: （QA 验收发现：0.3.0 起包级有该名字，模块里只有 `as_markdown_table`，两处名字不一致）。
+capabilities_markdown = as_markdown_table
 
 
 def market_domains_markdown() -> str:
