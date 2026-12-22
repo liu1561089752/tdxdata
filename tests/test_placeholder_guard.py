@@ -134,10 +134,12 @@ def test_real_send_path_has_no_placeholder_residue():
         if _BRACE.search(text):
             braces.add(cmd)
 
-    # 覆盖度下界：504 条有模板、289 条 None（防"读空 → 空满足"）
+    # 覆盖度下界：514 条有模板、288 条 None（802 条表；防"读空 → 空满足"）
+    # 511/289 → 514/288：合入 unlock 分支后表 +2 条、`CWServ.ph_agf10_rdtc_bkztdb` 的
+    # params 由抓包元数据换成实测本位参数（不再是第 4 档 None）
     assert len(names) == ctlmap.stats()["total"], len(names)
     assert checked >= 500, "真实发送路径只检查了 %d 条，覆盖面不足" % checked
-    assert checked == 511 and skipped == 289, (checked, skipped)
+    assert checked == 514 and skipped == 288, (checked, skipped)
     assert not residue, "真实发送路径 fill() 后仍残留 %d 条命令的占位符：%s" % (
         len(residue), json.dumps(residue, ensure_ascii=False, sort_keys=True))
     assert braces == _APP_JS_TEMPLATE, (

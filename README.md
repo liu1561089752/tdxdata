@@ -1578,7 +1578,7 @@ with tdxdata.Client() as c:
 | `queryMarketSentiment` | 市场统计 | 38 | `DataAggregation.queryMarketSentiment` |
 | `queryMessageCardInfo` | 其他 | 38 | `DataAggregation.queryMessageCardInfo` |
 | `queryRandom` | 其他 | 29 | `DataAggregation.queryRandom` |
-| `queryRecommendedKeywords` | 其他 | 41 | `DataAggregation.queryRecommendedKeywords` |
+| `queryRecommendedKeywords` | 其他 | 42 | `DataAggregation.queryRecommendedKeywords` |
 | `queryTechInfo` | 其他 | 31 | `DataAggregation.queryTechInfo` |
 | `queryZST` | 其他 | 26 | `DataAggregation.queryZST` |
 | `queryZbsq` | 其他 | 27 | `DataAggregation.queryZbsq` |
