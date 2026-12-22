@@ -146,7 +146,7 @@ def test_product_count():
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         "tdxdata", "data", "products.json"), encoding="utf-8"))
     assert len(pj["products"]) == 525, len(pj["products"])   # 502 + 23（见 docs/productization-mapping-v0.4.md）
-    assert len(pj["pb_products"]) == 40, len(pj["pb_products"])
+    assert len(pj["pb_products"]) == 50, len(pj["pb_products"])   # 40 + 10（PB/bare 通道，见 docs/productization-mapping-v0.4.md）
 
 
 def test_fill_placeholders():
@@ -252,7 +252,7 @@ def test_products_keyword_and_pb_products():
     c = CL.Client.__new__(CL.Client)
     c._load_products()
     assert len(c.products()) == 525
-    assert len(c.pb_products()) == 40
+    assert len(c.pb_products()) == 50
     lhb_hits = c.products(keyword="lhb")
     assert lhb_hits and all(
         "lhb" in p.name.lower() or "lhb" in p.cmd.lower() or "lhb" in p.domain.lower()

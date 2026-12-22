@@ -58,10 +58,10 @@ def test_cache_is_shared_not_copied():
 
 
 def test_catalog_content_is_intact():
-    """缓存不许把内容读漏（502 个产品 + 40 个 PB 产品 + ctl 字段都在）。"""
+    """缓存不许把内容读漏（525 个产品 + 50 个 PB 产品 + ctl 字段都在）。"""
     cat = client_mod._catalog()
     assert len(cat["products"]) == 525
-    assert len(cat["pb_products"]) == 40
+    assert len(cat["pb_products"]) == 50
     macro = {k for k, v in cat["products"].items() if v.get("domain") == "宏观"}
     assert len(macro) == 29
 

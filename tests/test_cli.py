@@ -20,7 +20,7 @@ def test_cli_doctor_json_and_text(capsys):
     payload = json.loads(capsys.readouterr().out)
     assert payload["version"] == tdxdata.__version__
     assert payload["products"] == 525
-    assert payload["pb_products"] == 40
+    assert payload["pb_products"] == 50
     # v0.4 合入 unlock 分支：ctl_map 800 → 802（+2 条目录外命令）、dead 37 → 40（+3 条旧名/备用名）
     assert payload["ctl_map"]["total"] == 802
     assert payload["tiers"]["dead"] == 40
@@ -37,7 +37,7 @@ def test_cli_products_and_pb_products(capsys):
 
     assert cli.main(["products", "--pb", "--limit", "0", "--json"]) == 0
     pb_items = json.loads(capsys.readouterr().out)
-    assert len(pb_items) == 40
+    assert len(pb_items) == 50
 
 
 def test_cli_cmds_and_caps(capsys):
