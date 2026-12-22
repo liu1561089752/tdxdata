@@ -158,7 +158,7 @@ with tdxdata.Client() as c:
 > `HQServ.*` 直接传裸参数；`CWServ.*` / `JJSServ.*` / `DataAggregation.*` 要包一层
 > `{"Params": …}`。
 
-### 7.1 `pb_products`（40 条非表格通道）：唯一正确调法
+### 7.1 `pb_products`（50 条非表格通道）：唯一正确调法
 
 `pb_products` 是 **protobuf / JSON 非表格通道**（`PBCombHQ` / `PBFXT` / `PBZST` / `PBTickEx` /
 `PBMultiHQ` / `hq_nlp_*` / `JNLPSE.*` …），走 `tdxdata._engine.pb_api` 这条**独立通路**，不是产品层。
@@ -202,3 +202,87 @@ out = pb_api.call_pb("HQServ.PBCombHQ", 17)
 ## 8. 变更历史
 
 破坏性变更与修正记录见 [`../CHANGELOG.md`](../CHANGELOG.md)。
+## 9. v0.4：`unlock/unsolved-20261221` 分支的 45 条实测证据（摘要）
+
+> 溯源原文：`research/unlocked/registry.json`（61 条 = 45 VERIFIED / 13 CHANNEL_OK / 3 DEAD，2026-12-21~22 真机实测）。
+> 产品落点见 `docs/productization-mapping-v0.4.md`；本表只留「哪条命令、什么 ctl、凭什么」。
+
+| 命令 | ctl | 实测证据（registry.evidence） | 结果摘要（registry.result） |
+|---|---:|---|---|
+| `CWServ.ph_agf10_cw_zyzbxqy` | 28 | 2026-12-21 call_raw ctl=28 出数 5×1; r7.json | 5行×1列 Tdate(2026-09-30..2025-09-30); 第1参为内部 jgid=gssh+代码(由 CWServ.ph_agf10_zxts ctl22 ["600519"] 取) |
+| `CWServ.ph_agf10_gzfx` | 22 | 2026-12-21实测; 参数来自gap/datacenter.md+notes22 | 242行×2列估值日频序列(N002日期/N008 PE值); 注意base形态, 参数3位, 1Y/3Y×PE/PB可切; 笔记说的call形态其实是错的, base就能出 |
+| `CWServ.ph_agf10_rdtc_bkztdb` | 29 | 2026-12-21 call_raw实测call形态; 参数来自notes/archive/gap/datacenter.md(明确call形态OK) | ★DEAD翻案: 用call形态(带CallName)实测出数23行×2列(t001序号/t002主题名,主题板块字典: 23海工装备/38光伏...); 换600583得32行; 之前判DEAD是因用base形态缺C… |
+| `CWServ.ph_agf10_slsqy` | 23 | 2026-12-21实测; 批量参数模板扫出 | 1行×6列(N001日期/N002代码/N003贵州茅台/N004高风险/N005=15/N006报告期); A股F10风险/提示; 第1参直接传个股代码 |
+| `CWServ.ph_jjf10_bxxqy` | 23 | 2026-12-21 call_raw ctl=23 出数 20×5; r3.json | 20行×5列(N001日期/N002单位净值/N003累计净值/N004涨跌/N005 lx) |
+| `CWServ.ph_jjf10_ccxqy` | 23 | 2026-12-21 call_raw ctl=23 出数 10×6; r6.json | 10行×6列(占比/市值/报告期); ★ctl 勘误 26→23(26 实测 connfail, 23 出数) |
+| `CWServ.ph_jjf10_cwxqy` | 23 | 2026-12-21 call_raw ctl=23 base 形态实测 115×11; r2.json | 115行×11列(财务指标:日期/数值列) |
+| `CWServ.ph_jjf10_jjgszy` | 24 | 2026-12-21 call_raw ctl=24 出数 1×1; r2.json | 1行×1列 id="jjjl0000031"(辅助ID, 供后续页) |
+| `CWServ.ph_jjf10_reits` | 23 | 2026-12-21 call_raw ctl=23 出数 2×12; r2.json | 2行×12列(REITs项目公司信息:名称/成立日/注册资本/法人/经营范围) |
+| `CWServ.ph_jjf10_v2_cc` | 23 | 2026-12-21 call_raw ctl=23 出数 6×1; r2.json | 6行×1列(报告期日期列表 2026-09-30...) |
+| `CWServ.ph_jjf10_xsjj` | 22 | 2026-12-21 call_raw ctl=22 base 出数; H5 tdx-f10-jj@1.87 js/page-jj-index.js 模板 [… | 21行×4列(2结果集: N001/hydm/N002/N003=90.55...; 基金代码入参) |
+| `CWServ.ph_tdxdatacenter_cb_tjcb` | 33 | 2026-12-21实测; 参数来自gap/datacenter.md | 6行×4列财报报告期清单(N001代码/N002报告期/N003起/N004止); 子表号003→5×1数值汇总 |
+| `CWServ.ph_tdxdatacenter_dsjxy` | 31 | 2026-12-21 call_raw实测, 12177字节正文; 25号笔记曾判-1005(参数错), 本次用tap真实参数解开 | 3表×14列; 大数据选股; timetype=3; 参数模板来自 tdx-dsjxy@1.04.tap js/2.js |
+| `CWServ.ph_tdxdatacenter_dzjy_kzzxq` | 36 | 2026-12-21实测; 参数来自ctl-from-cap1030.json | 8行×N列(大宗交易个股详情: N001日期20260827/N002=127.192/N003=138.9/N004=694500...) |
+| `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs` | 40 | 2026-12-21 call_raw实测, 25810字节正文; 参数来自 tap JS + 30号笔记 | 2表; 表1=728行×4列(个股PE/行业PE/日期/行业名); 年段键3Y/5Y/10Y, 第三参1-4=PE/PB/PS/PCF |
+| `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt` | 40 | 2026-12-21 call_raw实测出数; 参数来自 tdx-card-gzzc@1.03.tap js/2.js 静态解开 + verified-ex… | 1行×5列: N001=20261221 N002=74.3569(PE) N003=88.60(百分位) N004=高估 N005=文字说明 |
+| `CWServ.ph_tdxdatacenter_tdxrb_hk_rqb` | 38 | 2026-12-21 call_raw实测; 参数来自verified-extra-commands.json | 100行×10列(港股热榜: N001日期/N002排名/N003名称/N004代码/N005数值...); 与tdxrb_qh期货榜/usa_rqb美股榜同族 |
+| `CWServ.ph_tdxdatacenter_tjcb_cwfx_cwbhqs` | 42 | 2026-12-21实测; 参数来自notes33+gscb tap js | 1行×N列财务变化排名(N001报告期/N002贵州茅台/N003酿酒/N004=4.86/N005=2/36/N006=出色/N007=8...); 需真实早日期, 用当天日期空表 |
+| `CWServ.ph_tdxdatacenter_tjcb_sy` | 33 | 2026-12-21 call_raw实测; ctl勘误39→33(pcap 0x21, verified-extra); 参数来自tap JS 26.js … | 20行×8列(财报批次列表: N001代码/N002名称/N003报告期/N004公告期/N005营收/N006净利/N007同比/N008序号) |
+| `CWServ.ph_tdxdatacenter_tjcb_zyyw` | 35 | 2026-12-21实测; 参数来自notes33+接口目录 | 3行×4列主营构成(N001茅台酒/N002营收/N003占比86.27/N004=2.18); 用真实代码+历史报告期 |
+| `CWServ.ph_tdxdatacenter_zttz_xqy` | 34 | 2026-12-21 call_raw实测; 参数来自verified-extra-commands.json(880703人形机器人) | 1行×9列(主题投资概念简介: N002=880703 N003=2998 N005=人形机器人 N006=概念长文本 N007=关键词数组 N008=图片URL) |
+| `CWServ.ph_zt_lhb_sy_yzxq` | 26 | 2026-12-21实测; 参数来自notes48(00402+空名) | 1行×3列(游资详情); 第2参游资名传空, 传具体名反而-1002 |
+| `CWServ.tdx_vote` | 17 | 2026-12-21 call_raw实测; gap-inventory observed_not_implemented(20帧) | 出数1行×5列(id/votenum/votenum1/votenum2/flag); 参数来自cap_1023.json抓包原文 |
+| `DataAggregation.queryBigDataEffect` | 36 | 2026-12-21 call_raw实测; ctl=36来自verified-extra(原35错); year=2025数字型; 之前ctl35报"For… | ctl勘误35→36; 出14751字节; 首行[[0,"",56,"",""]]=56条事件; R1=56条大数据效应事件JSON(N002类别/N014事件名/N004-N007日期/N015数值/N008说明),… |
+| `DataAggregation.queryCardInfoContainPB` | 40 | 2026-12-21 call_raw实测(Legacy聚合格式,裸数组); 参数来自verified-extra-commands.json | 出数13769字节; 表头R1/R2/R3=个股看点/投资者问答/摘要(各一段JSON文本); 800目录外硬遗漏 |
+| `DataAggregation.queryKxdz` | 27 | 2026-12-21 call_raw实测; 参数来自31号笔记(catalog实测沉淀) | 出数792字节; 9列(userId/nickname/winRate/winCount/...); pageSize可调行数; 用户收益率排行榜 |
+| `DataAggregation.queryRecommendedKeywords` | 42 | 2026-12-21 call_raw实测; ctl=42来自26号笔记(0x2A), 参数[]来自03号笔记 | 出数2906字节; 3列(name/type/keyword)×76行; 推荐搜索热词/功能入口 |
+| `HQServ.FXT` | 12 | 2026-12-21 call_raw ctl=12 bare 出数; r3/r4.json | ListHead 10列(Data/Second/Open/High/Low/Close/Amount/VolInStock/Volume/Settle), List 20行; base 形态返回 Setcode:0 … |
+| `HQServ.PBDeepWarn` | 19 | 2026-12-21 第七轮 Blutter 核实: pb_deepwarn_req 构造含 9 个命名参数(含 codeRetLast, BuilderIn… | ctl=0x13(19); 出993B protobuf(20条异动预警): f2重复条目每条含1a06股票代码(603282/603341...)+排名+嵌套warnatom(价格/成交量float); 响应=bas… |
+| `HQServ.PBGPTips` | 17 | 2026-12-21 call_raw实测+wire解码; args_hex来自ctl_map/raw_args.json | 出80字节protobuf; field2=2,field3=920091,field4=嵌套公告结构(字段2代码,字段7/9/10/11/12/14=YYYYMMDD日期列); 之前失败因传文本字节 |
+| `HQServ.PBMoreGPData` | 21 | 2026-12-21 call_raw实测; 参数来自notes07实装回执+tap pb_moregpdata_req | 出18909字节管道分隔表(板块异动): 881006\|起止日期\|4\|涨幅\|600583\|海油工程\|10.42...; 裸protobuf发送; schema来自tap包protocol_mp+notes07 |
+| `HQServ.PBPzxh` | 15 | 2026-12-21 call_raw实测; gap-inventory observed_not_implemented(5帧) | 出数1624字节protobuf; 含选股机器人/推荐股票字段; 参数来自cap_1023.json抓包原文 |
+| `HQServ.PBQQMonth` | 18 | 2026-12-21实测; 参数来自notes19(期权链打通) | 出54字节protobuf(裸): f2=4(月份数), f3=packed月份[b414/8d15/8f15/9215]=2611/2612/2703/2706; 期权标的下一步月份链; 需proto解码 |
+| `HQServ.PBQQTXCode2` | 20 | 2026-12-21实测; 参数来自notes19(期权链打通) | 出670-690字节protobuf T型链(裸,非ResultSets): f2重复结构{行权价float,认购/认沽代码1000130xx,名称50ETF3月认沽2650...}; width字段不影响返回; 期权… |
+| `HQServ.PBQQUnderly2` | 21 | 2026-12-21实测; 参数来自notes19(期权链打通, ctl=0x15) | 出226字节protobuf(裸,非ResultSets): 9个标的PBQQ链(510050上证50ETF/510300沪深300ETF/510500中证500ETF/588000科创50ETF...), 期权T型链… |
+| `HQServ.PBSYSINFO` | 18 | 2026-12-21 call_raw实测; args_hex来自ctl_map+raw_args.json | 出16字节protobuf(回显type=2,code=920091); 之前失败因传原始文本字节,正确用Base64:前缀; 系统信息响应较简单 |
+| `HQServ.PBSample` | 17 | 2026-12-21 call_raw ctl=17: rawhex 与 Base64: 前缀两形态均出包; r1b.json | 987B protobuf: f4=code 002293, f6=pre_close(13.36), f8=packed 240×float32 分时价格; 库 get_intraday_samples 已可调用 |
+| `HQServ.PBTickEx` | 17 | 2026-12-21 库调用 + H5 tdx-qjtj@1.18 js 模板 | 实测 10 条逐笔 Ticks; 库 get_ticks 已实装 |
+| `HQServ.PBTipinfo` | 18 | 2026-12-21 call_raw实测; gap-inventory observed_not_implemented(90帧) | 出数321字节protobuf; 含title/content(公告提示); 参数来自cap_1023.json抓包原文 |
+| `HQServ.SymbolFinder` | 21 | 2026-12-21 call_raw ctl=21 bare 出数; note32 参数模板; r12.json | ListHead 6列(Setcode/Code/Name/Spell/Addr/BelongHY) + List 10行(60050x 等); base 形态 List 空 |
+| `HQServ.hq_nlp_abnormal_gold` | 29 | 2026-12-21 call_raw ctl=29 bare 出数; 模板来自 tdx-card-zdgz@1.01 pagejson/page_footb… | 41行×39列(异动个股: N001代码/N002市场/N003名称/N004涨跌...); 2结果集 |
+| `HQServ.hq_nlp_app_gxd` | 23 | 2026-12-21 call_raw ctl=23 bare 出数; 模板来自 tdx-qjtj@1.18 js/qjtj-kx-index.js; r9.… | 1行×33列(ans/code/market/begindate/enddate/zdf_market/zdf_hy/beta/shape_type/buy_cdd/...); 注意键名大写 Code/Market/B… |
+| `HQServ.hq_nlp_app_peg` | 23 | 2026-12-21 call_raw ctl=23 bare 出数; 模板来自 tdx-card-qsxg@1.02 pagejson/page_qsqd.… | 11行×10列(code/market/name/chosen_date/growthFromChosen/maxRetracement/shiftOut_date/shiftOut_profit/shiftOut_r… |
+| `HQServ.hq_nlp_db` | 18 | 2026-12-21 call_raw ctl=18 bare 出数; base 形态返回 {}; r4.json | 2结果集: 第1表 ans/date/time/total/index/num; 第2表 code/name/close/now/zf/bias/jz_diff/sc |
+| `phbkf10_cpbd` | 21 | 2026-12-21 call_raw实测; 参数来自notes22/gap-datacenter/48号笔记 | type=00105→5行×6列筹码变动榜(日期/个股/代码/标志/标志/数值); 00104→241行板块成分; 00101→概念简介; 关键是第2参用板块代码881001非个股代码 |
+
+### 附录：通道通但未出数（13 条，`catalog/channel_ok.json`）
+
+> 服务端回 `ErrorCode=0`、给出空骨架 → **不是产品**（不进 `products.json` / `pb_products`）。
+> `ctlmap.status(cmd) == "channel_ok"`；`call_cmd` 查得到 ctl，空表时抛 `EmptyResult` 并在消息里说明。
+
+| 命令 | ctl | 实测结果 | 备注 |
+|---|---:|---|---|
+| `CWServ.ph_zt_lhb_sy_ggxq_kzz` | 30 | ErrorCode=0 骨架7列 Content空 | 龙虎榜-营业部个股详情? |
+| `CWServ.ph_zt_lhb_sy_yz` | 24 | ErrorCode=0 骨架9列 Content空 | 龙虎榜-游资 |
+| `CWServ.ph_tdxdatacenter_hsgt_v3_ggxq` | 38 | ErrorCode=0: 返回1×1 null 或空骨架 | 沪深港通-个股详情 |
+| `CWServ.ph_jjzt_lofjjfl` | 24 | ErrorCode=0 骨架列含 SC 等, Content空 | 基金专题-LOF基金分类 |
+| `CWServ.ph_jjzt_jjgspk` | 23 | ErrorCode=0 骨架10列 Content空 | 基金专题-基金公司PK |
+| `CWServ.ph_sjscjj_gpxj` | 23 | ErrorCode=0 骨架列 bgq, Content空 | 数据商城-股票询价 |
+| `CWServ.phbkf10_zj` | 19 | ErrorCode=0 空 | 板块F10-中介? |
+| `CWServ.app_keyboard_gg` | 24 | 通道通: ErrorCode=0, 6列骨架Content空 | 通道通/待参数 |
+| `CWServ.ph_jjzt_etf_sx` | 23 | 通道通: 12参数空串返回2张空表 | 通道通/待参数 |
+| `CWServ.ph_datacenter_zdt_ggzdfx` | 33 | 通道通: ErrorCode=0 9列骨架空 | 通道通/待参数 |
+| `CWServ.ph_zt_lhb_sy_ggxq_bg` | 29 | 通道通: ErrorCode=0 7列空 | 通道通/待参数 |
+| `CWServ.ph_tdxdatacenter_dzjy_yybxq` | 36 | 通道通(001)/库错(007) | 通道通/待参数 |
+| `CWServ.ph_zx_cjrl_new` | 23 | SHAPE_PASSED: ErrorCode=0, 表1 7列空, 表2 TDate回显2026-12-19 | 通道通/待参数 |
+
+### 附录：定性 DEAD 的 3 条（`catalog/dead_cmds.json`）
+
+| 命令 | 替代指引 |
+|---|---|
+| `CWServ.ph_tdxdatacenter_tfp` | 旧名，已由 `tfp_v2_*` 家族（ctl 32/35–38，10 条已实现）替代 |
+| `CWServ.ph_tdxdatacenter_cgfx` | 旧名，已由 `cgfx_*` 子命令（16 条）替代 |
+| `HQServ.hq_nlp_outer_live` | 备用名，主名 `HQServ.hq_nlp_app_hundred_high`（ctl 32）已实现 |
+
+---
+
