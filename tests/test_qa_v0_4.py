@@ -700,8 +700,26 @@ def test_release_doc_counts_not_stale():
     assert "10 条门禁" not in text, "RELEASE.md 仍写 10 条门禁（gate.py 现为 11 条）"
 
 
+def _ref_exists(ref: str) -> bool:
+    """本地/远端是否存在该 commit 参照（`git rev-parse --verify <ref>^{commit}`）。"""
+    proc = subprocess.run(["git", "rev-parse", "--verify", "%s^{commit}" % ref],
+                          cwd=_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, timeout=30)
+    return proc.returncode == 0
+
+
 def test_merge_catalog_check_exits_zero():
-    """T02 验收：`tools/merge_catalog.py --check` 必须退出 0（键不丢）。"""
+    """T02 验收：`tools/merge_catalog.py --check` 必须退出 0（键不丢）。
+
+    背景：`--check` 是「分支合并时对账」的自检，要拿旧参照分支
+    `unlock/unsolved-20261221` 的 `ctl_map.json` 当 theirs。该分支已合入 main 并在
+    本地/远端删除，此时没有外部参照可比 —— 那就**跳过**（而不是让全量测试常红），
+    参照还在时仍严格断言退出码 0 +「未丢键」（`tools/merge_catalog.py` 的合并语义不动）。
+    """
+    refs = ("unlock/unsolved-20261221", "origin/unlock/unsolved-20261221")
+    if not any(_ref_exists(ref) for ref in refs):
+        pytest.skip("unlock/unsolved-20261221 已合入 main 并删除，无外部参照可对账；"
+                    "merge_catalog --check 仅在参照分支存在时执行")
     proc = subprocess.run(
         [sys.executable, os.path.join(_ROOT, "tools", "merge_catalog.py"), "--check"],
         cwd=_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

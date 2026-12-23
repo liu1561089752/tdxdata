@@ -98,8 +98,8 @@ with tdxdata.Client() as c:
     print(c.get_bars("600519", "day", 5)[-1].close)
 ```
 
-「按代码取」「只传产品名取一个产品」「任意命令直调」三种用法分别是
-`Client.get()`、`Client.call_cmd()`、`Client.call_pb()`。
+三种取数入口：`Client.get("产品名")` 取数据中心产品、`Client.call_cmd("命令名")` 直调命令目录、
+`Client.call_pb("pb_...")` 直调 PB 通道；按代码取行情 / K 线则用 `get_bars()` / `get_quotes()` 等类型化方法。
 
 ---
 
