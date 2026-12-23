@@ -34,7 +34,8 @@ from tdxdata.models import Tick
 
 _CLS = getattr(tdxdata, "Client")
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_README = os.path.join(os.path.dirname(_HERE), "README.md")
+#: 生成块所在文件：2026-12 起随完整参考迁到 `docs/REFERENCE.md`
+_README = os.path.join(os.path.dirname(_HERE), "docs", "REFERENCE.md")
 
 
 def _readme_block() -> str:
@@ -112,12 +113,13 @@ def test_trade_count_stays_and_is_declared_unavailable():
 def test_trade_count_docs_say_declared_unavailable_not_deleted():
     """文档口径必须与实现一致：**保留 + 声明不可用**，不许写成"已删除"。"""
     root = os.path.dirname(_HERE)
-    targets = [os.path.join("tdxdata", "models.py"), "README.md"]
+    targets = [os.path.join("tdxdata", "models.py"),
+               os.path.join("docs", "REFERENCE.md")]
     for path in targets:
         with open(os.path.join(root, path), encoding="utf-8") as fh:
             text = fh.read()
-        if path.endswith("README.md") and "| `trade_count` |" not in text:
-            continue      # README 的字段表由代码生成，未收录也不算错
+        if path.endswith("REFERENCE.md") and "| `trade_count` |" not in text:
+            continue      # 参考手册的字段表由代码生成，未收录也不算错
         assert "trade_count" in text, "%s 里应交代 trade_count 的处置" % path
 
 

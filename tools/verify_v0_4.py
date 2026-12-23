@@ -6,7 +6,7 @@ r"""v0.4 收口对账（T33）：45/13/3 + 产品/目录/文档计数的一次�
 ==================
 阶段 B–F 把 **61 条 unlock 实测**（45 VERIFIED / 13 CHANNEL_OK / 3 DEAD）落到了
 `products.json` / `pb_products` / `channel_ok.json` / `dead_cmds.json`，又把条数写进了
-`README.md` / `接口维护总册.md` / `docs/productization-mapping-v0.4.md`。这些数字散在
+`README.md` / `docs/REFERENCE.md` / `接口维护总册.md` / `docs/productization-mapping-v0.4.md`。这些数字散在
 5 个文件里，任何一处手改都会漂 —— 这里做**机械对账**（只读，不联网、不改文件）：
 
 1. `research/unlocked/registry.json`：61 目标 = 45 / 13 / 3；
@@ -17,7 +17,8 @@ r"""v0.4 收口对账（T33）：45/13/3 + 产品/目录/文档计数的一次�
 5. `ctlmap.stats()`：total 802 / verified 546 / verified_rows 422 / dead 39 / channel_ok 13 / form_measured 21；
 6. `docs/productization-mapping-v0.4.md`：§2 有 45 行编号映射 + 合计行；
 7. `接口维护总册.md`：575 条总表口径 + §8 unlock 成果节；
-8. `README.md`：徽章/正文计数 == 实际（525 / 50 / 802 / 39 / 17 域 / 575 / A16 525）；
+8. `README.md` + `docs/REFERENCE.md`：徽章与「无旧数字」查落地页，正文计数查参考手册
+   （2026-12 起旧正文连同生成块迁到 `docs/REFERENCE.md`，README 收敛成落地页）；
 9. `tdxdata/client.py` 行数 ≤ 520（门面约束）。
 
 用法::
@@ -48,6 +49,8 @@ DEAD = os.path.join(ROOT, "tdxdata", "_engine", "catalog", "dead_cmds.json")
 MAPPING_DOC = os.path.join(ROOT, "docs", "productization-mapping-v0.4.md")
 MAINT_DOC = os.path.join(ROOT, "接口维护总册.md")
 README = os.path.join(ROOT, "README.md")
+#: 完整参考（2026-12 起承载旧 README 的正文计数与 A1–A16 附录；README 只是落地页）
+REFERENCE = os.path.join(ROOT, "docs", "REFERENCE.md")
 CLIENT_PY = os.path.join(ROOT, "tdxdata", "client.py")
 
 #: registry 状态基数（2026-12-21/22 实测口径，改它必须同步改测试与文档）
@@ -220,13 +223,15 @@ def check() -> list:
         "## 8. unlock 攻坚成果（2026-12-21/22：45 VERIFIED / 13 CHANNEL_OK / 3 DEAD）" in maint,
         "")
 
-    # ── 8. README 计数 ──────────────────────────────────────────────────
+    # ── 8. README（落地页）徽章 + 参考手册正文计数 ───────────────────────
     readme = _read(README)
+    reference = _read(REFERENCE)
     badge_products = re.search(r"%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-(\d+)-orange",
                                readme)
     add("README 产品徽章 == %d" % EXPECT_PRODUCTS,
         bool(badge_products) and int(badge_products.group(1)) == EXPECT_PRODUCTS,
         badge_products.group(1) if badge_products else "徽章缺失")
+    # 正面 token（正文计数）在参考手册里查；旧数字在**两份**里都不许出现。
     tokens = [
         ("525 个数据产品", True),
         ("（525 个产品 + 50 PB 通道）", True),
@@ -237,12 +242,14 @@ def check() -> list:
         ("575 条已注册接口总表（525 表格 + 50 非表格通道）", True),
         ("### A16 数据中心产品索引（525 个）", True),
         ("→ **39 条**", True),
-        ("502 个", False),
-        ("800 条命令目录", False),
-        ("542 条已注册", False),
     ]
-    bad_tokens = [t for t, want_present in tokens if (t in readme) != want_present]
-    add("README 正文计数与产品/目录一致（无旧数字残留）",
+    bad_tokens = [t for t, want_present in tokens
+                  if (t in reference) != want_present]
+    stale_tokens = ["502 个", "500 条命令目录", "800 条命令目录",
+                    "542 条已注册", "40 个 PB"]
+    for label, text in (("README.md", readme), ("docs/REFERENCE.md", reference)):
+        bad_tokens += ["%s@%s" % (t, label) for t in stale_tokens if t in text]
+    add("README/REFERENCE 正文计数与产品/目录一致（无旧数字残留）",
         not bad_tokens, "不符=%s" % bad_tokens)
 
     # ── 9. client.py 行数门面约束 ───────────────────────────────────────

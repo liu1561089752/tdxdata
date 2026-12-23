@@ -1,14 +1,20 @@
 # -*- coding: utf-8 -*-
-r"""README 里的计数必须等于实际（T33，P1-8 防漂移）。
+r"""README / docs/REFERENCE.md 里的计数必须等于实际（T33，P1-8 防漂移）。
 
 为什么单独一个文件
 ==================
 `tests/test_readme_drift.py` 只管**生成块逐字等于生成函数**；README 里还有一批
 **手写在正文/徽章里**的计数（产品数、PB 通道数、命令目录数、dead 条数、域数、
 测试徽章）—— 那些没有生成函数，改一个数很容易只改一半（T29 就同步过一轮）。
-这里把它们与**事实源**对账：
+这里把它们与**事实源**对账。
 
-| README 位置 | 事实源 |
+📁 **文件分工**（2026-12 起）：根 `README.md` 收敛成落地页（只留徽章与摘要），
+旧正文里的长句与表格随完整参考迁到 `docs/REFERENCE.md`。所以本文件同时读两份：
+- **徽章类**（产品徽章、测试徽章）查 `README.md`；
+- **正文精确文案**（下表的「README 位置」列，现位于参考手册）查 `docs/REFERENCE.md`；
+- **旧数字残留**两份都查（任一份回退都不行）。
+
+| 位置（徽章在 README / 正文在 docs/REFERENCE.md） | 事实源 |
 |---|---|
 | 产品徽章 `-525-orange` + 正文「525 个数据产品」等 | `tdxdata/data/products.json` → `len(products)` |
 | 「50 PB 通道」「50 个非表格/PB 扩展通道」 | `len(pb_products)` |
@@ -16,7 +22,7 @@ r"""README 里的计数必须等于实际（T33，P1-8 防漂移）。
 | 「→ **39 条**」（dead） | `ctlmap.stats()["dead"]` + `ctlmap` 口径 |
 | 「17 个域」 | `len(domains.DOMAINS)` / `len(set(domain_of(...)))` |
 | 「575 条已注册接口总表（525 表格 + 50 非表格通道）」 | `len(products) + len(pb_products)` |
-| 测试徽章 `tests-NNNN%20passed` | **当前收集到的离线测试条数**（子进程 `--collect-only`） |
+| 测试徽章 `tests-NNNN%20passed`（README） | **当前收集到的离线测试条数**（子进程 `--collect-only`） |
 
 测试徽章那条是**活的对账**：加/删测试后徽章没跟着改，这里立刻红（`_collected_count()`
 用子进程跑 `pytest --collect-only`，不递归执行、只收集；结果模块级缓存一次）。
@@ -37,6 +43,8 @@ from tdxdata._engine import ctlmap
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _README = os.path.join(_ROOT, "README.md")
+#: 完整参考（旧 README 的长正文已迁到这里；正文精确文案在它上面查）。
+_REFERENCE = os.path.join(_ROOT, "docs", "REFERENCE.md")
 _PRODUCTS = os.path.join(_ROOT, "tdxdata", "data", "products.json")
 
 #: 产品/目录计数的期望值（改数必须三处同改：products.json、README、这里）
@@ -52,7 +60,14 @@ EXPECT_DOMAINS = 17
 
 
 def _read() -> str:
+    """读根 README（落地页：徽章 + 摘要）。"""
     with open(_README, encoding="utf-8", newline="") as fh:
+        return fh.read()
+
+
+def _read_reference() -> str:
+    """读 docs/REFERENCE.md（完整参考：旧 README 的正文与全部生成块在此）。"""
+    with open(_REFERENCE, encoding="utf-8", newline="") as fh:
         return fh.read()
 
 
@@ -102,19 +117,19 @@ def test_pb_products_count_matches_json():
     payload = _load_products()
     n_pb = len(payload["pb_products"])
     assert n_pb == EXPECT_PB_PRODUCTS, "pb_products=%d（40→50，见 T07）" % n_pb
-    text = _read()
+    text = _read_reference()
     for token in ("（525 个产品 + 50 PB 通道）",
                   "（525 个表格 + 50 个 PB 通道）",
                   "检索 525 个表格产品（--pb 查 50 个 PB 通道）",
                   "| 50 个非表格/PB 扩展通道清单 |",
                   "直调 `pb_products()` 50 个扩展通道"):
-        assert token in text, "README 缺这句同步过的文案：%r" % token
+        assert token in text, "docs/REFERENCE.md 缺这句同步过的文案：%r" % token
 
 
 def test_products_api_table_says_525():
     """API 表两行（`products()` / `pb_products()`）的条数 == JSON。"""
     payload = _load_products()
-    text = _read()
+    text = _read_reference()
     assert ("| `list[ProductInfo]` | %d 个数据产品，支持按域或关键词过滤 |"
             % len(payload["products"])) in text
     assert ("| `list[ProductInfo]` | %d 个非表格/PB 扩展通道清单 |"
@@ -138,7 +153,7 @@ def test_ctlmap_stats_pinned():
 def test_readme_cmd_catalog_numbers_match_ctlmap():
     """README 的「802 条命令目录」「**802 条**」== `ctlmap.stats()['total']`。"""
     total = ctlmap.stats()["total"]
-    text = _read()
+    text = _read_reference()
     assert total == EXPECT_TOTAL_CMDS == 802
     assert ("检索 %d 条命令目录" % total) in text
     assert ("按 %d 条命令目录自动填" % total) in text
@@ -150,7 +165,7 @@ def test_readme_dead_count_matches_ctlmap():
     """README dead 条目的最终数 == `ctlmap.stats()['dead'] == 39`。"""
     dead_n = ctlmap.stats()["dead"]
     assert dead_n == EXPECT_DEAD == 39
-    text = _read()
+    text = _read_reference()
     assert "→ **%d 条**" % dead_n in text, "README 的 dead 条数没跟上（应为 %d）" % dead_n
 
 
@@ -159,7 +174,7 @@ def test_readme_domain_count_matches_domains():
     payload = _load_products()
     used = {domains.domain_of(spec.get("cmd", "")) for spec in payload["products"].values()}
     assert len(domains.DOMAINS) == len(used) == EXPECT_DOMAINS
-    assert ("525 个产品、%d 个域" % EXPECT_DOMAINS) in _read()
+    assert ("525 个产品、%d 个域" % EXPECT_DOMAINS) in _read_reference()
 
 
 def test_readme_catalog_total_equals_products_plus_pb():
@@ -168,12 +183,12 @@ def test_readme_catalog_total_equals_products_plus_pb():
     n = len(payload["products"]) + len(payload["pb_products"])
     assert n == EXPECT_PRODUCTS + EXPECT_PB_PRODUCTS == 575
     assert ("%d 条已注册接口总表（%d 表格 + %d 非表格通道）"
-            % (n, EXPECT_PRODUCTS, EXPECT_PB_PRODUCTS)) in _read()
+            % (n, EXPECT_PRODUCTS, EXPECT_PB_PRODUCTS)) in _read_reference()
 
 
 def test_readme_a16_heading_matches_products():
-    """A16 索引标题的「（525 个）」== `len(products)`。"""
-    text = _read()
+    """A16 索引标题的「（525 个）」== `len(products)`（标题随附录迁到参考手册）。"""
+    text = _read_reference()
     assert ("### A16 数据中心产品索引（%d 个）" % len(_load_products()["products"])) in text
 
 
@@ -181,12 +196,17 @@ def test_readme_a16_heading_matches_products():
 # 三、旧数字不许回来
 # ══════════════════════════════════════════════════════════════════════════
 def test_no_stale_numbers_left_in_readme():
-    """v0.4 前的旧计数（502 产品 / 40 PB / 800 目录 / 542 总册 / 1816 测试）不许残留。"""
-    text = _read()
+    """v0.4 前的旧计数（502 产品 / 40 PB / 800 目录 / 542 总册 / 1816 测试）不许残留。
+
+    **两份都查**：落地页（README.md）与完整参考（docs/REFERENCE.md）——
+    只守一份的话，回退到旧数字只要写进另一份就逃掉了。
+    """
     stale = ["502 个", "40 个 PB", "40 个非表格", "800 条命令目录", "542 条已注册",
              "tests-1816", "（502 个表格", "502 条产品"]
-    hits = [s for s in stale if s in text]
-    assert not hits, "README 里还有旧数字：%s（v0.4 应为 525/50/802/575）" % hits
+    for label, text in (("README.md", _read()),
+                        ("docs/REFERENCE.md", _read_reference())):
+        hits = [s for s in stale if s in text]
+        assert not hits, "%s 里还有旧数字：%s（v0.4 应为 525/50/802/575）" % (label, hits)
 
 
 # ══════════════════════════════════════════════════════════════════════════

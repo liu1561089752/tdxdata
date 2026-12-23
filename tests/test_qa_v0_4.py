@@ -679,11 +679,17 @@ def test_all_exports_are_unique_and_lazy_exports_work_with_threads_pickle_signat
 # 九、文档旧数字残留 + catalog 合并自检
 # ══════════════════════════════════════════════════════════════════════════
 def test_readme_current_pb_channel_count_not_stale():
-    """README 正文仍写 `pb_products` 40 条 → 与 0.4.0 的 50 不一致（旧数字残留）。"""
-    with open(_README, encoding="utf-8", newline="") as fh:
-        text = fh.read()
-    assert "`pb_products` 的 40 条非表格接口" not in text, (
-        "README 的 PB 通道说明还是 0.3.0 的 40 条（应为 50）")
+    """文档正文仍写 `pb_products` 40 条 → 与 0.4.0 的 50 不一致（旧数字残留）。
+
+    2026-12 起旧正文迁到 `docs/REFERENCE.md`，所以**两份都查**（兼容新旧布局，
+    断言语义不变：这句话哪份里都不许出现）。
+    """
+    for label, path in (("README.md", _README),
+                        ("docs/REFERENCE.md", os.path.join(_ROOT, "docs", "REFERENCE.md"))):
+        with open(path, encoding="utf-8", newline="") as fh:
+            text = fh.read()
+        assert "`pb_products` 的 40 条非表格接口" not in text, (
+            "%s 的 PB 通道说明还是 0.3.0 的 40 条（应为 50）" % label)
 
 
 def test_release_doc_counts_not_stale():

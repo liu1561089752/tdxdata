@@ -52,7 +52,9 @@ EXPECTED = {
     "880641": ("历史新低", [("close", "value")]),
 }
 
-READ_ME = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "README.md")
+#: 生成块所在文件：2026-12 起随完整参考迁到 `docs/REFERENCE.md`（README 是落地页，无生成块）。
+READ_ME = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir,
+                       "docs", "REFERENCE.md")
 
 ROW1 = {"Data": "20261027", "Open": "1000", "High": "5000", "Low": "100",
         "Close": "1317", "Volume": "100", "Amount": "100", "Second": "0"}

@@ -5,15 +5,15 @@
 ----------------------------
 1. **稳定**：同一个生成函数调用两次必须返回**逐字相同**的字符串。
    生成器里只要混进 `set()` 的迭代顺序、`time.time()`、环境相关的绝对路径，
-   README 就会每次重跑都漂一格 —— 那种"漂"最后一定会被当成噪声忽略掉。
-2. **行尾无 `\\r`**：生成器吐 `\\n`，README 是 CRLF；比对前统一行尾（见
+   参考手册就会每次重跑都漂一格 —— 那种"漂"最后一定会被当成噪声忽略掉。
+2. **行尾无 `\\r`**：生成器吐 `\\n`，参考手册是 CRLF；比对前统一行尾（见
    `tests/test_readme_drift.py`）。如果生成器自己带 `\\r`，统一之后会多出空行，
    于是"表里多了一行"这种错误会伪装成"行尾问题"。
 3. **表格每行列数一致**：一行多个竖线就整表错列，而 markdown 渲染器**不会报错**，
    它只是把表默默渲染歪 —— 所以必须由测试数。
 
-外加一条**覆盖率**断言：README 里「标记块内行数 / 总行数」必须 ≥ 40%。
-它不是虚荣指标：它衡量"README 里有多少行是**没人能偷偷手改**的"。
+外加一条**覆盖率**断言：参考手册里「标记块内行数 / 总行数」必须 ≥ 40%。
+它不是虚荣指标：它衡量"参考手册里有多少行是**没人能偷偷手改**的"。
 9% 的时候，剩下 91% 全是手抄；手抄的市场域表把 `0` 标成「科创板」，带着一整轮
 调研期的结论一起错。要删块就请连这条断言一起谈，不要偷偷删。
 """
@@ -26,10 +26,12 @@ import pytest
 
 from tdxdata import _docgen
 
-README = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                      "README.md")
+#: 生成块**所在文件**：2026-12 起完整参考（含 24 个生成块）迁到 `docs/REFERENCE.md`，
+#: 根 `README.md` 收敛成落地页（不含标记块，故覆盖率不再对它计算）。
+DOC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                   "docs", "REFERENCE.md")
 
-#: 覆盖率门槛：块内行数（含 BEGIN/END 标记行）/ README 总行数。
+#: 覆盖率门槛：块内行数（含 BEGIN/END 标记行）/ 参考手册总行数。
 #: **不许为了让它绿而把门槛往下调** —— 绿不了说明有表被删了，去补表。
 MIN_BLOCK_COVERAGE = 0.40
 
@@ -67,7 +69,7 @@ _END = re.compile(r"<!--\s*END:\s*([A-Za-z0-9_]+)\s*-->")
 # ══════════════════════════════════════════════════════════════════════════
 @pytest.mark.parametrize("block_id", sorted(GENERATORS))
 def test_every_generator_is_stable(block_id):
-    """两次调用必须**逐字相同**（否则 README 每次重跑都漂）。"""
+    """两次调用必须**逐字相同**（否则 参考手册每次重跑都漂）。"""
     first = GENERATORS[block_id]()
     second = GENERATORS[block_id]()
     assert isinstance(first, str), "生成器 %r 没返回字符串" % block_id
@@ -79,10 +81,10 @@ def test_every_generator_is_stable(block_id):
 
 @pytest.mark.parametrize("block_id", sorted(GENERATORS))
 def test_generator_output_has_no_cr(block_id):
-    """输出行尾只许 `\\n`：带 `\\r` 会让 README 的行尾统一之后多出空行。"""
+    """输出行尾只许 `\\n`：带 `\\r` 会让 参考手册的行尾统一之后多出空行。"""
     text = GENERATORS[block_id]()
     assert "\r" not in text, (
-        "生成器 %r 的输出里有 `\\r`（应该只有 `\\n`，README 的 CRLF 由写入端负责）"
+        "生成器 %r 的输出里有 `\\r`（应该只有 `\\n`，参考手册的 CRLF 由写入端负责）"
         % block_id)
 
 
@@ -123,11 +125,11 @@ def _columns(line: str) -> int:
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# 二、README 的受守护行数占比
+# 二、参考手册的受守护行数占比
 # ══════════════════════════════════════════════════════════════════════════
 def _readme_lines() -> list:
-    """README 按 **CRLF** 切成的行（末行有行尾时不留一个假空行）。"""
-    with open(README, "r", encoding="utf-8", newline="") as fh:
+    """参考手册按 **CRLF** 切成的行（末行有行尾时不留一个假空行）。"""
+    with open(DOC, "r", encoding="utf-8", newline="") as fh:
         text = fh.read()
     lines = text.split("\r\n")
     if lines and lines[-1] == "":
@@ -164,7 +166,7 @@ def test_readme_block_coverage_at_least_40_percent():
     span, total = block_coverage(_readme_lines())
     ratio = span / total if total else 0.0
     assert ratio >= MIN_BLOCK_COVERAGE, (
-        "README 受守护行数占比 %.2f%% < %.0f%%（块内 %d 行 / 总 %d 行）—— "
+        "参考手册受守护行数占比 %.2f%% < %.0f%%（块内 %d 行 / 总 %d 行）—— "
         "有表被删了，或者新加的手写表没登记进 BLOCKS/_docgen"
         % (100 * ratio, 100 * MIN_BLOCK_COVERAGE, span, total))
 
@@ -176,7 +178,7 @@ def test_deleting_a_big_block_would_break_the_coverage_gate():
               if _BEGIN.search(line) and _BEGIN.search(line).group(1) == "product_index"]
     ends = [idx for idx, line in enumerate(lines)
             if _END.search(line) and _END.search(line).group(1) == "product_index"]
-    assert begins and ends, "README 里找不到 product_index 块"
+    assert begins and ends, "参考手册里找不到 product_index 块"
     trimmed = lines[:begins[0]] + lines[ends[0] + 1:]
     span, total = block_coverage(trimmed)
     assert span / total < MIN_BLOCK_COVERAGE, (
@@ -185,11 +187,11 @@ def test_deleting_a_big_block_would_break_the_coverage_gate():
 
 
 def test_every_generator_has_its_own_block_in_readme():
-    """`_docgen` 里每个生成器都要在 README 里落到自己的块上（少一个 = 白写）。"""
+    """`_docgen` 里每个生成器都要在 参考手册里落到自己的块上（少一个 = 白写）。"""
     names = set()
     for line in _readme_lines():
         m = _BEGIN.search(line)
         if m:
             names.add(m.group(1))
     missing = sorted(set(GENERATORS) - names)
-    assert not missing, "这些生成器在 README 里没有块：%s" % missing
+    assert not missing, "这些生成器在 参考手册里没有块：%s" % missing
