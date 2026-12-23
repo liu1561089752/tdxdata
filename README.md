@@ -140,7 +140,7 @@ with tdxdata.Client() as c:
 | `get_order_book(symbol)` | `Table` | 五档买卖盘 + 内外盘 / 市盈率 / 市值 |
 | `get_ticks(symbol, count=200)` | `list[Tick]` | 逐笔成交，自动翻页，按时间升序 |
 | `get_history_ticks(symbol, *, date=0, count=200)` | `Table` | 按日回溯逐笔（`date=YYYYMMDD`） |
-| `get_quotes(symbols, batch=100, on_missing="raise")` | `list[Quote]` | 批量报价；缺码成批补发，`on_missing` 三态可选 |
+| `get_quotes(symbols_, batch=100, on_missing="raise")` | `list[Quote]` | 批量报价；缺码成批补发，`on_missing` 三态可选 |
 | `get_boards(kind)` / `get_board_members(board)` | `Table` | 板块清单（6 类）/ 概念板块成分股 |
 | `get_indicators(symbol, indicators, period, count)` | `Table` | EMA / RSI 等技术指标，与 K 线行一一对应 |
 | `get_price_limits(symbol, prev_close, is_st)` | `tuple` | `(涨停价, 跌停价)` |
@@ -183,8 +183,8 @@ tdxdata book 600519                      # 五档盘口与详情（JSON）
   不同软件的后复权绝对值不可比。
 - **代码有两义**：`000001` 是平安银行，上证指数要写 `999999`；`000300` 这类跨市场代码
   需显式指定市场，如 `("sh", "000300")`。一般直接传 6 位代码即可，市场自动判定。
-- **`concurrency` 默认关闭**，而且服务端**按来源 IP 限流** —— 并发不提速，别开多连接；
-  客户端内建节流，限流状态用 `rate_stats()` 查。
+- **不支持并发取数**：`concurrency` 参数已按实测结论移除（传入会 `TypeError`）；
+  服务端按来源 IP 配额限流，多连接不会提速。库内建节流，用 `rate_stats()` 查限流状态。
 - **返回语义**：`Table` 有 `.cols` / `.rows` / `.provenance`（来源与时效），行对象是
   dict 语义（可按列名取值，`raw` 保留服务端原列）；`Dataset` 是表格 + 产品元信息。
   **空结果抛 `EmptyResult`，不返回空表**；确实要空表请显式 `allow_empty=True`。

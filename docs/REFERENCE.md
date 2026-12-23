@@ -541,6 +541,10 @@ get_universe(20 页)    ~44s
 
 ## 并发（`Client(concurrency=)`，**默认关**）
 
+> ⚠️ **存档说明（2026-10 起已失效）**：`Client` 已移除 `concurrency` 参数，传入即 `TypeError`。
+> 本节保留为当初的实测记录与结论（为什么不做并发、配额为什么按来源 IP 算）；
+> 下面代码示例中的 `concurrency=` 写法**已不可用**，只作历史对照。
+
 ```python
 import tdxdata
 
