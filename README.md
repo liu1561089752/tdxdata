@@ -4,8 +4,8 @@
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1816%20passed-success)
-![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-502-orange)
+![Tests](https://img.shields.io/badge/tests-2122%20passed-success)
+![Products](https://img.shields.io/badge/%E6%95%B0%E6%8D%AE%E4%B8%AD%E5%BF%83%E4%BA%A7%E5%93%81-525-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ```python
@@ -23,7 +23,7 @@ with tdxdata.Client() as c:
 
 ## 这个库能做什么
 
-**一句话**：把 A 股的 K 线、分时、逐笔、报价，以及龙虎榜 / 财报 / 资金流等 502 个数据产品，
+**一句话**：把 A 股的 K 线、分时、逐笔、报价，以及龙虎榜 / 财报 / 资金流等 525 个数据产品，
 变成一个 `import` 就能调的 Python 对象。
 
 ### 三个"不需要"
@@ -52,7 +52,7 @@ with tdxdata.Client() as c:
 | 板块清单（6 类）与成分股 | `get_boards()` / `get_board_members()` |
 | 技术指标（EMA / RSI…） | `get_indicators()` |
 | 涨跌停价 | `get_price_limits()` |
-| 龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计…（502 个产品 + 40 PB 通道） | `get("产品名")` / `call_pb("pb_...")` |
+| 龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计…（525 个产品 + 50 PB 通道） | `get("产品名")` / `call_pb("pb_...")` |
 | F10 / 财务报表 / 分红融资 | `get_f10()` / `get_finance()` / `get_xdxr()` |
 
 ### 取不到的（会明确抛异常，不返回假数据）
@@ -109,7 +109,7 @@ with tdxdata.Client() as c:
     # ⑤ 批量报价（A股 / 港股延时 / 指数 / 板块）
     qs = c.get_quotes(["600519", "000001", "399001", "hk00700"])
 
-    # ⑥ 数据中心产品（502 个表格 + 40 个 PB 通道）
+    # ⑥ 数据中心产品（525 个表格 + 50 个 PB 通道）
     d = c.get("holiday")
     print(d.table.shape, d.table.cols[:3])
     print(d.rows[0])            # Row 是 dict 语义，可按列名取值
@@ -123,8 +123,8 @@ with tdxdata.Client() as c:
 
 ```bash
 tdxdata doctor                           # 离线自检版本、产品/命令目录与能力统计
-tdxdata products -s lhb                  # 关键词检索 502 个表格产品（--pb 查 40 个 PB 通道）
-tdxdata cmds --ns HQServ.PB --limit 20   # 检索 800 条命令目录
+tdxdata products -s lhb                  # 关键词检索 525 个表格产品（--pb 查 50 个 PB 通道）
+tdxdata cmds --ns HQServ.PB --limit 20   # 检索 802 条命令目录
 tdxdata caps --instrument a_share        # 查看品种能力边界
 tdxdata get lhb --date 2026-10-30 --format csv
 tdxdata book 600519                      # 五档盘口与详情（JSON）
@@ -269,7 +269,7 @@ c.get_bars(("sh", "000300"))         # 沪深300 —— 与深市代码段冲突
 | 涨跌停价 | 主板 ±10%、双创 ±20%、北交所 ±30%、转债 ±20%、基金与 B 股按 0.001 取整 |
 | 板块清单 | 六类：行业一/二/三级 30 / 128 / 345，概念 269，风格 158，地区 32 |
 | 概念板块成分股 | 含入选理由与纳入日期 |
-| 数据中心 | 502 个产品、17 个域：龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计… |
+| 数据中心 | 525 个产品、17 个域：龙虎榜 / 财报 / 资金流 / 分红 / 大盘统计… |
 | 结构化接口 | F10、财务报表、分红融资（语义化英文列名） |
 | 本地缓存 | `Client(cache="auto")`（按命令的**实测**新鲜度给 TTL）或 `Client(cache=TTLCache(ttl=300))`；命中不占限流配额 |
 | 同步 + 异步 | `Client` / `AsyncClient` |
@@ -333,7 +333,7 @@ with tdxdata.Client() as c:
 | 期权（`option`） | 期权（旧结论，已作废） | — | ❌ | 当时写「4 条命令 × 6 个市场码 × 30 个合约码全空 ⇒ 期权无通道」，**错在探针**：期权不走那 4 条命令，而是 PBQQ* 三步链 | §12.1 / probe/Q1Q2（结论作废），更正见 notes/19 | 别再用「命令 × 市场码 × 合约码」笛卡尔积猜通道；先看抓包里 App 发了什么 |
 | 国债期货（`cbt`） | 国债期货 | — | ❌ | 同期货：不在证券表内，4×6×30 组合全空；合约码形态在 symbols.parse 层就被拒（OutOfScope/ValueError），请求根本发不出去 | §12.1 / probe/Q1Q2 | 无通道 |
 | 外汇（`forex`） | 外汇（7727 专用通道 / 其他交叉货币对） | — | ❌ | **7615 主通道已覆盖 13 个货币对报价（见上条），其余纯交叉盘（EURJPY 等）与 7727 专用通道无公开接口；`fx` 是「分析」不是「外汇」**：`ph_cfg_fx_sczb`（产品 `sczb`）实测 15 项全是 A 股市场/流动性指标（央行净投放 -650 亿、LPR 1Y/5Y 3.00/3.50、M2 359.63 万亿、两融 24533.74 亿、道指/纳指/标普点位…），`ph_cfg_fx_jjhqpd`（产品 `jjhqpd`）是 10 只境内 ETF 行情盘点（510300/511880…），**两者零汇率字段**；行情类 4 命令 × 6 市场码 × 30 代码全空、代码不在数据源证券表内（不是市场码被拒，同期货）。7727 侧 USDCNY 6.6746 / USDCNH 6.67267 / CNHHKD 1.17471 / CNYHKD 1.17377 只是《汇率抓包新增接口.md》§十二:286-307（2026-10-22，4 台 EX 服务器当时 2 台可用 —— 快照不是承诺）的**笔记/在线探针证据**，**不是抓包实测** —— 全部 31 份 pcap 里 7709/7727/7708 各 0 帧、`USDCNY` 字符串 0 次命中。本库未接入 7727、未实测 | 7615 侧：§12.1 / probe/Q1Q2；7727 侧仅笔记：notes/archive/接口文档/《汇率抓包新增接口.md》§十二:286-307（2026-10-22 在线探针）；抓包侧：31 份 pcap 端口直方图 7709/7727/7708 = 0 帧（reports/eval3/findings/M4-fx-futures.md §3-4） | 本库暂无公开接口。⚠️ 别把 `ph_cfg_fx_*`（`sczb`/`jjhqpd`）当外汇：那是 A 股指标面板与境内 ETF 盘点。是否接入 EX 7727 属通道攻关决策（期货/期权行情出路同此通道），不默认施工 |
-| 与品种无关（全局）（`all`） | PB / 非表格通道直调（40 条 pb_products 或自定义 cmd） | `call_pb` | ✅ | 支持传入 pb_products() 产品键名（如 pb_zstdde / pb_copilot）或原始 PB 命令名（如 HQServ.PBAuction），自动完成 JSON / Base64 参数编码与 protobuf 解码 | pb_api.call_pb + pb_specs.json + Client.call_pb 封装 | 常用个股 PB 通道推荐优先使用类型化方法 get_price_distribution / get_gbbq / get_auction / get_ipo_calendar / get_stock_capital_flow |
+| 与品种无关（全局）（`all`） | PB / 非表格通道直调（50 条 pb_products 或自定义 cmd） | `call_pb` | ✅ | 支持传入 pb_products() 产品键名（如 pb_zstdde / pb_copilot）或原始 PB 命令名（如 HQServ.PBAuction），自动完成 JSON / Base64 参数编码与 protobuf 解码 | pb_api.call_pb + pb_specs.json + Client.call_pb 封装 | 常用个股 PB 通道推荐优先使用类型化方法 get_price_distribution / get_gbbq / get_auction / get_ipo_calendar / get_stock_capital_flow |
 | 与品种无关（全局）（`all`） | 非 6 位数字代码（K 线等非报价接口） | — | ❌ | **显式拒绝、不做左补零**：00700 会被补成 000700 静默返回「模塑科技」的 K 线（与 get_bars("000700") 逐条相同、无任何报错）；02800→002800、00005→000005 同理 | §12.1 红线缺陷 / §13.1 阶段 3 修复 | **报价**已能表达：get_quotes(["hk00700"]) 走 symbols.parse_quote()，港股按 5 位校验、美股/期货按字母数字放行；但 get_bars/get_minutes 等 K 线接口仍只认 6 位 A 股代码 —— 那里继续显式拒绝，不做左补零 |
 | 与品种无关（全局）（`all`） | 日线里含「盘后固定价格交易」（15:05–15:30）的量 | — | ❌ | 盘后成交**存在但不在日线里**：逐笔能看到 InOutFlag=5 的 15:05–15:29:50 成交（30–1588 手 = 日线量的 0.013%–0.119%，逐票都在日线之外）；而日线 vol == 分时 240 点合计（\|Δ\|≤0.48 手），Bar.raw 12 个键没有一个能区分盘后成交 | §12.3 E1/E4/E8 / probe/Q3Q6 | 只能 get_ticks 自聚合（≈100 s/只）；注意 status=final 只表示「日线口径定稿」 |
 | 与品种无关（全局）（`all`） | 并发取数（靠多主机提速） | — | ❌ | **实测不可行，特性已删除**：concurrency=4（4 条 lane 各钉一台主机）头 5 秒就被重置 3 条连接，limited_events 0→3、current 2.2→12.0、175 s 内 0 次成功取数 —— 配额按**来源 IP**，换服务器不换配额。2026-10 起 `Client` 不再接受 `concurrency` 参数（传了直接 `TypeError`） | probe/phase5/CONCLUSION.md（原始输出 probe_phase5.out.txt） | 要更快只能减少调用次数，或跨进程/跨机分摊（后者需自行验证配额口径） |
@@ -382,8 +382,8 @@ with tdxdata.Client() as c:
 
 | 方法 | 返回 | 说明 |
 |---|---|---|
-| `products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 502 个数据产品，支持按域或关键词过滤 |
-| `pb_products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 40 个非表格/PB 扩展通道清单 |
+| `products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 525 个数据产品，支持按域或关键词过滤 |
+| `pb_products(domain=None, *, keyword=None)` | `list[ProductInfo]` | 50 个非表格/PB 扩展通道清单 |
 | `domains()` | `list[str]` | 17 个域 |
 | `capabilities(*, instrument=None, available_only=False)` | `Table` | **能力边界表**：品种 × 接口 × 有无 × 依据 × 绕法；静态注册表，**一个请求都不发**；筛完为空抛 `EmptyResult` |
 | `get_bars(symbol, period, count, adjust)` | `list[Bar]` | K 线；`count > 416` 自动翻页 |
@@ -423,8 +423,8 @@ with tdxdata.Client() as c:
 | `get_capital_flow(symbols=None)` | `Table` | 资金流排行 / 单码 / 批量 |
 | `get_market_stat(kind)` | `Table` | 涨跌停家数 / 行业涨跌 / 情绪 |
 | `get(name, allow_empty=False, *, mapped=False, **params)` | `Dataset` | 数据中心产品（表格在 `.table`）；支持 `.to_csv()`、`.head()`、`.tail()`、`.filter()` |
-| `call_cmd(cmd, *, code=None, date=None, params=None)` | `Table` | 按 800 条命令目录自动填 `ctl`/形态/占位符调用任意命令 |
-| `call_pb(cmd, ctl=None, args=None)` | `tuple/dict/list` | 直调 `pb_products()` 40 个扩展通道或自定义 `HQServ.PB*` |
+| `call_cmd(cmd, *, code=None, date=None, params=None)` | `Table` | 按 802 条命令目录自动填 `ctl`/形态/占位符调用任意命令 |
+| `call_pb(cmd, ctl=None, args=None)` | `tuple/dict/list` | 直调 `pb_products()` 50 个扩展通道或自定义 `HQServ.PB*` |
 | `call(cmd, ctl, params)` | `Table` | 直调底层命令，参数给错抛 `ParamError` |
 | `timeliness(kind, **kw)` | `dict` | **取数前问时效**：四态 + 服务器时刻 + 收盘截止（15:35） |
 | `rate_stats()` | `dict` | 当前节流间隔、被限流次数、冷却主机数 |
@@ -443,9 +443,9 @@ tdxdata.ttl_for_cmd("hg_gdp")      # 2592000（秒），可自查某个产品的
 ```
 
 ## 直接调命令目录里的任意命令（`Client.call_cmd` 与 `Client.call_pb`）
-> PB 通道（`pb_products` 的 40 条非表格接口及 `HQServ.PB*`）可直接用 `c.call_pb("pb_zstdde", args=...)` 或类型化方法（如 `get_order_book` / `get_history_ticks` / `get_gbbq`），详细抓包细节见 [docs/VERIFICATION.md §7.1](docs/VERIFICATION.md)。
+> PB 通道（`pb_products` 的 50 条非表格接口及 `HQServ.PB*`）可直接用 `c.call_pb("pb_zstdde", args=...)` 或类型化方法（如 `get_order_book` / `get_history_ticks` / `get_gbbq`），详细抓包细节见 [docs/VERIFICATION.md §7.1](docs/VERIFICATION.md)。
 
-产品层 `get()` 只有**502 条**封装好的产品，而命令目录里有**800 条** —— 剩下近 300 条以前只能手抄 `ctl` 加手拼参数。`call_cmd()` 把这两件事交给目录（`tdxdata.ctlmap`）查表：
+产品层 `get()` 只有**525 条**封装好的产品，而命令目录里有**802 条** —— 剩下近 300 条以前只能手抄 `ctl` 加手拼参数。`call_cmd()` 把这两件事交给目录（`tdxdata.ctlmap`）查表：
 
 ```python
 import tdxdata
@@ -459,7 +459,7 @@ with tdxdata.Client() as c:
 * `code=` / `date=` / `extra=` 只填**目录模板里的占位符** —— 只对模板里**真有**占位符的命令生效（如示例二那条；`CWServ.ph_agf10_gsjj` 的模板是 `["00201","600303","0"]`，对它传 `code=` 是空操作）；`params=` 一给就完全用它（模板不参与）。⚠️ 少数命令（`catalog` 里 25 条）的参数是**抓包样本值**：里面的标的代码/日期是抓包当时的现场值，不是通用默认值 —— 要换标的就显式传 `params=`。
 * `{{searchText}}` 是 App 端 JS 模板语法，本库不填 —— 自己给 `extra` 或 `params`。
 * 命令不在目录：抛 `NotSupportedError`（消息里列同前缀的相近命令，不做编辑距离）。
-* `dead` 档（**服务端连响应都没有**：0 字节回包 / 连接被掐）：**发请求之前**就抛 `NotSupportedError`，一个字节都不发；名单源自 2026-10-31 的**静态快照**（`not_in_app.json`，不等于 104 实测），2026-11-20 三轮真机复核后由 184 条压到 **37 条**，移出的 147 条（凡服务端回过任何业务码的都算「已实现」）逐条记在 `tdxdata/_engine/catalog/revived_cmds.json`；确实要试一次就传 `allow_dead=True`。
+* `dead` 档（**服务端连响应都没有**：0 字节回包 / 连接被掐）：**发请求之前**就抛 `NotSupportedError`，一个字节都不发；名单源自 2026-10-31 的**静态快照**（`not_in_app.json`，不等于 104 实测），2026-11-20 三轮真机复核后由 184 条压到 **37 条**，2026-12-22 合入 unlock 分支 +3 条旧名/备用名后再移出实测证伪的 `tjcb_sy`（20×8）→ **39 条**，移出的 147 条（凡服务端回过任何业务码的都算「已实现」）逐条记在 `tdxdata/_engine/catalog/revived_cmds.json`；确实要试一次就传 `allow_dead=True`。
 * 通道通但 0 行：抛 `EmptyResult`（`probe_ok` 档的消息会写明"接口可达、不是命令坏"）；只要空表就传 `allow_empty=True`。
 
 命令清单：`tdxdata.ctlmap.names()`；某条命令的三档状态：`tdxdata.ctlmap.tier_for(cmd)`（`verified` / `probe_ok` / `dead` / `None`）。
@@ -594,7 +594,7 @@ per-host 桶机制本身工作正常（`hosts_tracked` 0→4），但**桶独立
 
 ## 接口维护总册
 
-维护与扩展命令前**先读** [接口维护总册.md](接口维护总册.md)——它汇总了 7615 协议基础（帧格式 / ctl 通道族语义 / 服务器列表）、542 条已注册接口总表（502 表格 + 40 非表格通道）、PB 命令实测详解（列名/参数位/注意）、raw_args 实抓参数体、待登记清单（13 条 catalog-ready + 73 条未登记），以及 60 条页面声明 params 模板。要给 `products.json` 新增命令或调试现有命令的 ctl / 参数，直接按总册对应章节操作即可。
+维护与扩展命令前**先读** [接口维护总册.md](接口维护总册.md)——它汇总了 7615 协议基础（帧格式 / ctl 通道族语义 / 服务器列表）、575 条已注册接口总表（525 表格 + 50 非表格通道）、PB 命令实测详解（列名/参数位/注意）、raw_args 实抓参数体、待登记清单（13 条 catalog-ready 已全部落地 + 87 条未登记），以及 60 条页面声明 params 模板。要给 `products.json` 新增命令或调试现有命令的 ctl / 参数，直接按总册对应章节操作即可。
 
 ---
 
@@ -1246,27 +1246,27 @@ with tdxdata.Client() as c:
 <!-- BEGIN: data_domains（由 tdxdata/_docgen.py:domain_stats_table() 生成，勿手改） -->
 | 域 | 产品数 | 占比 | 域分类规则 |
 |---|---|---|---|
-| `行情` | 6 | 1.2% | 命中规则 3 条 |
-| `财报` | 23 | 4.6% | 命中规则 10 条 |
-| `F10与个股资料` | 47 | 9.4% | 命中规则 6 条 |
-| `龙虎榜与两融` | 64 | 12.7% | 命中规则 5 条 |
-| `沪深港通` | 24 | 4.8% | 命中规则 2 条 |
-| `涨停与题材` | 32 | 6.4% | 命中规则 1 条 |
-| `板块与行业` | 6 | 1.2% | 命中规则 5 条 |
-| `大宗交易` | 10 | 2.0% | 命中规则 2 条 |
-| `新股与再融资` | 8 | 1.6% | 命中规则 4 条 |
-| `资金与筹码` | 18 | 3.6% | 命中规则 3 条 |
-| `市场统计` | 6 | 1.2% | 命中规则 5 条 |
-| `宏观` | 29 | 5.8% | 命中规则 3 条 |
-| `基金与ETF` | 24 | 4.8% | 命中规则 3 条 |
-| `资讯与AI` | 17 | 3.4% | 命中规则 6 条 |
-| `股东与持股` | 16 | 3.2% | 命中规则 5 条 |
-| `估值` | 25 | 5.0% | 命中规则 1 条 |
-| `其他` | 147 | 29.3% | 命中规则 1 条 |
-| **合计** | 502 | 100.0% | — |
+| `行情` | 6 | 1.1% | 命中规则 3 条 |
+| `财报` | 25 | 4.8% | 命中规则 10 条 |
+| `F10与个股资料` | 51 | 9.7% | 命中规则 7 条 |
+| `龙虎榜与两融` | 65 | 12.4% | 命中规则 5 条 |
+| `沪深港通` | 24 | 4.6% | 命中规则 2 条 |
+| `涨停与题材` | 32 | 6.1% | 命中规则 1 条 |
+| `板块与行业` | 7 | 1.3% | 命中规则 5 条 |
+| `大宗交易` | 10 | 1.9% | 命中规则 2 条 |
+| `新股与再融资` | 9 | 1.7% | 命中规则 4 条 |
+| `资金与筹码` | 18 | 3.4% | 命中规则 3 条 |
+| `市场统计` | 6 | 1.1% | 命中规则 5 条 |
+| `宏观` | 29 | 5.5% | 命中规则 3 条 |
+| `基金与ETF` | 36 | 6.9% | 命中规则 4 条 |
+| `资讯与AI` | 18 | 3.4% | 命中规则 7 条 |
+| `股东与持股` | 16 | 3.0% | 命中规则 5 条 |
+| `估值` | 27 | 5.1% | 命中规则 1 条 |
+| `其他` | 146 | 27.8% | 命中规则 1 条 |
+| **合计** | 525 | 100.0% | — |
 <!-- END: data_domains -->
 
-### A16 数据中心产品索引（502 个）
+### A16 数据中心产品索引（525 个）
 
 `c.products()` 返回的就是下面这些（按产品名排序）；「命令」列是 `c.call()` 直调时
 要写的 `cmd`，「域」列是 `domains.domain_of(cmd)` 的判定结果：
@@ -1279,7 +1279,11 @@ with tdxdata.Client() as c:
 | `ag_rqb` | 龙虎榜与两融 | 38 | `CWServ.ph_tdxdatacenter_tdxrb_ag_rqb` |
 | `ag_rsb` | 龙虎榜与两融 | 38 | `CWServ.ph_tdxdatacenter_tdxrb_ag_rsb` |
 | `ag_zrb` | 龙虎榜与两融 | 38 | `CWServ.ph_tdxdatacenter_tdxrb_ag_zrb` |
+| `agf10_cw_zyzbxqy` | 财报 | 28 | `CWServ.ph_agf10_cw_zyzbxqy` |
+| `agf10_gzfx` | F10与个股资料 | 22 | `CWServ.ph_agf10_gzfx` |
 | `agf10_jj` | F10与个股资料 | 20 | `CWServ.ph_agf10_jj` |
+| `agf10_rdtc_bkztdb` | 板块与行业 | 29 | `CWServ.ph_agf10_rdtc_bkztdb` |
+| `agf10_slsqy` | F10与个股资料 | 23 | `CWServ.ph_agf10_slsqy` |
 | `agf10_zj` | F10与个股资料 | 20 | `CWServ.ph_agf10_zj` |
 | `aifxdp` | 资讯与AI | 18 | `CWServ.ph_aifxdp` |
 | `aitc` | 其他 | 30 | `CWServ.ph_tdxdatacenter_aitc` |
@@ -1288,6 +1292,7 @@ with tdxdata.Client() as c:
 | `bgcz_hghb` | F10与个股资料 | 35 | `CWServ.ph_tdxdatacenter_bgcz_hghb` |
 | `bgcz_zccz` | F10与个股资料 | 35 | `CWServ.ph_tdxdatacenter_bgcz_zccz` |
 | `bjszt` | 涨停与题材 | 20 | `CWServ.ph_zt_bjszt` |
+| `bkf10_cpbd` | F10与个股资料 | 21 | `CWServ.phbkf10_cpbd` |
 | `bkld_cfg` | 板块与行业 | 33 | `CWServ.ph_pcwebcall_hy_bkldscfg` |
 | `bkld_cnx` | 板块与行业 | 33 | `CWServ.ph_pcwebcall_hy_bkldscnx` |
 | `bklist` | 板块与行业 | 22 | `CWServ.app_bklist_ag` |
@@ -1297,6 +1302,7 @@ with tdxdata.Client() as c:
 | `bxzj_sy_ggbd` | 涨停与题材 | 28 | `JJSServ.ph_zt_bxzj_sy_ggbd` |
 | `bxzj_sy_jgbd` | 涨停与题材 | 28 | `JJSServ.ph_zt_bxzj_sy_jgbd` |
 | `bxzj_xq` | 涨停与题材 | 23 | `JJSServ.ph_zt_bxzj_xq` |
+| `cb_tjcb` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_tjcb` |
 | `cb_yjgg` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_yjgg` |
 | `cb_yjkb` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_yjkb` |
 | `cb_yjpd` | 财报 | 33 | `CWServ.ph_tdxdatacenter_cb_yjpd` |
@@ -1340,6 +1346,7 @@ with tdxdata.Client() as c:
 | `dxb` | 其他 | 19 | `CWServ.phzzfw_dxb` |
 | `dyjjyxf` | 宏观 | 33 | `CWServ.ph_datacenter_hg_dyjjyxf` |
 | `dzjy` | 大宗交易 | 33 | `CWServ.ph_tdxdatacenter_dzjy_v2` |
+| `dzjy_kzzxq` | 新股与再融资 | 36 | `CWServ.ph_tdxdatacenter_dzjy_kzzxq` |
 | `dzjy_ss` | 大宗交易 | 33 | `CWServ.ph_tdxdatacenter_dzjy_ss` |
 | `dzjy_sy` | 大宗交易 | 33 | `CWServ.ph_tdxdatacenter_dzjy_sy` |
 | `dzjy_yxsb` | 大宗交易 | 35 | `CWServ.ph_tdxdatacenter_dzjy_yxsb` |
@@ -1416,6 +1423,8 @@ with tdxdata.Client() as c:
 | `gzh` | 其他 | 28 | `CWServ.ph_tdxdatacenter_gz` |
 | `gzqh_cxpz` | 其他 | 35 | `CWServ.ph_tdxdatacenter_gzqh_cxpz` |
 | `gzzc_gg` | 估值 | 33 | `CWServ.ph_tdxdatacenter_gzzc_gg` |
+| `gzzc_ggxq_gzzs` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs` |
+| `gzzc_ggxq_gzzt` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt` |
 | `gzzc_ggxq_ylpm` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_ggxq_ylpm` |
 | `gzzc_hyfx_hyfxsy_yjhy` | 估值 | 47 | `CWServ.ph_tdxdatacenter_gzzc_hyfx_hyfxsy_yjhy` |
 | `gzzc_hyfx_hyfxsy_zhysj` | 估值 | 48 | `CWServ.ph_tdxdatacenter_gzzc_hyfx_hyfxsy_zhysj` |
@@ -1485,12 +1494,19 @@ with tdxdata.Client() as c:
 | `jgpj_sy` | 其他 | 33 | `CWServ.ph_tdxdatacenter_jgpj_sy` |
 | `jgpj_ycfz` | 其他 | 35 | `CWServ.ph_tdxdatacenter_jgpj_ycfz` |
 | `jj_cgtj` | 基金与ETF | 25 | `CWServ.ph_agf10_jj_cgtj` |
+| `jjf10_bxxqy` | 基金与ETF | 23 | `CWServ.ph_jjf10_bxxqy` |
+| `jjf10_ccxqy` | 基金与ETF | 23 | `CWServ.ph_jjf10_ccxqy` |
+| `jjf10_cwxqy` | 基金与ETF | 23 | `CWServ.ph_jjf10_cwxqy` |
 | `jjf10_etfzj` | 基金与ETF | 23 | `CWServ.ph_jjf10_etfzj` |
-| `jjf10_gmfexqy` | 其他 | 25 | `CWServ.ph_jjf10_gmfexqy` |
-| `jjf10_jjbx` | 其他 | 22 | `CWServ.ph_jjf10_jjbx` |
-| `jjf10_jjgk_xqy` | 其他 | 26 | `CWServ.ph_jjf10_jjgk_xqy` |
-| `jjf10_jjzl` | 其他 | 22 | `CWServ.ph_jjf10_jjzl` |
-| `jjf10_v2_sdcyr` | 其他 | 26 | `CWServ.ph_jjf10_v2_sdcyr` |
+| `jjf10_gmfexqy` | 基金与ETF | 25 | `CWServ.ph_jjf10_gmfexqy` |
+| `jjf10_jjbx` | 基金与ETF | 22 | `CWServ.ph_jjf10_jjbx` |
+| `jjf10_jjgk_xqy` | 基金与ETF | 26 | `CWServ.ph_jjf10_jjgk_xqy` |
+| `jjf10_jjgszy` | 基金与ETF | 24 | `CWServ.ph_jjf10_jjgszy` |
+| `jjf10_jjzl` | 基金与ETF | 22 | `CWServ.ph_jjf10_jjzl` |
+| `jjf10_reits` | 基金与ETF | 23 | `CWServ.ph_jjf10_reits` |
+| `jjf10_v2_cc` | 基金与ETF | 23 | `CWServ.ph_jjf10_v2_cc` |
+| `jjf10_v2_sdcyr` | 基金与ETF | 26 | `CWServ.ph_jjf10_v2_sdcyr` |
+| `jjf10_xsjj` | 基金与ETF | 22 | `CWServ.ph_jjf10_xsjj` |
 | `jjhq` | 基金与ETF | 26 | `CWServ.ph_jjzt_jjsc_jjhq` |
 | `jjhqpd` | 其他 | 25 | `CWServ.ph_cfg_fx_jjhqpd` |
 | `jjph` | 基金与ETF | 21 | `CWServ.ph_jjzt_jjph` |
@@ -1555,7 +1571,7 @@ with tdxdata.Client() as c:
 | `nxjj` | 沪深港通 | 32 | `CWServ.ph_zt_hsgtzt_v3_nxjj_gg` |
 | `phbj` | 其他 | 35 | `CWServ.ph_tdxdatacenter_hqpd_phbj` |
 | `phbkf10_cylcyt` | 资金与筹码 | 27 | `CWServ.phbkf10_f10_cylcyt` |
-| `phbkf10_lhgjtf` | 其他 | 23 | `CWServ.phbkf10_lhgjtf` |
+| `phbkf10_lhgjtf` | F10与个股资料 | 23 | `CWServ.phbkf10_lhgjtf` |
 | `qh_bkzs` | 板块与行业 | 34 | `CWServ.ph_pcwebcall_qh_hqpd_bkzs` |
 | `qh_cdzl` | 其他 | 33 | `CWServ.ph_tdxdatacenter_qh_cdzl` |
 | `qh_qhhy` | 其他 | 34 | `CWServ.ph_pcwebcall_qh_hqpd_qhhy` |
@@ -1570,7 +1586,9 @@ with tdxdata.Client() as c:
 | `qhlhb_syss` | 其他 | 36 | `CWServ.ph_tdxdatacenter_qhlhb_syss` |
 | `qsfx` | 估值 | 38 | `CWServ.ph_tdxdatacenter_gzzc_sy_qsfx` |
 | `qsjg` | 其他 | 20 | `CWServ.phzzfw_qsjg` |
+| `queryBigDataEffect` | 其他 | 36 | `DataAggregation.queryBigDataEffect` |
 | `queryCardInfo` | 其他 | 31 | `DataAggregation.queryCardInfo` |
+| `queryCardInfoContainPB` | 其他 | 40 | `DataAggregation.queryCardInfoContainPB` |
 | `queryCardInfoStrategy` | 其他 | 39 | `DataAggregation.queryCardInfoStrategy` |
 | `queryCyl` | 资金与筹码 | 25 | `DataAggregation.queryCyl` |
 | `queryGggz` | 其他 | 26 | `DataAggregation.queryGggz` |
@@ -1578,7 +1596,7 @@ with tdxdata.Client() as c:
 | `queryMarketSentiment` | 市场统计 | 38 | `DataAggregation.queryMarketSentiment` |
 | `queryMessageCardInfo` | 其他 | 38 | `DataAggregation.queryMessageCardInfo` |
 | `queryRandom` | 其他 | 29 | `DataAggregation.queryRandom` |
-| `queryRecommendedKeywords` | 其他 | 41 | `DataAggregation.queryRecommendedKeywords` |
+| `queryRecommendedKeywords` | 其他 | 42 | `DataAggregation.queryRecommendedKeywords` |
 | `queryTechInfo` | 其他 | 31 | `DataAggregation.queryTechInfo` |
 | `queryZST` | 其他 | 26 | `DataAggregation.queryZST` |
 | `queryZbsq` | 其他 | 27 | `DataAggregation.queryZbsq` |
@@ -1618,6 +1636,7 @@ with tdxdata.Client() as c:
 | `syfx_sytj` | 其他 | 35 | `CWServ.ph_tdxdatacenter_syfx_sytj` |
 | `syph` | 龙虎榜与两融 | 26 | `CWServ.ph_zt_lhb_sy_syph` |
 | `syzjzcbxq` | 其他 | 40 | `CWServ.ph_tdxdatacenter_syfx_syzjzcbxq` |
+| `tdx_vote` | 资讯与AI | 17 | `CWServ.tdx_vote` |
 | `tdxrb_block` | 龙虎榜与两融 | 37 | `CWServ.ph_tdxdatacenter_tdxrb_block` |
 | `tdxrb_gscb` | 财报 | 36 | `CWServ.ph_tdxdatacenter_tdxrb_gscb` |
 | `tdxrb_gzb_stock` | 龙虎榜与两融 | 41 | `CWServ.ph_tdxdatacenter_tdxrb_gzb_stock` |
@@ -1644,11 +1663,14 @@ with tdxdata.Client() as c:
 | `tfp_v2_tfptj` | 其他 | 38 | `CWServ.ph_tdxdatacenter_tfp_v2_tfptj` |
 | `tjcb` | 其他 | 30 | `CWServ.ph_tdxdatacenter_tjcb` |
 | `tjcb_cwfx` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_cwfx` |
+| `tjcb_cwfx_cwbhqs` | 其他 | 42 | `CWServ.ph_tdxdatacenter_tjcb_cwfx_cwbhqs` |
 | `tjcb_gdqk` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_gdqk` |
 | `tjcb_gsds` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_gsds` |
 | `tjcb_gzdb` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_gzdb` |
 | `tjcb_scbx` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_scbx` |
+| `tjcb_sy` | 其他 | 33 | `CWServ.ph_tdxdatacenter_tjcb_sy` |
 | `tjcb_yjgl` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_yjgl` |
+| `tjcb_zyyw` | 其他 | 35 | `CWServ.ph_tdxdatacenter_tjcb_zyyw` |
 | `tjcj` | 财报 | 25 | `CWServ.ph_agf10_cw_tjcj` |
 | `tjx` | 其他 | 36 | `CWServ.ph_tdxdatacenter_ybzxrm_tjx` |
 | `tlsq` | 涨停与题材 | 22 | `CWServ.ph_zt_tlsq_sy` |
@@ -1739,6 +1761,7 @@ with tdxdata.Client() as c:
 | `zsgz` | 基金与ETF | 21 | `CWServ.ph_jjzt_zsgz` |
 | `zsjj` | 基金与ETF | 25 | `CWServ.ph_jjzt_etf_zsjj` |
 | `zsxq_xgjj` | 估值 | 40 | `CWServ.ph_tdxdatacenter_gzzc_zsxq_xgjj` |
+| `zt_lhb_sy_yzxq` | 龙虎榜与两融 | 26 | `CWServ.ph_zt_lhb_sy_yzxq` |
 | `ztmx` | 其他 | 31 | `CWServ.ph_pcwebcall_tclt_ztmx` |
 | `ztqd` | 其他 | 30 | `CWServ.ph_tdxdatacenter_ztqd` |
 | `zttz_jhqz` | 其他 | 27 | `DataAggregation.zttz_jhqz` |

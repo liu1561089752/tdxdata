@@ -76,9 +76,10 @@ if not os.path.exists(SMOKE_PY):
 #: products() 的真实条数（`products.json` → `products` 的键数）。
 #: 2026-11-19 校准：316be82 新增 3 条 JJSServ 命令（421→424）时漏改这里，
 #: 第 3/10 条一直红；当日登记 19 条实测产品后校准到 443，
-#: 2026-11-20 第二轮再登记 31 条 → 474、第三批 3 条 → 477、第六批 2 条 → 479、第七批 1 条 → 480、第十批 1 条 → 481、第十一批 1 条 → 482、第十二批 2 条 → 484、第十三批 1 条 → 485、第十四批 3 条 → 488、第十六批 1 条 → 489、第十七批 2 条 → 491、第十八批 2 条 → 493、第十九批 1 条 → 494、第二十一批 1 条 → 495、第二十二批 2 条 → 497、第二十三批 1 条 → 498、第二十四批 3 条 → 501、第二十六批 1 条 → 502。
+#: 2026-11-20 第二轮再登记 31 条 → 474、第三批 3 条 → 477、第六批 2 条 → 479、第七批 1 条 → 480、第十批 1 条 → 481、第十一批 1 条 → 482、第十二批 2 条 → 484、第十三批 1 条 → 485、第十四批 3 条 → 488、第十六批 1 条 → 489、第十七批 2 条 → 491、第十八批 2 条 → 493、第十九批 1 条 → 494、第二十一批 1 条 → 495、第二十二批 2 条 → 497、第二十三批 1 条 → 498、第二十四批 3 条 → 501、第二十六批 1 条 → 502；
+#: v0.4 合入 unlock/unsolved-20261221 的 23 条 VERIFIED 表格产品 → 525。
 #: **改这里必须同改 `products.json` 的 `_meta.PRODUCTS`**（两处同源，别只改一处）。
-EXPECT_PRODUCTS = 502
+EXPECT_PRODUCTS = 525
 # `_NOT_IMPL` 读不出来时的兜底清单（契约：这三个方法必须抛 NotSupportedError）
 #: 仍然"无通道、必抛 NotSupportedError"的方法。
 #: 2026-10-27：`get_universe`(10-25) / `get_quotes`(10-27) / `get_ticks`(10-27 `PBTickEx`) 全部实装，
@@ -1109,14 +1110,14 @@ GATES = (
 CRITERIA = {
     1: "递归所有 .py（排除 __pycache__/build/*egg-info）ast.parse 全过",
     2: "import tdxdata 拿到本目录的包；__all__ 每项可 getattr；__version__ 存在",
-    3: "products() 长度 == 502；产品名/JSON 键无重复",
+    3: "products() 长度 == 525；产品名/JSON 键无重复",
     4: "所有产品 cmd 能在 05-接口目录.md 里命中（认 CWServ./HQServ./JNLPSE: 三种分隔符）",
     5: "产品 ctl 与目录 ctl 一致；核不到的如实报「可核对/总数」并判 SKIP",
     6: "所有 .py 是 UTF-8 且无 BOM（前 3 字节非 EF BB BF），strict 解码不报错",
     7: "tests/ 全绿且离线：pytest -m 'not online' 或逐文件跑；test_*.py 不得出现 Client(/Session(/AsyncClient(",
     8: "python smoke.py 退出码 0 且输出含「失败 0 项」（默认 SKIP，--online 才跑）",
     9: "无通道方法源码体必须 raise NotSupportedError；空值冒充不可用要文本级检出",
-    10: "pip install --target %TEMP% 后子进程 import：__file__ 在临时目录、products 502、子包可导入、数据文件在包内",
+    10: "pip install --target %TEMP% 后子进程 import：__file__ 在临时目录、products 525、子包可导入、数据文件在包内",
     11: "`tdxdata.__all__` 导出的模块/类/函数 + `Client` 公开成员，带 docstring 的比例 = 100%（ENG-011 基线 78/78，实测见本行）",
 }
 

@@ -2,8 +2,17 @@
  "说明": "PB* 接口的实测规格。每一条都是 2026-10-23 实际调用验证过的，不是推断。",
  "约定": {
   "ctl": "十进制整数，与 iface_catalog.json 一致",
-  "kind": "table=列名+数据行 / json=JSON 对象 / pb=protobuf 非表结构",
-  "verified": "实测日期"
+  "kind": "table=列名+数据行 / json=JSON 对象 / pb=protobuf 非表结构 / raw=原始字节（配 response=raw）",
+  "verified": "实测日期",
+  "response": "raw=回包是不可解析的原始字节（管道分隔文本 / base64(protobuf)）：call_pb 不做 decode_any 猜测，原样交回 bytes，由调用方自己解码"
+ },
+ "未打通": {
+  "PBZSTDDE2": {
+   "ctl": [
+    17
+   ],
+   "现象": "无响应"
+  }
  },
  "HQServ.PBFXT": {
   "kind": "table",
@@ -368,31 +377,44 @@
   "参数": "pb_pzxh_req：field1=Head, field2=Type, field3=LastHMS",
   "用途": "盘中异动信号（hq_pb.intraday_signals → Client.get_intraday_signals）"
  },
- "未打通": {
-  "PBDeepWarn": {
-   "ctl": [
-    19,
-    18
-   ],
-   "现象": "有响应但空；参数是 protobuf 且含股票代码 600215"
-  },
-  "PBGPTips": {
-   "ctl": [
-    17
-   ],
-   "现象": "有响应但空"
-  },
-  "PBSYSINFO": {
-   "ctl": [
-    18
-   ],
-   "现象": "无响应"
-  },
-  "PBZSTDDE2": {
-   "ctl": [
-    17
-   ],
-   "现象": "无响应"
-  }
+ "HQServ.PBGPTips": {
+  "kind": "pb",
+  "ctl": [
+   17
+  ],
+  "现象": "2026-12-21实测出数: 用Base64:前缀参数(非文本字节); PBGPTips含嵌套公告日期结构, PBSYSINFO回显type/code",
+  "ctl_verified": 17,
+  "args": "Base64:CgUKA0dCSxICGgY5MjAwOTE="
+ },
+ "HQServ.PBSYSINFO": {
+  "kind": "pb",
+  "ctl": [
+   18
+  ],
+  "现象": "2026-12-21实测出数: 用Base64:前缀参数(非文本字节); PBGPTips含嵌套公告日期结构, PBSYSINFO回显type/code",
+  "ctl_verified": 18,
+  "args": "Base64:CgUKA0dCSxICGgY5MjAwOTE="
+ },
+ "HQServ.PBDeepWarn": {
+  "kind": "pb",
+  "ctl": [
+   19
+  ],
+  "ctl_verified": 19,
+  "args": "Base64:CgIoABAAGP///////////wEgASgBMgBIAA==",
+  "现象": "2026-12-21实测出数: ctl=19 出 993B protobuf（20 条异动预警，f2 嵌套 warnatom）；响应是 base64(protobuf) → 先 base64.b64decode 再 decode_any；args 就是真机原文 Base64:CgIoABAAGP///////////wEgASgBMgBIAA==",
+  "response": "raw",
+  "响应": "base64(protobuf) 993B（20 条异动预警）；call_pb 原样交回 bytes，调用方先 base64.b64decode 再 decode_any"
+ },
+ "HQServ.PBMoreGPData": {
+  "kind": "raw",
+  "response": "raw",
+  "ctl": [
+   21
+  ],
+  "ctl_verified": 21,
+  "args": "Base64:CgUKA0dCSxABGgY4ODEwMDYgBw==",
+  "响应": "18.9KB 管道分隔文本（按 | 与换行切）；call_pb 原样交回 bytes",
+  "现象": "2026-12-21实测出数: ctl=21 出 18.9KB 管道分隔文本；decode_any 对可打印 ASCII 会误判成 pb tree → 按 response=raw 契约直返 bytes"
  }
 }

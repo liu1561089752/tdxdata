@@ -9,6 +9,11 @@ jobs:
   test:
     name: py${{ matrix.python-version }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    env:
+      # Windows 默认 cp1252 控制台/管道编码会把中文与 µ 等字符打挂；
+      # 统一 UTF-8，跨平台输出一致。
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
     strategy:
       fail-fast: false
       matrix:
@@ -18,6 +23,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 需要 origin/main 与 origin/unlock/unsolved-20261221 等远端分支
+          # 供 tools/merge_catalog.py --check 读取（浅克隆拿不到）。
+          fetch-depth: 0
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -25,7 +34,21 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install
-        run: pip install -e .
+        run: pip install -e ".[dev]"
+
+      # editable install 会在源码根留下 *.egg-info / build / dist，
+      # 会污染 tests/test_packaging.py 的“无构建残留”断言；统一清理。
+      - name: Clean build artifacts
+        shell: python
+        run: |
+          import glob, os, shutil
+          for name in ("build", "dist"):
+              shutil.rmtree(name, ignore_errors=True)
+          for path in glob.glob("*.egg-info"):
+              if os.path.isdir(path):
+                  shutil.rmtree(path, ignore_errors=True)
+              else:
+                  os.remove(path)
 
       # 离线测试（-m "not online"：真机/在线用例不进 CI）
       - name: Tests (offline)

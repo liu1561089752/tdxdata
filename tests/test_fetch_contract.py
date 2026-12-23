@@ -279,7 +279,7 @@ def test_public_api_surface_unchanged_37_methods():
     2026-10-29 增 3 个（期权链）：`option_underlyings` / `option_months` /
     `get_option_chain`。**存量一条没动**（旧用例名里的 33 就是这个意思）。
     2026-10-31 增 1 个：`call_cmd`（目录驱动，无需调用方给 ctl）。
-    2026-12-17 增 1 个：`pb_products`（暴露已加载的 40 条非表格/PB 产品清单）。
+    2026-12-17 增 1 个：`pb_products`（暴露已加载的非表格/PB 产品清单，v0.4 起 50 条）。
     2026-12-17 产品化增 6 个：`call_pb` / `get_price_distribution` / `get_gbbq` /
     `get_auction` / `get_ipo_calendar` / `get_stock_capital_flow`。
     """

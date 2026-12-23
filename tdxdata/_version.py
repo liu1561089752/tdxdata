@@ -10,10 +10,12 @@ r"""版本**单一事实源**（ENG-007，批次 E）。
                      version = {attr = "tdxdata._version.__version__"}
     __init__.py:     from ._version import __version__
 
-两路读数必然一致（同一份源）。bump 到 **0.3.0**：ARCH-002 做了破坏性切换
-（容器 meta 移除 → Provenance），按语义化版本必须升 minor。
+两路读数必然一致（同一份源）。bump 到 **0.4.0**（2026-12-23）：产品化扩充
+（products 502→525、pb_products 40→50、unlock 45/13/3 落地）+ 内部重构
+（`client.py` 拆为 `_client/` 包、性能等价优化）—— 无破坏性变更，按
+语义化版本升 minor 发布。
 """
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 #: 可比较的版本元组（ENG-008）：`if tdxdata.__version_info__ < (0, 4): ...`
 #: 只放**数字段**（`0.3.0` → `(0, 3, 0)`）；将来的预发布标记另设键，

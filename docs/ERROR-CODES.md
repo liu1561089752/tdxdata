@@ -63,3 +63,28 @@
 **不要再 unwrap / 不要再切帧**。二次解包会让**本来能出数据的好命令**表现为永远为空
 （历史上据此误判过 57 条命令）。详见 `tdxdata/_engine/datacenter.py` 里
 `call_raw` / `decode_json` / `parse_resultset` / `parse_tables` 的 docstring。
+
+---
+
+## 4. v0.4 的三类新语义（异常类不变，只把话说全）
+
+> 三条都来自 `unlock/unsolved-20261221` 分支的实测（13 CHANNEL_OK / 3 DEAD / 1 条带辅助 id 的产品）。
+> **异常类一个都没新增** —— 变化的只是消息里多出的那一句，以及"什么时候抛"。
+
+| 场景 | 抛什么 | 消息里必须能看到 | 落点 / 用例 |
+|---|---|---|---|
+| 通道通但未出数（`CHANNEL_OK` 13 条） | `EmptyResult` | "通道通" + "当前参数/数据未解，**不是命令不存在**" | `ctlmap.status(cmd) == "channel_ok"` 分支（`call()` 的 `EMPTY_RS` 路径）；`tests/test_channel_ok.py` |
+| 旧名 / 备用名（`DEAD` 3 条） | `NotSupportedError`（**建连之前**） | 替代名（`tfp_v2_*` 家族 / `cgfx_*` 子命令 / `HQServ.hq_nlp_app_hundred_high`） | `catalog/dead_cmds.json` 的 `替代` 字段 + `_check_dead_cmd()`；`tests/test_dead_cmds.py` |
+| `@jgid@` 没给（`get("agf10_cw_zyzbxqy")`） | `ParamError` | `source.cmd`（`CWServ.ph_agf10_zxts`）、`source.how`（怎么取那一列） | `products.agf10_cw_zyzbxqy.source` + `_check_source_params()`；`tests/test_v0_4_products.py` / `tests/test_param_slots.py` |
+| `form=pb_raw`（`HQServ.PBSample`） | `ProtocolError` | 指路 `call_pb()` / `get_intraday_samples()` | `ctlmap.build_body` / `session.body_of`；`tests/test_form_consistency.py` |
+
+### 照着判
+
+* "命令能查到 ctl，但调用回空骨架" → **不是命令坏**，是通道通、参数/数据未解（`channel_ok`）：
+  别去换接口，也别把这条当产品用；`call(..., allow_empty=True)` 可拿空 `Table`。
+* "旧名调用直接 `NotSupportedError`、一个字节都没发" → 按消息里的替代名换命令；
+  `allow_dead=True` 是逃生舱（名单会随 App 升级过期）。
+* "`ParamError` 让我去查 `ph_agf10_zxts`" → `get("zxts", code=…)` 的第 3 列就是 `jgid`，
+  取到后 `get("agf10_cw_zyzbxqy", jgid="gssh0600519")`（库**不会**在 `get()` 里隐式再发一次网络请求）。
+* "`HQServ.PBSample` 抛 `ProtocolError`" → 这是 `pb_raw`（请求体是原样 protobuf 字节），
+  不属 `call()` 的 JSON 路径；请用 `get_intraday_samples()` 或 `call_pb()`。

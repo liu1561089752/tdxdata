@@ -96,6 +96,30 @@ def test_complete_true_top_level_array():
     assert S._complete(b'[{"Length": "3"}]') is True
 
 
+# ── _maybe_complete（v0.4 T24：framing 预判，只是"可以去做真判定"）─────────
+def test_maybe_complete_waits_for_declared_frame_length():
+    """带 `{"Length": "N"}` 头：包体没到齐就**不**去 unwrap+解析（省掉全量重做）。"""
+    hdr = b'{"Length": "10", "AttachLog": ""}'
+    assert S._maybe_complete(hdr + b"12345", 5) is False      # 只到了 5/10 字节
+    assert S._maybe_complete(hdr + b"0123456789", 10) is True  # 到齐了才判
+
+
+def test_maybe_complete_plain_json_needs_closing_bracket():
+    assert S._maybe_complete(b'{"ResultSets": [', 17) is False
+    assert S._maybe_complete(b'{"ResultSets": []}', 18) is True
+
+
+def test_maybe_complete_binary_without_header_is_never_skipped():
+    """无头二进制（zlib 等）：不预判（恒 True）—— 语义与改造前完全一致。"""
+    assert S._maybe_complete(b"\x78\x9c\x01\x02", 4) is True
+
+
+def test_maybe_complete_byte_budget_safety_valve():
+    """既没头、又没等到 `}`：累计到 64KB 也必须判一次（防永远等下去）。"""
+    buf = b'{"a": ' + b" " * S._LEN_CHECK_BYTES
+    assert S._maybe_complete(buf, S._LEN_CHECK_BYTES) is True
+
+
 # ── body_of ──────────────────────────────────────────────────────────────
 def test_body_of_wraps_params():
     assert S.body_of("CWServ.x", ["a"]) == b'{"Params": ["a"]}'

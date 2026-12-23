@@ -50,6 +50,7 @@ import json
 
 import pytest
 
+from tdxdata import errors
 from tdxdata._engine import ctlmap
 from tdxdata._engine import session as S
 
@@ -82,9 +83,17 @@ MEASURED_BASE = frozenset({
     "CWServ.ph_zt_tlsq_tplq",
 })
 
-#: 命令 → 期望形态。**20 条之外一律不许有值**（第 1 条用例会断言这一点）。
+#: `call` —— `{"CallName": …, "Params": […]}`。**1 条**，v0.4 合入 unlock 分支新增：
+#: `CWServ.ph_agf10_rdtc_bkztdb`（证据 ③：2026-12-21 实测 `["001","603028","","",0]`
+#: → 23 行 × 2 列；抓包信封直通的旧模板已被实测本位参数替换）。
+MEASURED_CALL = frozenset({
+    "CWServ.ph_agf10_rdtc_bkztdb",
+})
+
+#: 命令 → 期望形态。**21 条之外一律不许有值**（第 1 条用例会断言这一点）。
 MEASURED = {c: "bare" for c in MEASURED_BARE}
 MEASURED.update({c: "base" for c in MEASURED_BASE})
+MEASURED.update({c: "call" for c in MEASURED_CALL})
 
 # ── 冻结名单 2：12 条单源冲突（抓包与 body_form 不一致 → 不覆盖）──────────
 #: 判定规则：抓包（`pcap_req_args.json` 的 `args_hex` 解码 + `raw_args.json`）
@@ -152,14 +161,16 @@ def _expected(cmd: str, sample):
 
 
 # ── 1. 冻结实测集 ─────────────────────────────────────────────────────────
-def test_measured_form_set_is_frozen_at_20():
+def test_measured_form_set_is_frozen_at_21():
     """为什么这么断言：实测集是**证据**，不是配置。
 
     允许它悄悄长大/缩小就等于允许别人把"没证据的猜测"塞进 `body_of` 的
     决策路径 —— 那正是 T6 要消灭的东西。所以命中的命令集合必须**恰好等于**
-    下面这 20 条字面量（证据来源：2026-10-31 抓包 `pcap_req_args.json` /
+    下面这 21 条字面量（证据来源：2026-10-31 抓包 `pcap_req_args.json` /
     `raw_args.json` ∩ `api_catalog_usable.json` 的 `body_form`，两源一致才收 = 19 条；
-    另加 1 条**抓包原文重放命中**的 `CWServ.tzx_filedown`，见 `MEASURED_BARE` 注释）；
+    另加 1 条**抓包原文重放命中**的 `CWServ.tzx_filedown`，见 `MEASURED_BARE` 注释；
+    再加班 1 条 2026-12-21 unlock 实测出数的 `CWServ.ph_agf10_rdtc_bkztdb`，见
+    `MEASURED_CALL` 注释）；
     多一条、少一条、或某条形态从 bare 变 base，都必须红。
     """
     hits = {c for c in ctlmap.names() if ctlmap.form_measured_for(c) is not None}
@@ -173,7 +184,7 @@ def test_measured_form_set_is_frozen_at_20():
             "%s 的实测形态应为 %r，实际 %r"
             % (cmd, form, ctlmap.form_measured_for(cmd))
         )
-    assert len(hits) == 20
+    assert len(hits) == 21
 
 
 # ── 2. 逐条形态断言（732 条 × 两种 sample）───────────────────────────────
@@ -181,7 +192,7 @@ def test_measured_form_set_is_frozen_at_20():
 def test_body_of_matches_measured_then_prefix(sample):
     """为什么这么断言：这是 T6 的**主护栏**。
 
-    对 `ctl_map.json` 全部命令逐条验证「实测形态（若在 20 条里）否则前缀规则」
+    对 `ctl_map.json` 全部命令逐条验证「实测形态（若在 21 条里）否则前缀规则」
     与 `body_of` 的实际输出一致。**一条都不许跳过**（无 `params` 模板的命令
     也照样用固定 sample 跑）—— 跳过就是给"以后新加的命令悄悄违反规则"留后门。
     list / dict 两种 sample 各跑一遍，是因为 `obj` 形态对两者语义不同，
@@ -193,8 +204,20 @@ def test_body_of_matches_measured_then_prefix(sample):
         % (len(names), MIN_COMMANDS)
     )
 
+    # `form=pb_raw`（`HQServ.PBSample`，v0.4 新增的第 5 个取值）不属 JSON 路径：
+    # 它**必须抛 `ProtocolError`**（指路 `call_pb()` / `get_intraday_samples()`），
+    # 而不是落到前缀规则猜成裸 JSON —— 所以这里逐条断言"抛"，其余照旧比形态。
+    pb_raw = sorted(c for c in names if ctlmap.form_for(c) == "pb_raw")
+    assert pb_raw == ["HQServ.PBSample"], pb_raw
+
     checked = 0
     for cmd in names:
+        if cmd in pb_raw:
+            with pytest.raises(errors.ProtocolError) as ei:
+                S.body_of(cmd, sample)
+            msg = str(ei.value)
+            assert "call_pb" in msg and "get_intraday_samples" in msg, msg
+            continue
         want = _expected(cmd, sample)
         actual = S.body_of(cmd, sample)
         try:
@@ -207,7 +230,8 @@ def test_body_of_matches_measured_then_prefix(sample):
         )
         checked += 1
 
-    assert checked == len(names), "遍历数与命令表条数不一致（有命令被跳过）"
+    assert checked + len(pb_raw) == len(names), (
+        "遍历数与命令表条数不一致（有命令被跳过）")
 
 
 # ── 3. 点名这 2 条行为差异 ────────────────────────────────────────────────
@@ -303,3 +327,36 @@ def test_catalog_is_not_empty():
     任何让表变少的回归都会被它拦住（表变大则是新命令，用例 2 会自动覆盖）。
     """
     assert len(ctlmap.names()) >= MIN_COMMANDS
+
+
+# ── 6. `form=pb_raw`：连包法都不对，必须报错指路（T11）────────────────────
+def test_pb_raw_build_body_raises_protocol_error():
+    """`ctlmap.build_body("HQServ.PBSample")`：抛 `ProtocolError` 并指路。
+
+    为什么不能"按 base 编"：`PBSample` 要的是**原样 protobuf 字节**，
+    编成 `{"Params": [...]}` 不会报错、只会回空包（静默丢包）；
+    且 `form_for` 仍可查（"pb_raw"），"能查"与"不能编"是两件事。
+    """
+    cmd = "HQServ.PBSample"
+    assert ctlmap.form_for(cmd) == "pb_raw"
+    assert ctlmap.form_measured_for(cmd) is None     # 还没有 JSON 体实测
+    with pytest.raises(errors.ProtocolError) as ei:
+        ctlmap.build_body(cmd, ["600519", "1", "1"])
+    msg = str(ei.value)
+    assert cmd in msg, msg
+    assert "call_pb" in msg and "get_intraday_samples" in msg, msg
+
+
+def test_pb_raw_body_of_raises_protocol_error():
+    """`session.body_of("HQServ.PBSample", …)`：同样抛 `ProtocolError` 并指路。
+
+    `pb_raw` 判断排在**最前**（连完整信封直通都不放行）：它连包法都不对，
+    没有"某种 params 恰好能走 JSON 路径"的例外。
+    """
+    cmd = "HQServ.PBSample"
+    for sample in (["600519", "1", "1"], {"Code": ["600519"]},
+                   {"CallName": "PBSample", "Params": []}):
+        with pytest.raises(errors.ProtocolError) as ei:
+            S.body_of(cmd, sample)
+        msg = str(ei.value)
+        assert cmd in msg and "call_pb" in msg and "get_intraday_samples" in msg, msg

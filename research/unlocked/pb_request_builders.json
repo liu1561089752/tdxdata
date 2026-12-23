@@ -1,0 +1,1376 @@
+{
+ "source": "Blutter libapp.so (Dart 3.6.1) request_pb.dart / tdx_pb_utilities.dart / protocol_*.pb.dart",
+ "generated": "2026-12-21",
+ "note": "32 个 RequestPb::fetchPB* 方法；字段名来自构造命名参数表；ctl 来自 ctl_map.json",
+ "methods": [
+  {
+   "method": "fetchPBOrder",
+   "exported_name": "HQServ.PBOrder",
+   "addr": "0xc96f34",
+   "line": 982,
+   "req": [
+    {
+     "cls": "pb_order_req",
+     "params": [
+      "bReverse",
+      "code",
+      "head",
+      "setcode",
+      "startxh",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": false,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Code",
+    "Setcode",
+    "WantNum",
+    "bReverse",
+    "Startxh"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBTMGTK",
+   "exported_name": "HQServ.PBTMGTK",
+   "addr": "0xcb1428",
+   "line": 1933,
+   "req": [
+    {
+     "cls": "pb_tmgtk_req",
+     "params": [
+      "code",
+      "fPrice",
+      "head",
+      "isbuy",
+      "num",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": false,
+   "form": "base",
+   "head": {
+    "params": [
+     "charSet",
+     "exHQFlag",
+     "lang",
+     "limit",
+     "sSOToken",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code",
+    "num",
+    "fPrice",
+    "isbuy"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBTMGPX",
+   "exported_name": "HQServ.PBTMGPX",
+   "addr": "0xcb31cc",
+   "line": 2735,
+   "req": [
+    {
+     "cls": "pb_tmgpx_req",
+     "params": [
+      "allpk",
+      "code",
+      "head",
+      "num",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": false,
+   "form": "base",
+   "head": {
+    "params": [
+     "charSet",
+     "exHQFlag",
+     "lang",
+     "limit",
+     "sSOToken",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code",
+    "num",
+    "allpk"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBFJB",
+   "exported_name": "HQServ.PBFJB",
+   "addr": "0xcb4688",
+   "line": 3591,
+   "req": [
+    {
+     "cls": "pb_fjb_req",
+     "params": [
+      "code",
+      "head",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 14,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "charSet",
+     "exHQFlag",
+     "lang",
+     "limit",
+     "sSOToken",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBONEZJLX",
+   "exported_name": "HQServ.PBONEZJLX",
+   "addr": "0xcb5258",
+   "line": 4302,
+   "req": [
+    {
+     "cls": "pb_onezjlx_req",
+     "params": [
+      "code",
+      "head",
+      "onlytoday",
+      "setcode",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 18,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code",
+    "Onlytoday",
+    "WantNum"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBXgsg",
+   "exported_name": "HQServ.PBXgsg",
+   "addr": "0xcb5ef8",
+   "line": 4859,
+   "req": [
+    {
+     "cls": "pb_xgsg_req",
+     "params": [
+      "head",
+      "type"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Type"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBZST",
+   "exported_name": "HQServ.PBZST",
+   "addr": "0xcb65ec",
+   "line": 5170,
+   "req": [
+    {
+     "cls": "pb_zst_req",
+     "params": [
+      "autoSession",
+      "code",
+      "date",
+      "hasAttachInfo",
+      "hasGzhgTime",
+      "head",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 14,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code",
+    "Target",
+    "Date",
+    "Hasgzhgtime",
+    "HasAttachInfo",
+    "AutoSession"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBSymbolFinder",
+   "exported_name": "HQServ.PBSymbolFinder",
+   "addr": "0xcb75a0",
+   "line": 5833,
+   "req": [
+    {
+     "cls": "pb_symbolfinder_req",
+     "params": [
+      "aPFlag",
+      "codePrefix",
+      "fMode",
+      "filterSC",
+      "haveAB",
+      "haveAllOther",
+      "haveHK",
+      "haveQH",
+      "haveUS",
+      "head",
+      "maxCount",
+      "mode",
+      "noCWJJ",
+      "noGN",
+      "offset",
+      "onlyBKZS",
+      "onlyJJ",
+      "onlyOther",
+      "onlyQQ",
+      "onlyStock",
+      "onlyTB",
+      "onlyZHT",
+      "showBZ"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 23,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "CodePrefix",
+    "MaxCount",
+    "HaveAB",
+    "HaveHK",
+    "HaveQH",
+    "HaveUS",
+    "HaveAllOther",
+    "ShowBZ",
+    "OnlyStock",
+    "noGN",
+    "OnlyZHT",
+    "onlyZHT",
+    "onlyBKZS",
+    "onlyJJ",
+    "onlyTB",
+    "onlyOther",
+    "onlyQQ",
+    "NoCWJJ",
+    "Offset",
+    "FLAG",
+    "FMode",
+    "Mode",
+    "Target"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBQueue",
+   "exported_name": "HQServ.PBQueue",
+   "addr": "0xcb904c",
+   "line": 7958,
+   "req": [
+    {
+     "cls": "pb_queue_req",
+     "params": [
+      "code",
+      "head",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": null,
+   "ctl_verified": false,
+   "form": null,
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBGbbq",
+   "exported_name": "HQServ.PBGbbq",
+   "addr": "0xcb9a9c",
+   "line": 8406,
+   "req": [
+    {
+     "cls": "pb_gbbq_req",
+     "params": [
+      "code",
+      "head",
+      "onlyQx",
+      "setCode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "SetCode",
+    "Code",
+    "OnlyQx"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBZBCJ",
+   "exported_name": "HQServ.PBZBCJ",
+   "addr": "0xcba91c",
+   "line": 9093,
+   "req": [
+    {
+     "cls": "pb_tick2_req",
+     "params": [
+      "bReverse",
+      "code",
+      "head",
+      "setcode",
+      "startxh",
+      "wantMisc",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Code",
+    "Setcode",
+    "WantNum",
+    "bReverse",
+    "Startxh",
+    "WantMisc"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBPhfbb",
+   "exported_name": "HQServ.PBPhfbb",
+   "addr": "0xcbb990",
+   "line": 9936,
+   "req": [
+    {
+     "cls": "pb_phfbb_req",
+     "params": [
+      "code",
+      "head",
+      "setcode",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": false,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Code",
+    "Setcode",
+    "WantNum"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBEXTick",
+   "exported_name": "HQServ.PBEXTick",
+   "addr": "0xcbc5b8",
+   "line": 10648,
+   "req": [
+    {
+     "cls": "pb_tick_req",
+     "params": [
+      "autoSession",
+      "code",
+      "date",
+      "hasAttachInfo",
+      "hasGzhgTime",
+      "head",
+      "setcode",
+      "startxh",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 17,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Code",
+    "Setcode",
+    "Date",
+    "WantNum",
+    "Startxh",
+    "HasAttachInfo",
+    "HasGzhgTime",
+    "AutoSession",
+    "XSFlag"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBTickEx",
+   "exported_name": "HQServ.PBTickEx",
+   "addr": "0xcbda50",
+   "line": 11635,
+   "req": [
+    {
+     "cls": "pb_tick1_req",
+     "params": [
+      "bReverse",
+      "code",
+      "date",
+      "hasAttachInfo",
+      "head",
+      "setcode",
+      "startxh",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 17,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Code",
+    "Setcode",
+    "Date",
+    "bReverse",
+    "WantNum",
+    "Startxh",
+    "HasAttachInfo"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBMySearch2",
+   "exported_name": "HQServ.PBMySearch2",
+   "addr": "0xcbe5c0",
+   "line": 12445,
+   "req": [
+    {
+     "cls": "pbmp_mysearch2_req",
+     "params": [
+      "code",
+      "coltype",
+      "head",
+      "searchItems",
+      "sorttype",
+      "startxh",
+      "underlyNow",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 20,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": true
+   },
+   "funcdata_keys": [
+    "Target",
+    "Code",
+    "Market",
+    "UnderlyNow",
+    "Coltype",
+    "ColType",
+    "Sorttype",
+    "Startxh",
+    "WantNum",
+    "SearchItems",
+    "Type",
+    "ValueType",
+    "Relation",
+    "Value1",
+    "Value2",
+    "IntValue",
+    "Str",
+    "IntArray"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBMiscStr",
+   "exported_name": "HQServ.PBMiscStr",
+   "addr": "0xcc16e4",
+   "line": 14043,
+   "req": [
+    {
+     "cls": "pb_miscstr_req",
+     "params": [
+      "blockid",
+      "buf",
+      "code",
+      "head",
+      "setCode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 18,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "blockid",
+    "setCode",
+    "code",
+    "buf"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBPzxh",
+   "exported_name": "HQServ.PBPzxh",
+   "addr": "0xcc2208",
+   "line": 14582,
+   "req": [
+    {
+     "cls": "pb_pzxh_req",
+     "params": [
+      "head",
+      "type"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 15,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Type"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBSYSINFO",
+   "exported_name": "HQServ.PBSYSINFO",
+   "addr": "0xcc2cbc",
+   "line": 15045,
+   "req": [
+    {
+     "cls": "pb_sysinfo_req",
+     "params": [
+      "code",
+      "head",
+      "setCode",
+      "showType"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 18,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": true
+   },
+   "funcdata_keys": [
+    "Target",
+    "setCode",
+    "code",
+    "showType"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBQQUnderly2",
+   "exported_name": "HQServ.PBQQUnderly2",
+   "addr": "0xcc3770",
+   "line": 15554,
+   "req": [
+    {
+     "cls": "pbmp_qqunderly2_req",
+     "params": [
+      "hasQhqq",
+      "head"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 21,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "exHQFlag",
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBXmlBlock",
+   "exported_name": "HQServ.PBXmlBlock",
+   "addr": "0xcc4270",
+   "line": 15922,
+   "req": [
+    {
+     "cls": "pb_xmlblock_req",
+     "params": [
+      "blockid",
+      "blockstyle",
+      "blocktype",
+      "code",
+      "head",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 19,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "charSet",
+     "exHQFlag",
+     "lang",
+     "limit",
+     "sSOToken",
+     "target"
+    ],
+    "reads_funcdata_head": true
+   },
+   "funcdata_keys": [
+    "Target",
+    "blockid",
+    "Blockid",
+    "exHQFlag",
+    "blocktype",
+    "Blocktype",
+    "blockstyle",
+    "Blockstyle",
+    "setcode",
+    "Setcode",
+    "code",
+    "Code"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBZstMMLD",
+   "exported_name": "HQServ.PBZstMMLD",
+   "addr": "0xcc64c4",
+   "line": 18843,
+   "req": [
+    {
+     "cls": "pb_zstmmld_req",
+     "params": [
+      "code",
+      "head",
+      "setCode",
+      "type"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 18,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Type",
+    "SetCode"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBFXT",
+   "exported_name": "HQServ.PBFXT",
+   "addr": "0xcc771c",
+   "line": 19646,
+   "req": [
+    {
+     "cls": "pb_fxt_req",
+     "params": [
+      "code",
+      "hasLtgb",
+      "head",
+      "period",
+      "setcode",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 14,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Target",
+    "Code",
+    "Setcode",
+    "WantNum",
+    "Period"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBTipinfo",
+   "exported_name": "HQServ.PBTipinfo",
+   "addr": "0xcc86d8",
+   "line": 20587,
+   "req": [
+    {
+     "cls": "pb_tipinfo_req",
+     "params": [
+      "code",
+      "head",
+      "setcode",
+      "type"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 18,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code",
+    "Type"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBHQInfo",
+   "exported_name": "HQServ.PBHQInfo",
+   "addr": "0xcc9300",
+   "line": 21132,
+   "req": [
+    {
+     "cls": "pb_hqinfo_req",
+     "params": [
+      "bspNum",
+      "code",
+      "hasCalcInfo",
+      "hasCwInfo",
+      "hasExtInfo",
+      "hasHQInfo",
+      "hasProInfo",
+      "hasStatInfo",
+      "head",
+      "setcode",
+      "useOName"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 17,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "Code",
+    "HasHQInfo",
+    "HasExtInfo",
+    "HasStatInfo",
+    "HasCwInfo",
+    "HasProInfo",
+    "HasCalcInfo",
+    "BspNum",
+    "UseOName"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBSdstat",
+   "exported_name": "HQServ.PBSdstat",
+   "addr": "0xcc9b30",
+   "line": 21706,
+   "req": [
+    {
+     "cls": "pb_sdstat_req",
+     "params": [
+      "head",
+      "type"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 17,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Type"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBDeepWarn",
+   "exported_name": "HQServ.PBDeepWarn",
+   "addr": "0xcca738",
+   "line": 22144,
+   "req": [
+    {
+     "cls": "pb_deepwarn_req",
+     "params": [
+      "code",
+      "codeRetLast",
+      "filterCode",
+      "getname",
+      "hSetcode",
+      "head",
+      "itemNum",
+      "itemPos",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 19,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Setcode",
+    "ItemPos",
+    "ItemNum",
+    "getname",
+    "FilterCode",
+    "HSetcode",
+    "Code",
+    "CodeRetLast"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBMultiHQ",
+   "exported_name": "HQServ.PBMultiHQ",
+   "addr": "0xccc3b0",
+   "line": 23341,
+   "req": [
+    {
+     "cls": "pb_multihq_req",
+     "params": [
+      "closeType",
+      "colType",
+      "filter",
+      "hasbjs",
+      "head",
+      "noggt",
+      "setDomain",
+      "sortType",
+      "startxh",
+      "subCode",
+      "trackzs",
+      "wantCol",
+      "wantNum"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 18,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": true
+   },
+   "funcdata_keys": [
+    "colIds",
+    "WantCol",
+    "Target",
+    "Lang",
+    "SubCode",
+    "SetDomain",
+    "ColType",
+    "Startxh",
+    "WantNum",
+    "SortType",
+    "Filter",
+    "Noggt",
+    "Trackzs",
+    "Hasbjs"
+   ],
+   "send_opts": [
+    "reqMarketType",
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBSampleMore",
+   "exported_name": "HQServ.PBSampleMore",
+   "addr": "0xd0b5ec",
+   "line": 36640,
+   "req": [
+    {
+     "cls": "pb_sample_req",
+     "params": [
+      "code",
+      "fxtTqflag",
+      "fxtWantnum",
+      "head",
+      "precloseType",
+      "sampleType",
+      "setcode",
+      "zstAll",
+      "zstDate"
+     ]
+    },
+    {
+     "cls": "pb_sample_more_req",
+     "params": [
+      "codeList"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 21,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "CodeList",
+    "Setcode",
+    "SampleType",
+    "ZstAll",
+    "FxtWantnum",
+    "PrecloseType",
+    "FxtTqflag",
+    "ZstDate"
+   ],
+   "send_opts": [
+    "codeList"
+   ]
+  },
+  {
+   "method": "fetchPBSample",
+   "exported_name": "HQServ.PBSample",
+   "addr": "0xd0d238",
+   "line": 37878,
+   "req": [
+    {
+     "cls": "pb_sample_req",
+     "params": [
+      "code",
+      "fxtWantnum",
+      "head",
+      "sampleType",
+      "setcode",
+      "zstAll"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 17,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Code",
+    "Setcode",
+    "Target",
+    "SampleType",
+    "ZstAll",
+    "FxtWantnum"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBGetSeat",
+   "exported_name": "HQServ.PBGetSeat",
+   "addr": "0xd0dda4",
+   "line": 38859,
+   "req": [
+    {
+     "cls": "pbmp_seat_req",
+     "params": [
+      "code",
+      "head",
+      "setcode"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 18,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": false
+   },
+   "funcdata_keys": [
+    "Code",
+    "Setcode"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBGetSeatQuery",
+   "exported_name": "HQServ.PBGetSeatQuery",
+   "addr": "0xd0e8c0",
+   "line": 39334,
+   "req": [
+    {
+     "cls": "pb_getseatquery_req",
+     "params": [
+      "head",
+      "seatItems"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 23,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "charSet",
+     "exHQFlag",
+     "lang",
+     "limit",
+     "sSOToken",
+     "target"
+    ],
+    "reads_funcdata_head": true
+   },
+   "funcdata_keys": [
+    "SeatItems",
+    "Target"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  },
+  {
+   "method": "fetchPBHYStat",
+   "exported_name": "HQServ.PBHYStat",
+   "addr": "0xd0f794",
+   "line": 40197,
+   "req": [
+    {
+     "cls": "pb_hystat_req",
+     "params": [
+      "blocktype",
+      "descOrder",
+      "head",
+      "iszangsu",
+      "needtotalnum",
+      "num",
+      "pos",
+      "retzangsu"
+     ]
+    },
+    {
+     "cls": "pb_combhq_req",
+     "params": [
+      "code",
+      "head",
+      "setcode",
+      "useOName",
+      "wantCol"
+     ]
+    }
+   ],
+   "ans": [],
+   "ctl": 17,
+   "ctl_verified": true,
+   "form": "base",
+   "head": {
+    "params": [
+     "lang",
+     "target"
+    ],
+    "reads_funcdata_head": true
+   },
+   "funcdata_keys": [
+    "Needtotalnum",
+    "Target",
+    "Num",
+    "Blocktype",
+    "Desc_order",
+    "Iszangsu",
+    "Retzangsu",
+    "Pos",
+    "Lang",
+    "colIds",
+    "WantCol",
+    "Setcode",
+    "setCodeList",
+    "Code",
+    "codeList",
+    "Name",
+    "nameList",
+    "UseOName",
+    "targetStockList"
+   ],
+   "send_opts": [
+    "target"
+   ]
+  }
+ ]
+}

@@ -11,7 +11,7 @@ README 之前有大量**手抄**的表（返回类型、复权、域统计…）
 - 事实源 = `enums` / `models` / `errors` / `limits` / `_core` / `domains` / `symbols` /
   `timeliness` / `capabilities` / `indicator` / `invariants` / `_provenance` / `client`
   的模块级常量与 `dataclasses.fields()` / `inspect.signature()`，以及
-  `data/products.json`（502 个产品的唯一来源）。
+  `data/products.json`（525 个产品的唯一来源）。
 - 每个函数返回 **markdown 字符串**，行尾 `\n`（README 本身是 CRLF，
   `tests/test_readme_drift.py` 比对前会把行尾统一，见那边的注释）。
 - 函数**不许**连网、不许读 README、不许有副作用；同样的代码调用两次必须一模一样
@@ -64,7 +64,7 @@ __all__ = [
     "load_products",
 ]
 
-#: `data/products.json` 的绝对路径（包的唯一数据源，502 个产品）。
+#: `data/products.json` 的绝对路径（包的唯一数据源，525 个产品）。
 PRODUCTS_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              "data", "products.json")
 
@@ -599,7 +599,7 @@ def domain_stats_table() -> str:
 
 
 def product_index_table() -> str:
-    """502 个数据中心产品的全量索引：产品名 / 域 / ctl / 命令（全取 products.json）。"""
+    """525 个数据中心产品的全量索引：产品名 / 域 / ctl / 命令（全取 products.json）。"""
     products = load_products()["products"]
     rows = []
     for name in sorted(products):

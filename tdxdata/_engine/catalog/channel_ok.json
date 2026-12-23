@@ -1,0 +1,136 @@
+{
+ "说明": "通道通（ErrorCode=0、返回空骨架）但参数/数据未解 → **不是产品**；不得进 products.json / pb_products。状态口径见 ctlmap.status()（dead > channel_ok > verified > probe_ok）。",
+ "口径": {
+  "来源": "research/unlocked/registry.json status=CHANNEL_OK（13 条，2026-12-21 实测）",
+  "更新": "2026-12-22"
+ },
+ "commands": {
+  "CWServ.ph_zt_lhb_sy_ggxq_kzz": {
+   "ctl": 30,
+   "args": [
+    "00501",
+    "",
+    "",
+    "1",
+    "600900"
+   ],
+   "cols": 7,
+   "note": "龙虎榜-营业部个股详情?；ErrorCode=0 骨架7列 Content空"
+  },
+  "CWServ.ph_zt_lhb_sy_yz": {
+   "ctl": 24,
+   "args": [
+    "00101",
+    "2026-10-30",
+    5,
+    1,
+    1
+   ],
+   "cols": 9,
+   "note": "龙虎榜-游资；ErrorCode=0 骨架9列 Content空"
+  },
+  "CWServ.ph_tdxdatacenter_hsgt_v3_ggxq": {
+   "ctl": 38,
+   "args": "base [\"001\",\"600519\",0,0] / [\"004\",\"600519\",\"1\",\"20\"]",
+   "cols": null,
+   "note": "沪深港通-个股详情；ErrorCode=0: 返回1×1 null 或空骨架"
+  },
+  "CWServ.ph_jjzt_lofjjfl": {
+   "ctl": 24,
+   "args": [
+    "002",
+    "200101"
+   ],
+   "cols": null,
+   "note": "基金专题-LOF基金分类；ErrorCode=0 骨架列含 SC 等, Content空"
+  },
+  "CWServ.ph_jjzt_jjgspk": {
+   "ctl": 23,
+   "args": [
+    "001",
+    "",
+    "",
+    "",
+    "510050",
+    3
+   ],
+   "cols": 10,
+   "note": "基金专题-基金公司PK；ErrorCode=0 骨架10列 Content空"
+  },
+  "CWServ.ph_sjscjj_gpxj": {
+   "ctl": 23,
+   "args": [
+    "510050_00101_",
+    "0",
+    "",
+    "0"
+   ],
+   "cols": null,
+   "note": "数据商城-股票询价；ErrorCode=0 骨架列 bgq, Content空"
+  },
+  "CWServ.phbkf10_zj": {
+   "ctl": 19,
+   "args": [
+    "00104",
+    "880001"
+   ],
+   "cols": null,
+   "note": "板块F10-中介?；ErrorCode=0 空"
+  },
+  "CWServ.app_keyboard_gg": {
+   "ctl": 24,
+   "args": [
+    "600519",
+    "1",
+    "",
+    20
+   ],
+   "cols": 6,
+   "note": "通道通/待参数；通道通: ErrorCode=0, 6列骨架Content空"
+  },
+  "CWServ.ph_jjzt_etf_sx": {
+   "ctl": 23,
+   "args": "base []→-1005; base 12个空串→2表空(ErrorCode=0)",
+   "cols": null,
+   "note": "通道通/待参数；通道通: 12参数空串返回2张空表"
+  },
+  "CWServ.ph_datacenter_zdt_ggzdfx": {
+   "ctl": 33,
+   "args": [
+    "dzsjz",
+    "600519",
+    1
+   ],
+   "cols": 9,
+   "note": "通道通/待参数；通道通: ErrorCode=0 9列骨架空"
+  },
+  "CWServ.ph_zt_lhb_sy_ggxq_bg": {
+   "ctl": 29,
+   "args": [
+    "00501",
+    "",
+    "",
+    "1",
+    "600519"
+   ],
+   "cols": 7,
+   "note": "通道通/待参数；通道通: ErrorCode=0 7列空"
+  },
+  "CWServ.ph_tdxdatacenter_dzjy_yybxq": {
+   "ctl": 36,
+   "args": "base [\"001\",\"\",\"\",0,0]→2列空; [\"007\",\"贵州茅台\",\"\",1,20]→-1005",
+   "cols": null,
+   "note": "通道通/待参数；通道通(001)/库错(007)"
+  },
+  "CWServ.ph_zx_cjrl_new": {
+   "ctl": 23,
+   "args": [
+    "00101",
+    "2026-12-19",
+    0
+   ],
+   "cols": 7,
+   "note": "通道通/待参数；SHAPE_PASSED: ErrorCode=0, 表1 7列空, 表2 TDate回显2026-12-19"
+  }
+ }
+}

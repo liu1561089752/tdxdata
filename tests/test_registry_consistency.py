@@ -42,8 +42,10 @@ _PB_SPECS_JSON = os.path.join(_ROOT, "tdxdata", "_engine", "catalog", "pb_specs.
 _MD_CTL_ROW = re.compile(r"^\s*\|\s*`([^`]+)`\s*\|\s*(0x[0-9A-Fa-f]+)\s*\|")
 
 #: 基线（防止文件被读空/被截断后“空满足”）。只当下界用，涨了不会红。
-_BASE_PRODUCTS_WITH_CMD = 419
-_BASE_COMMANDS = 732
+# 419 → 440：v0.4 合入 unlock 的 23 条表格产品（只当下界，涨了不会红）
+_BASE_PRODUCTS_WITH_CMD = 440
+# 732 → 800：v0.4 合入 unlock 分支后 ctl_map.json 是 802 条（只当下界，涨了不会红）
+_BASE_COMMANDS = 800
 _BASE_MD_ROWS = 470
 
 
@@ -203,7 +205,7 @@ def _pb_specs():
 
 
 def test_pb_products_ctl_and_dangling_cmds_are_enumerated():
-    """`pb_products`（36 条，不在 `products()` 里、`get()` 够不着）的 `cmd`/`ctl` 必须与目录一致，
+    """`pb_products`（50 条，不在 `products()` 里、`get()` 够不着）的 `cmd`/`ctl` 必须与目录一致，
     除了 4 条**显式枚举**的已知例外（冒号形态，目录里只有点号形态）。
 
     另一个要说的：`JNLPSE.hotListCard` 的旧 ctl **19** 曾经在**三处**同时存在 ——
@@ -215,7 +217,7 @@ def test_pb_products_ctl_and_dangling_cmds_are_enumerated():
     commands = _commands()
     specs = _pb_specs()
 
-    assert len(pb) >= 36, "pb_products 只有 %d 条（基线 36）—— 文件被截断或读错" % len(pb)
+    assert len(pb) >= 50, "pb_products 只有 %d 条（基线 50）—— 文件被截断或读错" % len(pb)
 
     # 1) 悬挂命令必须**恰好**等于已知例外清单：多一条红（新增悬挂）、少一条也红（该删例外了）
     dangling = sorted(name for name, rec in pb.items()
@@ -252,7 +254,7 @@ def test_pb_products_ctl_and_dangling_cmds_are_enumerated():
                             "是真缺陷（命令不存在）" % (name, dotted))
     assert not problems, ("pb_products 的已知例外与现状不符：\n  " + "\n  ".join(problems))
 
-    # 3) 其余（32 条）的 cmd 必须能在 ctl_map 里查到，且 ctl 相等
+    # 3) 其余（46 条）的 cmd 必须能在 ctl_map 里查到，且 ctl 相等
     bad = []
     checked = 0
     for name, rec in sorted(pb.items()):
@@ -267,8 +269,8 @@ def test_pb_products_ctl_and_dangling_cmds_are_enumerated():
         if rec.get("ctl") != rec_map.get("ctl"):
             bad.append("%s: cmd=%s products.json(pb_products) ctl=%r ≠ ctl_map.json ctl=%r"
                        % (name, cmd, rec.get("ctl"), rec_map.get("ctl")))
-    assert checked >= 32, (
-        "只比对了 %d 条 pb_products（基线 32 = 36 − 4 条例外）—— 比对面塌了，不是全对" % checked)
+    assert checked >= 46, (
+        "只比对了 %d 条 pb_products（基线 46 = 50 − 4 条例外）—— 比对面塌了，不是全对" % checked)
     assert not bad, (
         "%d 条 pb_products 与 ctl_map.json 不一致：\n  %s" % (len(bad), "\n  ".join(bad)))
 

@@ -10,7 +10,9 @@ def test_stats_shape():
     assert s["total"] > 500, s
     assert s["with_params"] > 400, s
     assert s["verified"] > 400, s
-    assert set(s["forms"]) <= {"base", "call", "bare", "obj"}
+    # `pb_raw` 是 v0.4 合入 unlock 分支后新增的第 5 个 form 取值（`HQServ.PBSample`，
+    # 证据在 ctl_map.json；允许集合扩一项，不是放宽——仍不许出现别的取值）
+    assert set(s["forms"]) <= {"base", "call", "bare", "obj", "pb_raw"}
 
 
 def test_known_ctls():
@@ -161,10 +163,11 @@ def test_tier_for_four_states():
     counts = {}
     for n in ctlmap.names():
         counts[ctlmap.tier_for(n)] = counts.get(ctlmap.tier_for(n), 0) + 1
-    assert counts.get("verified") == 421, counts
-    assert counts.get("dead") == 37, counts
+    # 合入 unlock 分支后的实测基数：表 802 条、verified.json 422（T07b +tjcb_sy）、dead_cmds 39、probe_ok 52
+    assert counts.get("verified") == 422, counts
+    assert counts.get("dead") == 39, counts
     assert counts.get("probe_ok") == 52, counts
-    assert counts.get(None) == 800 - 421 - 37 - 52, counts
+    assert counts.get(None) == 802 - 422 - 39 - 52, counts
 
 
 def test_tier_positive_evidence_beats_dead():
@@ -193,42 +196,60 @@ def test_form_measured_for_has_no_fallback():
 
 def test_stats_keeps_flag_semantics_and_adds_evidence_counts():
     s = ctlmap.stats()
-    # 原有键一个不少、口径不变
-    assert s["total"] == 800
-    assert s["with_params"] == 524
-    assert s["verified"] == 537          # ctl_map 的布尔标记（历史口径）
-    assert set(s["forms"]) <= {"base", "call", "bare", "obj"}
-    assert s["forms"] == {"base": 786, "call": 11, "bare": 3}
-    # 新增两个证据计数，与布尔标记分开口径
-    assert s["verified_rows"] == 421
-    assert s["dead"] == 37
-    assert s["form_measured"] == 20
+    # 原有键一个不少、口径不变（v0.4 合入 unlock 分支后的基数）
+    assert s["total"] == 802
+    assert s["with_params"] == 527
+    assert s["verified"] == 546          # ctl_map 的布尔标记（历史口径）
+    assert set(s["forms"]) <= {"base", "call", "bare", "obj", "pb_raw"}
+    # QA 复核后 dzjy_kzzxq 的 form 由未实测的 call 改为有实测证据的 base（780/11）
+    assert s["forms"] == {"base": 780, "call": 11, "bare": 10, "pb_raw": 1}
+    # 新增证据计数，与布尔标记分开口径
+    assert s["verified_rows"] == 422
+    assert s["dead"] == 39
+    assert s["form_measured"] == 21
+    assert s["channel_ok"] == 13         # channel_ok.json（通道通但未出数，不是产品）
 
 
 def test_catalog_evidence_files_shape():
-    """三份证据文件的条数与字段形状（交付判据：421 / 37 / 20；dead 184 → 133 → 38 → 37）。"""
+    """四份证据文件的条数与字段形状（判据：422 / 39 / 21 / 13；dead 184 → 37 → 40 → 39）。"""
     verified = _sidecar("verified.json")
     dead = _sidecar("dead_cmds.json")
     measured = _sidecar("form_measured.json")
 
-    assert len(verified) == 421
-    assert len(dead) == 37
-    assert len(measured) == 20
+    assert len(verified) == 422
+    assert len(dead) == 39
+    assert len(measured) == 21
+    assert len(ctlmap._channel_ok()) == 13
 
     for cmd, rec in verified.items():
         assert set(rec) == {"rows", "cols", "params", "checked_at"}, (cmd, sorted(rec))
         assert isinstance(rec["rows"], int) and rec["rows"] > 0, cmd
         assert isinstance(rec["cols"], int) and rec["cols"] >= 0, cmd
-        # 2026-10-31 = 第 1 批（414 条）；2026-11-01 = 真机复验复活的 7 条产品命令
-        assert rec["checked_at"] in {"2026-10-31", "2026-11-01"}, (cmd, rec["checked_at"])
+        # 2026-10-31 = 第 1 批（414 条）；2026-11-01 = 真机复验复活的 7 条产品命令；
+        # 2026-12-22 = T07b 补录 unlock 实测的 `tjcb_sy`（20×8）
+        assert rec["checked_at"] in {"2026-10-31", "2026-11-01", "2026-12-22"}, (cmd, rec["checked_at"])
         assert "args_hex" not in json.dumps(rec, ensure_ascii=False), cmd
 
+    with_alt = set()
     for cmd, rec in dead.items():
-        assert set(rec) == {"reason", "checked_at"}, (cmd, sorted(rec))
-        assert "未实现" in rec["reason"], cmd
-        assert rec["checked_at"] == "2026-10-31"
+        # v0.4：3 条旧名/备用名多带 `替代`（替代命令指引），其余仍是两键
+        assert set(rec) - {"替代"} == {"reason", "checked_at"}, (cmd, sorted(rec))
+        if "替代" in rec:
+            assert isinstance(rec["替代"], str) and rec["替代"].strip(), cmd
+            with_alt.add(cmd)
+        assert rec["checked_at"] in {"2026-10-31", "2026-12-22"}, (cmd, rec["checked_at"])
+        if rec["checked_at"] == "2026-10-31":
+            assert "未实现" in rec["reason"], cmd
+        else:
+            # 2026-12-22 合入 unlock 的 3 条：旧名/备用名定性 DEAD，note 里写明替代者
+            assert "旧名" in rec["reason"] or "备用名" in rec["reason"], cmd
 
-    assert set(measured.values()) <= {"base", "call", "bare", "obj"}
+    assert with_alt == {
+        "CWServ.ph_tdxdatacenter_tfp",
+        "CWServ.ph_tdxdatacenter_cgfx",
+        "HQServ.hq_nlp_outer_live",
+    }, sorted(with_alt)
+    assert set(measured.values()) <= {"base", "call", "bare", "obj", "pb_raw"}
     assert all(cmd in ctlmap.names() for cmd in measured)
 
 
@@ -339,9 +360,13 @@ def test_params_best_for_decodes_own_args_hex_as_sample():
 
 
 def test_no_capture_metadata_leaks_through_params_best_for():
-    """反例守卫：25 条抓包元数据命令，四档分布与内容逐个钉死。"""
+    """反例守卫：24 条抓包元数据命令，四档分布与内容逐个钉死。
+
+    25 → 24：合入 unlock 分支后 `CWServ.ph_agf10_rdtc_bkztdb` 的 `params` 由抓包元数据
+    换成了实测本位参数 `["001","603028","","",0]`（`form=call`），不再属于元数据命令。
+    """
     meta = _meta_param_cmds()
-    assert len(meta) == 25, "抓包元数据命令应恰好 25 条，实测 %d：%s" % (len(meta), meta)
+    assert len(meta) == 24, "抓包元数据命令应恰好 24 条，实测 %d：%s" % (len(meta), meta)
     verified = _sidecar("verified.json")
 
     from_verified, from_args_hex, nothing = [], [], []
@@ -373,7 +398,8 @@ def test_no_capture_metadata_leaks_through_params_best_for():
             from_args_hex.append(cmd)
 
     assert not leaked, "这些命令的 params_best_for 结果仍含 args_hex：%s" % leaked
-    assert (len(from_verified), len(from_args_hex), len(nothing)) == (4, 8, 13), (
+    # 4 条走 verified.json、7 条解自己的 args_hex、13 条 protobuf 解不出 → None
+    assert (len(from_verified), len(from_args_hex), len(nothing)) == (4, 7, 13), (
         from_verified, from_args_hex, nothing)
 
 
@@ -388,9 +414,9 @@ def test_params_best_for_never_leaks_args_hex_across_all_commands():
         checked += 1
         if "args_hex" in json.dumps(out, ensure_ascii=False):
             leaked.append(cmd)
-    # 517 条有模板 = 492 条第 1 档 + 12 条（4 走 verified、8 解 args_hex）；
-    # 剩下 13 条是 protobuf 体 → None。所以非 None 恰好 504 条。
-    assert checked == 511, "返回模板的条数应恰好 511，实测 %d" % checked
+    # 802 条表里非 None 恰好 514 条 = 778 条第 1 档 + 24 条元数据命令里的 11 条
+    # （4 走 verified、7 解 args_hex）；其余 288 条（含 13 条元数据 protobuf + 275 条无 params）。
+    assert checked == 514, "返回模板的条数应恰好 514，实测 %d" % checked
     assert not leaked, "这些命令的 params_best_for 结果含 args_hex：%s" % leaked
     # 顺带钉死：25 条元数据命令之外，取值与 params_for 完全一致（第 1 档行为不变）
     diff = [c for c in ctlmap.names()
@@ -411,9 +437,11 @@ def test_wrapped_capture_sample_passes_through_body_of_unchanged():
     """
     from tdxdata._engine import session as S
 
+    # 3 → 2：`CWServ.ph_agf10_rdtc_bkztdb` 在合入 unlock 后 `params` 已是实测本位参数
+    # `["001","603028","","",0]`（`form=call`）→ 不再属于"抓包信封直通"这条路径，
+    # 它走 `ctlmap.build_body` 的 call 形态；原地保留会断言"返回值是 dict"而必然红。
     cases = {
         "CWServ.ph_agf10_gzfx": {"CallName", "Params"},
-        "CWServ.ph_agf10_rdtc_bkztdb": {"CallName", "Params"},
         "CWServ.ph_tdxdatacenter_cb_tjcb": {"Params"},
     }
     for cmd, want_keys in cases.items():
@@ -437,3 +465,17 @@ def test_wrapped_capture_sample_passes_through_body_of_unchanged():
         # 4) 逐字节等价：直通就是直通，不带任何改写
         assert got == sample, (cmd, got, sample)
 
+
+def test_tjcb_sy_is_verified_not_dead():
+    """T07b：`CWServ.ph_tdxdatacenter_tjcb_sy` 已移出 dead，实测证据入 verified.json。
+
+    unlock 2026-12-21 实测 20×8（已入产品 `tjcb_sy`）；2026-10-31 的旧死记录证伪，
+    dead 40→39、verified_rows 421→422；`status()` 为 `verified` 而非 `dead`。
+    """
+    cmd = "CWServ.ph_tdxdatacenter_tjcb_sy"
+    assert ctlmap.status(cmd) == "verified"
+    assert ctlmap.tier_for(cmd) == "verified"
+    assert ctlmap.dead_for(cmd) is None
+    rec = ctlmap._verified().get(cmd)
+    assert rec is not None and rec["rows"] == 20 and rec["cols"] == 8, rec
+    assert cmd not in _sidecar("dead_cmds.json")

@@ -19,14 +19,16 @@ def test_cli_doctor_json_and_text(capsys):
     assert cli.main(["doctor", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["version"] == tdxdata.__version__
-    assert payload["products"] == 502
-    assert payload["pb_products"] == 40
-    assert payload["ctl_map"]["total"] == 800
-    assert payload["tiers"]["dead"] == 37
+    assert payload["products"] == 525
+    assert payload["pb_products"] == 50
+    # v0.4 合入 unlock 分支：ctl_map 800 → 802（+2 条目录外命令）、dead 37 → 40（+3 条旧名/备用名）
+    # T07b：`tjcb_sy` 实测证伪移出 dead → 39
+    assert payload["ctl_map"]["total"] == 802
+    assert payload["tiers"]["dead"] == 39
 
     assert cli.main(["doctor"]) == 0
     text = capsys.readouterr().out
-    assert "502" in text and "800" in text
+    assert "525" in text and "802" in text
 
 
 def test_cli_products_and_pb_products(capsys):
@@ -36,7 +38,7 @@ def test_cli_products_and_pb_products(capsys):
 
     assert cli.main(["products", "--pb", "--limit", "0", "--json"]) == 0
     pb_items = json.loads(capsys.readouterr().out)
-    assert len(pb_items) == 40
+    assert len(pb_items) == 50
 
 
 def test_cli_cmds_and_caps(capsys):
@@ -47,6 +49,56 @@ def test_cli_cmds_and_caps(capsys):
     assert cli.main(["caps", "--instrument", "hk", "--available", "--json"]) == 0
     hk_caps = json.loads(capsys.readouterr().out)
     assert hk_caps and all(c["instrument"] == "hk" and c["available"] for c in hk_caps)
+
+
+def test_cli_cmds_status_includes_channel_ok(capsys):
+    """`cmds --status channel_ok` 列出 13 条（arch §4.1 的发现入口）。"""
+    assert cli.main(["cmds", "--status", "channel_ok", "--limit", "50", "--json"]) == 0
+    items = json.loads(capsys.readouterr().out)
+    assert len(items) == 13, len(items)
+    assert all(it["status"] == "channel_ok" for it in items)
+    assert "CWServ.ph_zt_lhb_sy_ggxq_kzz" in [it["cmd"] for it in items]
+    assert all(it["tier"] in (None, "probe_ok") for it in items), "channel_ok 不该出现在别的档"
+
+    assert cli.main(["cmds", "--status", "dead", "--limit", "0", "--json"]) == 0
+    dead = json.loads(capsys.readouterr().out)
+    assert len(dead) == 39
+    assert all(it["status"] == "dead" for it in dead)
+
+    assert cli.main(["cmds", "--status", "all", "--limit", "0", "--json"]) == 0
+    every = json.loads(capsys.readouterr().out)
+    assert len(every) == 802
+
+
+def test_cli_products_status_filter(capsys):
+    """`products --status`：产品表按 `ctlmap.status()` 过滤。"""
+    assert cli.main(["products", "--status", "all", "--limit", "0", "--json"]) == 0
+    all_items = json.loads(capsys.readouterr().out)
+    assert len(all_items) == 525
+    assert all("status" in it for it in all_items)
+
+    assert cli.main(["products", "--status", "verified", "--limit", "0", "--json"]) == 0
+    verified = json.loads(capsys.readouterr().out)
+    assert 400 < len(verified) < 525
+    assert all(it["status"] == "verified" for it in verified)
+
+    # channel_ok 不是产品（arch §4.1）：表格产品与 PB 产品都过滤不到任何一条
+    assert cli.main(["products", "--status", "channel_ok", "--limit", "0", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert cli.main(["products", "--pb", "--status", "channel_ok", "--limit", "0", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+
+    # T07b 后表格产品里已无 dead 条目（`tjcb_sy` 移入 verified）；PB 里仍 1 条（cwsearch）
+    assert cli.main(["products", "--status", "dead", "--limit", "0", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert cli.main(["products", "--pb", "--status", "dead", "--limit", "0", "--json"]) == 0
+    dead_pb = json.loads(capsys.readouterr().out)
+    assert [it["name"] for it in dead_pb] == ["cwsearch"], dead_pb
+    # `tjcb_sy` 现归 verified
+    assert cli.main(["products", "--status", "verified", "--search", "tjcb_sy",
+                     "--limit", "0", "--json"]) == 0
+    names = [it["name"] for it in json.loads(capsys.readouterr().out)]
+    assert "tjcb_sy" in names, names
 
 
 def test_cli_get_and_bars_with_fake_client(monkeypatch, capsys):

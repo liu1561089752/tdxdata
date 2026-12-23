@@ -1,8 +1,8 @@
 {
  "_meta": {
   "生成": "由 examples/tdx_data_fetch.py 抽出（ast 解析）",
-  "PRODUCTS": 502,
-  "PB_PRODUCTS": 40,
+  "PRODUCTS": 525,
+  "PB_PRODUCTS": 50,
   "说明": "PRODUCTS = 表格型产品（get() 可直接返回 列名+行）；PB_PRODUCTS = protobuf/JSON 非表格通道，仅供 raw 调用",
   "域分类": "由 tdxdata/domains.py 的 domain_of() 生成",
   "参数占位符": {
@@ -28,6 +28,25 @@
    "登记轮次·2026-11-20（第二十三批：基金净值表现表，无参）": "新增 1 条表格产品（products 497 → 498）：sjscjj_hjjj（CWServ.ph_sjscjj_hjjj，ctl 23，实测 62 行 × 8 列 N001..N007 + zqsc；首行 \"国泰黄金ETF联接C\"/\"004253\"/\"0.00\"/\"2.8199\"/\"11-19\"/\"-5.82%\"/…）。**这是无参命令，params 就是 []，不加任何占位符。**ctl 23 由同族代表 ph_sjscjj_gpxj 全扫得出（ctl 22 = -1002 / ctl 23 = -1005），补参数后 hjjj 直接出数。",
    "登记轮次·2026-11-20（第二十四批：股东增减持统计 / 机构持股报告期）": "新增 3 条表格产品（products 498 → 501）：gdzjc_gdzc（CWServ.ph_tdxdatacenter_gdzjc_gdzc，ctl 36，1 行 × 3 列）、gdzjc_gdjc（同族同参，1 行 × 3 列）、jgcg_bgq（CWServ.ph_tdxdatacenter_jgcg，ctl 30，4 行 × 1 列 T002 报告期）。gdzjc_* 两条的第 2 槽是**日期槽**，按仓库约定登记为 #date#（实测原值 \"2026-11-19\"，本族用带横线的 YYYY-MM-DD，与 #date# 的默认填充格式一致）；jgcg_bgq 的 4 个 0/1 是统计口径，原样。三条 ctl 都是全扫/族内套用得到的（gdzjc: ctl 35 = -1002 / ctl 36 出数；jgcg: ctl 29 = -1002 / ctl 30 = -1005）。",
    "登记轮次·2026-11-20（第二十六批：近 15 天日期日历表）": "新增 1 条表格产品（products 501 → 502）：jjsj（CWServ.ph_tdxdatacenter_jjsj，ctl 30，实测 15 行 × 2 列 rq/WeekDay，如 \"2026-11-13 星期五\"）。params 原样 [\"00101\", \"\"]。⚠️ 它的 15×2 rq/WeekDay 与 cjsj 的 [\"00101\",\"\"] 副模式**完全相同** —— 同一套日历表在两个命令下的重复暴露，登记时保留两者（命令不同、ctl 都是 30）。ctl 30 由全扫得出（ctl 29 = -1002 / ctl 30 = -1005）；[\"00102\",\"\"] 是空回包，只登记出数的 00101。"
+  },
+  "域统计": {
+   "行情": 6,
+   "财报": 25,
+   "F10与个股资料": 51,
+   "龙虎榜与两融": 65,
+   "沪深港通": 24,
+   "涨停与题材": 32,
+   "板块与行业": 7,
+   "大宗交易": 10,
+   "新股与再融资": 9,
+   "资金与筹码": 18,
+   "市场统计": 6,
+   "宏观": 29,
+   "基金与ETF": 36,
+   "资讯与AI": 18,
+   "股东与持股": 16,
+   "估值": 27,
+   "其他": 146
   }
  },
  "products": {
@@ -4955,11 +4974,11 @@
    "cmd": "CWServ.phbkf10_lhgjtf",
    "ctl": 23,
    "params": [],
-   "domain": "其他"
+   "domain": "F10与个股资料"
   },
   "queryRecommendedKeywords": {
    "cmd": "DataAggregation.queryRecommendedKeywords",
-   "ctl": 41,
+   "ctl": 42,
    "params": [],
    "domain": "其他"
   },
@@ -4988,7 +5007,7 @@
     "jjda",
     "510050"
    ],
-   "domain": "其他"
+   "domain": "基金与ETF"
   },
   "zx_zsgz_gzzc": {
    "cmd": "CWServ.ph_zx_zsgz_gzzc",
@@ -5007,7 +5026,7 @@
     "510050",
     1
    ],
-   "domain": "其他"
+   "domain": "基金与ETF"
   },
   "tjcb": {
    "cmd": "CWServ.ph_tdxdatacenter_tjcb",
@@ -5065,7 +5084,7 @@
     "510050",
     0
    ],
-   "domain": "其他"
+   "domain": "基金与ETF"
   },
   "gsts": {
    "cmd": "CWServ.ph_zt_gsts",
@@ -5082,7 +5101,7 @@
    "params": [
     "510050"
    ],
-   "domain": "其他"
+   "domain": "基金与ETF"
   },
   "aifxdp": {
    "cmd": "CWServ.ph_aifxdp",
@@ -5108,7 +5127,7 @@
    "params": [
     "510050"
    ],
-   "domain": "其他"
+   "domain": "基金与ETF"
   },
   "jjzt_jjjl": {
    "cmd": "CWServ.ph_jjzt_jjjl",
@@ -5176,6 +5195,248 @@
     ""
    ],
    "domain": "其他"
+  },
+  "tdx_vote": {
+   "cmd": "CWServ.tdx_vote",
+   "ctl": 17,
+   "params": {
+    "action": "vote_get",
+    "ids": [
+     "@code@"
+    ],
+    "uid": "",
+    "type": 1
+   },
+   "domain": "资讯与AI"
+  },
+  "agf10_rdtc_bkztdb": {
+   "cmd": "CWServ.ph_agf10_rdtc_bkztdb",
+   "ctl": 29,
+   "params": [
+    "001",
+    "@code@",
+    "",
+    "",
+    0
+   ],
+   "domain": "板块与行业"
+  },
+  "tjcb_sy": {
+   "cmd": "CWServ.ph_tdxdatacenter_tjcb_sy",
+   "ctl": 33,
+   "params": [
+    "00101",
+    "1"
+   ],
+   "domain": "其他"
+  },
+  "gzzc_ggxq_gzzt": {
+   "cmd": "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt",
+   "ctl": 40,
+   "params": [
+    "@code@",
+    "1"
+   ],
+   "domain": "估值"
+  },
+  "queryCardInfoContainPB": {
+   "cmd": "DataAggregation.queryCardInfoContainPB",
+   "ctl": 40,
+   "params": [
+    {
+     "cardId": "HEAR_MESSAGE_CARD"
+    }
+   ],
+   "domain": "其他"
+  },
+  "bkf10_cpbd": {
+   "cmd": "CWServ.phbkf10_cpbd",
+   "ctl": 21,
+   "params": [
+    "00105",
+    "881001",
+    "1"
+   ],
+   "domain": "F10与个股资料"
+  },
+  "gzzc_ggxq_gzzs": {
+   "cmd": "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs",
+   "ctl": 40,
+   "params": [
+    "@code@",
+    "3Y",
+    "1"
+   ],
+   "domain": "估值"
+  },
+  "queryBigDataEffect": {
+   "cmd": "DataAggregation.queryBigDataEffect",
+   "ctl": 36,
+   "params": [
+    {
+     "year": 2025,
+     "timetype": "3"
+    }
+   ],
+   "domain": "其他"
+  },
+  "cb_tjcb": {
+   "cmd": "CWServ.ph_tdxdatacenter_cb_tjcb",
+   "ctl": 33,
+   "params": [
+    "001",
+    "@code@",
+    ""
+   ],
+   "domain": "财报"
+  },
+  "dzjy_kzzxq": {
+   "cmd": "CWServ.ph_tdxdatacenter_dzjy_kzzxq",
+   "ctl": 36,
+   "params": [
+    "002",
+    "@code@",
+    "0",
+    0,
+    0
+   ],
+   "domain": "新股与再融资"
+  },
+  "agf10_gzfx": {
+   "cmd": "CWServ.ph_agf10_gzfx",
+   "ctl": 22,
+   "params": [
+    "@code@",
+    "1Y",
+    "PE"
+   ],
+   "domain": "F10与个股资料"
+  },
+  "zt_lhb_sy_yzxq": {
+   "cmd": "CWServ.ph_zt_lhb_sy_yzxq",
+   "ctl": 26,
+   "params": [
+    "00402",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "domain": "龙虎榜与两融"
+  },
+  "tjcb_cwfx_cwbhqs": {
+   "cmd": "CWServ.ph_tdxdatacenter_tjcb_cwfx_cwbhqs",
+   "ctl": 42,
+   "params": [
+    "00101",
+    "@code@",
+    "#date#"
+   ],
+   "domain": "其他"
+  },
+  "tjcb_zyyw": {
+   "cmd": "CWServ.ph_tdxdatacenter_tjcb_zyyw",
+   "ctl": 35,
+   "params": [
+    "00101",
+    "@code@",
+    "#date#"
+   ],
+   "domain": "其他"
+  },
+  "agf10_slsqy": {
+   "cmd": "CWServ.ph_agf10_slsqy",
+   "ctl": 23,
+   "params": [
+    "@code@"
+   ],
+   "domain": "F10与个股资料"
+  },
+  "jjf10_cwxqy": {
+   "cmd": "CWServ.ph_jjf10_cwxqy",
+   "ctl": 23,
+   "params": [
+    "zyzb",
+    "510050"
+   ],
+   "domain": "基金与ETF"
+  },
+  "jjf10_ccxqy": {
+   "cmd": "CWServ.ph_jjf10_ccxqy",
+   "ctl": 23,
+   "params": [
+    "zcpzb",
+    "510050",
+    "",
+    0,
+    0
+   ],
+   "domain": "基金与ETF"
+  },
+  "jjf10_bxxqy": {
+   "cmd": "CWServ.ph_jjf10_bxxqy",
+   "ctl": 23,
+   "params": [
+    "lsjzb",
+    "510050",
+    1
+   ],
+   "domain": "基金与ETF"
+  },
+  "jjf10_reits": {
+   "cmd": "CWServ.ph_jjf10_reits",
+   "ctl": 23,
+   "params": [
+    "xmgs",
+    "508000"
+   ],
+   "domain": "基金与ETF"
+  },
+  "jjf10_v2_cc": {
+   "cmd": "CWServ.ph_jjf10_v2_cc",
+   "ctl": 23,
+   "params": [
+    "007",
+    "510050",
+    "",
+    0,
+    0
+   ],
+   "domain": "基金与ETF"
+  },
+  "jjf10_jjgszy": {
+   "cmd": "CWServ.ph_jjf10_jjgszy",
+   "ctl": 24,
+   "params": [
+    "001",
+    "510050",
+    0
+   ],
+   "domain": "基金与ETF"
+  },
+  "agf10_cw_zyzbxqy": {
+   "cmd": "CWServ.ph_agf10_cw_zyzbxqy",
+   "ctl": 28,
+   "params": [
+    "@jgid@",
+    "",
+    ""
+   ],
+   "domain": "财报",
+   "source": {
+    "cmd": "CWServ.ph_agf10_zxts",
+    "ctl": 22,
+    "how": "c.get(\"zxts\", code=\"600519\") 第 3 列（如 gssh0600519）",
+    "missing": "ParamError"
+   }
+  },
+  "jjf10_xsjj": {
+   "cmd": "CWServ.ph_jjf10_xsjj",
+   "ctl": 22,
+   "params": [
+    "510050"
+   ],
+   "domain": "基金与ETF"
   }
  },
  "pb_products": {
@@ -5638,7 +5899,8 @@
     "881001",
     1
    ],
-   "domain": "其他"
+   "domain": "F10与个股资料",
+   "note": "仅服务 00104（板块成分原始通道）；00105 筹码变动榜走 get(\"bkf10_cpbd\")（表格产品）"
   },
   "pb_hq_nlp_jjqc": {
    "cmd": "HQServ.hq_nlp_jjqc",
@@ -5670,6 +5932,119 @@
     ""
    ],
    "domain": "沪深港通"
+  },
+  "pb_sysinfo": {
+   "cmd": "HQServ.PBSYSINFO",
+   "ctl": 18,
+   "params": "Base64:CgUKA0dCSxICGgY5MjAwOTE=",
+   "domain": "行情"
+  },
+  "pb_gptips": {
+   "cmd": "HQServ.PBGPTips",
+   "ctl": 17,
+   "params": "Base64:CgUKA0dCSxICGgY5MjAwOTE=",
+   "domain": "行情"
+  },
+  "pb_moregpdata": {
+   "cmd": "HQServ.PBMoreGPData",
+   "ctl": 21,
+   "params": "Base64:CgUKA0dCSxABGgY4ODEwMDYgBw==",
+   "domain": "行情"
+  },
+  "pb_deepwarn": {
+   "cmd": "HQServ.PBDeepWarn",
+   "ctl": 19,
+   "params": "Base64:CgIoABAAGP///////////wEgASgBMgBIAA==",
+   "domain": "行情"
+  },
+  "pb_hq_nlp_db": {
+   "cmd": "HQServ.hq_nlp_db",
+   "ctl": 18,
+   "params": [
+    {
+     "ReqId": "2000",
+     "Code": "510050",
+     "FundType": "0",
+     "Index": "0",
+     "Num": "1000",
+     "Sort": "0",
+     "Desc": "0",
+     "modname": "module_valuation.dll"
+    }
+   ],
+   "domain": "行情"
+  },
+  "pb_fxt": {
+   "cmd": "HQServ.FXT",
+   "ctl": 12,
+   "params": {
+    "Code": "600519",
+    "Setcode": 1,
+    "Period": 0,
+    "WantNum": 20
+   },
+   "domain": "行情"
+  },
+  "pb_hq_nlp_abnormal_gold": {
+   "cmd": "HQServ.hq_nlp_abnormal_gold",
+   "ctl": 29,
+   "params": [
+    {
+     "ReqId": "2044",
+     "sortTpye": "38",
+     "sort": "1",
+     "page": "0",
+     "pageSize": "40",
+     "modname": "mod_abnormal_gold64.dll"
+    }
+   ],
+   "domain": "行情"
+  },
+  "pb_app_peg": {
+   "cmd": "HQServ.hq_nlp_app_peg",
+   "ctl": 23,
+   "params": [
+    {
+     "ReqId": "200316",
+     "safeScore": "60",
+     "Page": "0",
+     "PageSize": "20",
+     "SortType": "1",
+     "Desc": "1",
+     "modname": "mod_peg.dll"
+    }
+   ],
+   "domain": "行情"
+  },
+  "pb_app_gxd": {
+   "cmd": "HQServ.hq_nlp_app_gxd",
+   "ctl": 23,
+   "params": [
+    {
+     "ReqId": "2000",
+     "BeginDate": "2026-05-01",
+     "EndDate": "2026-12-21",
+     "Code": "600519",
+     "Market": 1,
+     "modname": "mod_gxd.dll"
+    }
+   ],
+   "domain": "行情"
+  },
+  "pb_symbolfinder": {
+   "cmd": "HQServ.SymbolFinder",
+   "ctl": 21,
+   "params": {
+    "CodePrefix": "6005",
+    "Offset": 0,
+    "MaxCount": 10,
+    "HaveAB": 1,
+    "HaveQH": 0,
+    "HaveHK": 0,
+    "HaveUS": 0,
+    "HaveAllOther": 0
+   },
+   "domain": "行情"
   }
  }
 }

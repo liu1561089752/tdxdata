@@ -1,0 +1,45 @@
+{
+ "measured_at": "2026-12-23T01:13:34",
+ "metrics": {
+  "build_body_us": {
+   "n": 1000,
+   "unit": "µs",
+   "value": 9.633
+  },
+  "get_cache_hit_us": {
+   "n": 200,
+   "unit": "µs",
+   "value": 117.91
+  },
+  "import_ms": {
+   "n": 5,
+   "unit": "ms",
+   "value": 43.299
+  },
+  "mem_mb": {
+   "n": 200,
+   "unit": "MB",
+   "value": 0.163
+  },
+  "parse_union_us": {
+   "n": 1000,
+   "unit": "µs",
+   "value": 16.049
+  },
+  "parse_us": {
+   "n": 1000,
+   "unit": "µs",
+   "value": 93.804
+  },
+  "pb_decode_us": {
+   "n": 500,
+   "unit": "µs",
+   "value": 450.948
+  }
+ },
+ "platform": "linux",
+ "python": "3.11.1",
+ "root": "/tmp/tdx_030",
+ "schema": 1,
+ "version": "0.3.0"
+}

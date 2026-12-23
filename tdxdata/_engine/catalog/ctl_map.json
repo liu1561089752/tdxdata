@@ -2,7 +2,7 @@
  "说明": "命令名 → ctl / 请求体形态 / 参数模板。全部来自实测（2026-10~11），详见 notes/33-APK全面分析-还有什么功能没被发现.md",
  "约定": {
   "ctl": "帧头第 6 字节，命令分发键",
-  "form": "base={\"Params\":[…]}, call={\"CallName\":…,\"Params\":[…]}, bare=裸 JSON, obj={\"Params\":{p1:…}}",
+  "form": "base={\"Params\":[…]}, call={\"CallName\":…,\"Params\":[…]}, bare=裸 JSON, obj={\"Params\":{p1:…}}, pb_raw=裸 protobuf 或 \"Base64:\"+b64",
   "verified": "2026-11 实测能取到数据的接口"
  },
  "commands": {
@@ -146,7 +146,7 @@
   },
   "HQServ.PBSample": {
    "ctl": 17,
-   "form": "base",
+   "form": "pb_raw",
    "params": [
     {
      "ctl": 17,
@@ -179,7 +179,8 @@
      "pcap": "PCAPdroid_23_10月_13_18_52(2).pcap"
     }
    ],
-   "verified": true
+   "verified": true,
+   "note": "PB 请求体(裸protobuf 或 Base64:); 实测 rawhex 0a02280010001a063030323239332001280a30003801 出 987B 分时240点；form=pb_raw=请求体是原样 protobuf 字节，不属 call() 的 JSON 路径 → 请走 call_pb()/get_intraday_samples()"
   },
   "HQServ.PBTipinfo": {
    "ctl": 18,
@@ -739,7 +740,8 @@
   },
   "CWServ.phbkf10_cpbd": {
    "ctl": 21,
-   "form": "base"
+   "form": "base",
+   "verified_evidence": "unlock registry VERIFIED：2026-12-21 call_raw 实测 5行×6列（第2参板块码 881001）"
   },
   "CWServ.phbkf10_f10_cylcyt": {
    "ctl": 27,
@@ -2286,22 +2288,18 @@
      "pcap": "cap_1023_174801.pcap"
     }
    ],
-   "verified": true
+   "verified": true,
+   "note": "实测 base 也能出数（unlock 2026-12-21）；call_cmd 无参路径会直通抓包信封（CallName 形态，call），两条路都能出数；form 不改、不进 form_measured（门槛=双源/重放硬证据，见 form_measured_for）"
   },
   "CWServ.ph_agf10_rdtc_bkztdb": {
    "ctl": 29,
-   "form": "base",
+   "form": "call",
    "params": [
-    {
-     "ctl": 29,
-     "args_hex": "7b2243616c6c4e616d65223a2270685f61676631305f726474635f626b7a746462222c22506172616d73223a5b22303031222c22363033303238222c22222c22222c305d7d",
-     "pcap": "cap_1023_174801.pcap"
-    },
-    {
-     "ctl": 29,
-     "args_hex": "7b22506172616d73223a5b22303032222c22363033303238222c223233222c22303035222c2231225d7d",
-     "pcap": "cap_1023_174801.pcap"
-    }
+    "001",
+    "603028",
+    "",
+    "",
+    0
    ],
    "verified": true
   },
@@ -3714,7 +3712,7 @@
   },
   "CWServ.ph_tdxdatacenter_dzjy_kzzxq": {
    "ctl": 36,
-   "form": "call",
+   "form": "base",
    "params": [
     "001",
     "@code@",
@@ -3725,7 +3723,8 @@
    "verified": true,
    "probe_ok": true,
    "probe_cols": 0,
-   "probe_shape": ""
+   "probe_shape": "",
+   "form_note": "实测形态 base：unlock 2026-12-21 args_final={\"Params\":[\"002\",\"123076\",\"0\",0,0]} 出 8×N；旧 form=call 仅来自 tap JS（无实测证据）。form_measured 仍 21 条（不占名额）；body_of 走 CWServ 前缀规则本来就是 base，行为零变化"
   },
   "CWServ.ph_zqf10_zx_xggg": {
    "ctl": 25,
@@ -3746,7 +3745,8 @@
   "HQServ.PBTickEx": {
    "ctl": 17,
    "form": "base",
-   "verified": true
+   "verified": true,
+   "note": "实测 get_ticks 出数; H5 模板 {Setcode,Code,Startxh,WantNum,Date,bReverse,headTarget}"
   },
   "HQServ.PBFJB": {
    "ctl": 14,
@@ -5771,11 +5771,11 @@
    "verified": true
   },
   "CWServ.ph_tdxdatacenter_tjcb_sy": {
-   "ctl": 39,
+   "ctl": 33,
    "form": "base",
    "params": [
     "00101",
-    "@code@"
+    "1"
    ]
   },
   "CWServ.app_keyboard_gg": {
@@ -5822,7 +5822,8 @@
    "ctl": 23,
    "form": "base",
    "params": [],
-   "verified": true
+   "verified": true,
+   "note": "12个空串→2空表; 无参[]→-1005; 参数为12个筛选串"
   },
   "CWServ.ph_jjzt_hyxj": {
    "ctl": 21,
@@ -6003,8 +6004,9 @@
   },
   "HQServ.SymbolFinder": {
    "ctl": 21,
-   "form": "base",
-   "verified": true
+   "form": "bare",
+   "verified": true,
+   "note": "实测 bare {\"CodePrefix\":\"6005\",\"Offset\":0,\"MaxCount\":10,\"HaveAB\":1,\"HaveQH\":0,\"HaveHK\":0,\"HaveUS\":0,\"HaveAllOther\":0} → ListHead 6列+List 10行; base 形态List空"
   },
   "HQServ.hq_nlp_app_copilot": {
    "ctl": 27,
@@ -6013,8 +6015,9 @@
   },
   "HQServ.hq_nlp_app_peg": {
    "ctl": 23,
-   "form": "base",
-   "verified": true
+   "form": "bare",
+   "verified": true,
+   "note": "实测 bare [{\"ReqId\":\"200316\",\"safeScore\":\"60\",\"Page\":\"0\",\"PageSize\":\"20\",\"SortType\":\"1\",\"Desc\":\"1\",\"modname\":\"mod_peg.dll\"}] → 11×10"
   },
   "HQServ.hq_nlp_jjqc": {
    "ctl": 20,
@@ -6144,7 +6147,8 @@
   },
   "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzs": {
    "ctl": 40,
-   "form": "base"
+   "form": "base",
+   "verified_evidence": "unlock registry VERIFIED：2026-12-21 call_raw 实测 728行×4列（表1=个股PE/行业PE/日期/行业名）"
   },
   "CWServ.ph_tdxdatacenter_gzzc_hyxq_hynggbx": {
    "ctl": 43,
@@ -6242,8 +6246,10 @@
    "verified": true
   },
   "DataAggregation.queryRecommendedKeywords": {
-   "ctl": 41,
-   "form": "base"
+   "ctl": 42,
+   "form": "base",
+   "note": "2026-12-21实测勘误: ctl=42(非41); 参数[]; 出数76行×3列",
+   "verified_evidence": "unlock registry VERIFIED：2026-12-21 call_raw 实测 ctl=42 出 76行×3列（2906 字节）"
   },
   "HQServ.CalcDate": {
    "ctl": 17,
@@ -6285,16 +6291,17 @@
   },
   "HQServ.hq_nlp_app_gxd": {
    "ctl": 23,
-   "form": "base",
+   "form": "bare",
    "params": [
     ""
    ],
-   "verified": true
+   "verified": true,
+   "note": "实测 bare [{\"ReqId\":\"2000\",\"BeginDate\":\"2026-05-01\",\"EndDate\":\"2026-12-21\",\"Code\":\"600519\",\"Market\":1,\"modname\":\"mod_gxd.dll\"}] → 1×33"
   },
   "HQServ.hq_nlp_outer_live": {
    "ctl": 26,
    "form": "base",
-   "verified": true
+   "note": "备用名: retreng pagejson 5处均为strFuncName1, 主名 hq_nlp_app_hundred_high(ctl32); ctl26 0回包/ctl32 connfail(20261222定性DEAD)"
   },
   "JNLPSE.getQuestionByName": {
    "ctl": 26,
@@ -6574,8 +6581,9 @@
   },
   "HQServ.hq_nlp_abnormal_gold": {
    "ctl": 29,
-   "form": "base",
-   "verified": true
+   "form": "bare",
+   "verified": true,
+   "note": "实测 bare [{\"ReqId\":\"2044\",\"sortTpye\":\"38\",\"sort\":\"1\",\"page\":\"0\",\"pageSize\":\"40\",\"modname\":\"mod_abnormal_gold64.dll\"}] → 41×39"
   },
   "HQServ.hq_nlp_hqdz": {
    "ctl": 20,
@@ -6675,8 +6683,15 @@
    "probe_shape": "ResultSets"
   },
   "DataAggregation.queryBigDataEffect": {
-   "ctl": 35,
-   "form": "base"
+   "ctl": 36,
+   "form": "base",
+   "params": [
+    {
+     "year": 2025,
+     "timetype": "3"
+    }
+   ],
+   "verified_evidence": "unlock registry VERIFIED：2026-12-21 call_raw 实测 ctl=36 出 56 条事件（14751 字节）"
   },
   "JNLPSE.hotStockDetailNow": {
    "ctl": 25,
@@ -6773,8 +6788,9 @@
   },
   "HQServ.hq_nlp_db": {
    "ctl": 18,
-   "form": "base",
-   "verified": true
+   "form": "bare",
+   "verified": true,
+   "note": "实测 bare JSON 数组 [{\"ReqId\":\"2000\",\"Code\":\"510050\",...}] → 2结果集; base 形态返回 {}"
   },
   "JNLPSE.hotStockList": {
    "ctl": 20,
@@ -6834,8 +6850,9 @@
   },
   "HQServ.FXT": {
    "ctl": 12,
-   "form": "base",
-   "verified": true
+   "form": "bare",
+   "verified": true,
+   "note": "实测 bare {\"Code\":\"600519\",\"Setcode\":1,\"Period\":0,\"WantNum\":20} → 20行K线; base 形态返回 Setcode:0 空List"
   },
   "JNLPSE.zxfxCard": {
    "ctl": 17,
@@ -7031,8 +7048,10 @@
    "form": "base"
   },
   "CWServ.ph_jjf10_ccxqy": {
-   "ctl": 26,
-   "form": "base"
+   "ctl": 23,
+   "form": "base",
+   "verified": true,
+   "note": "ctl 勘误 26→23; 实测 [\"zcpzb\",\"510050\",\"\",0,0] → 10×6"
   },
   "CWServ.ph_zx_zsgz_gzzc": {
    "ctl": 24,
@@ -7060,11 +7079,14 @@
   },
   "CWServ.ph_jjf10_cwxqy": {
    "ctl": 23,
-   "form": "base"
+   "form": "base",
+   "verified": true,
+   "note": "实测 base [\"zyzb\",\"510050\"] → 115行×11列"
   },
   "CWServ.ph_agf10_slsqy": {
    "ctl": 23,
-   "form": "base"
+   "form": "base",
+   "verified_evidence": "unlock registry VERIFIED：2026-12-21 实测 1行×6列（F10 风险提示）"
   },
   "CWServ.ph_jjzt_jjgspk": {
    "ctl": 23,
@@ -7104,11 +7126,14 @@
   },
   "CWServ.ph_jjf10_bxxqy": {
    "ctl": 23,
-   "form": "base"
+   "form": "base",
+   "verified": true,
+   "note": "实测 [\"lsjzb\",\"510050\",1] → 20×5"
   },
   "CWServ.ph_tdxdatacenter_cgfx": {
    "ctl": 30,
-   "form": "base"
+   "form": "base",
+   "note": "旧名·已由 cgfx_* 子命令(16条)替代; 7.33 H5 独立调用0次; ctl30 套jgzc模板→-1005(20261222定性DEAD)"
   },
   "CWServ.ph_tdxdatacenter_cjsj": {
    "ctl": 30,
@@ -7136,7 +7161,9 @@
   },
   "CWServ.ph_agf10_cw_zyzbxqy": {
    "ctl": 28,
-   "form": "base"
+   "form": "base",
+   "verified": true,
+   "note": "实测 [\"gssh0600519\",\"\",\"\"] → 5×1; jgid 由 ph_agf10_zxts(ctl22) 取"
   },
   "CWServ.ph_agf10_jyfx_cpxgsj": {
    "ctl": 29,
@@ -7148,11 +7175,15 @@
   },
   "CWServ.ph_jjf10_reits": {
    "ctl": 23,
-   "form": "base"
+   "form": "base",
+   "verified": true,
+   "note": "实测 [\"xmgs\",\"508000\"] → 2×12"
   },
   "CWServ.ph_jjf10_xsjj": {
    "ctl": 22,
-   "form": "base"
+   "form": "base",
+   "verified": true,
+   "note": "实测 base [\"510050\"] → 21×4(2结果集)"
   },
   "CWServ.ph_jjf10_jjzl": {
    "ctl": 22,
@@ -7160,7 +7191,9 @@
   },
   "CWServ.ph_jjf10_jjgszy": {
    "ctl": 24,
-   "form": "base"
+   "form": "base",
+   "verified": true,
+   "note": "实测 [\"001\",\"510050\",0] → 1×1 id=jjjl0000031"
   },
   "CWServ.ph_jjf10_jjjlzy": {
    "ctl": 24,
@@ -7168,7 +7201,9 @@
   },
   "CWServ.ph_jjf10_v2_cc": {
    "ctl": 23,
-   "form": "base"
+   "form": "base",
+   "verified": true,
+   "note": "实测 [\"007\",\"510050\",\"\",0,0] → 6×1"
   },
   "CWServ.ph_jjf10_v2_zcjd": {
    "ctl": 25,
@@ -7232,7 +7267,8 @@
   },
   "CWServ.ph_tdxdatacenter_tfp": {
    "ctl": 29,
-   "form": "base"
+   "form": "base",
+   "note": "旧名·已由 tfp_v2 家族(ctl32/35-38, 10条)替代; 7.33 H5 独立调用0次; ctl29 套v2模板→-1005(20261222定性DEAD)"
   },
   "CWServ.ph_tdxdatacenter_yjyg": {
    "ctl": 30,
@@ -7245,6 +7281,31 @@
   "CWServ.ph_zt_ybzx_ybzxsjwd": {
    "ctl": 28,
    "form": "base"
+  },
+  "CWServ.ph_tdxdatacenter_gzzc_ggxq_gzzt": {
+   "ctl": 40,
+   "form": "base",
+   "params": [
+    [
+     "603439",
+     "1"
+    ]
+   ],
+   "verified": true,
+   "note": "2026-12-21 unlock分支静态+实测解开: 国资主题估值百分位; 第二参tabKey=1(市盈率)"
+  },
+  "DataAggregation.queryCardInfoContainPB": {
+   "ctl": 40,
+   "form": "bare",
+   "params": [
+    [
+     {
+      "cardId": "HEAR_MESSAGE_CARD"
+     }
+    ]
+   ],
+   "verified": true,
+   "note": "2026-12-21 unlock分支静态+实测解开: 个股卡片聚合R1/R2/R3; cardId决定卡片类型"
   }
  }
 }

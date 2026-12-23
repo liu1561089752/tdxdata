@@ -24,7 +24,7 @@ import pytest
 
 import tdxdata
 from tdxdata import errors
-from tdxdata.client import _check_empty_slots
+from tdxdata.client import _check_empty_slots, _check_source_params
 
 _CLS = getattr(tdxdata, "Client")
 
@@ -109,3 +109,60 @@ def test_call_lets_good_params_through_to_transport():
     c = _CLS.__new__(_CLS)
     with pytest.raises(AttributeError):
         c.call("CWServ.ph_tdxdatacenter_slb", 1, SLB_OK)
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 三、v0.4：`source`/辅助 id（`@jgid@`）与"新模板不误杀"（T14）
+# ══════════════════════════════════════════════════════════════════════════
+def test_missing_source_param_raises_paramerror_with_how():
+    """`agf10_cw_zyzbxqy` 的 `@jgid@` 还是空串 → ParamError，消息带 source.how/cmd。"""
+    with pytest.raises(errors.ParamError) as ei:
+        _check_source_params("agf10_cw_zyzbxqy", ["", "", ""])
+    msg = str(ei.value)
+    assert "ph_agf10_zxts" in msg, "必须点名 source.cmd（去哪张表取）"
+    assert "第 3 列" in msg and "gssh0600519" in msg, "必须带 source.how（怎么取）"
+    assert "jgid" in msg, "要指出是哪个占位符"
+    assert "没有发出" in msg, "要说清请求没有发出去"
+
+
+def test_source_param_filled_passes_and_non_source_is_ignored():
+    """给了 jgid 就过；没有 `source` 的产品根本不做这条校验。"""
+    assert _check_source_params("agf10_cw_zyzbxqy",
+                                ["gssh0600519", "", ""]) is None
+    assert _check_source_params("lhb", ["", "", ""]) is None
+    assert _check_source_params("no_such_product", ["", "", ""]) is None
+
+
+def test_source_guard_only_checks_placeholder_slots():
+    """模板里**本来就是空串**的那两位（`["@jgid@","",""]` 的第 2/3 位）合法为空。"""
+    assert _check_source_params("agf10_cw_zyzbxqy",
+                                ["gssh0600519", "", ""]) is None
+    # 整串 JSON 形态也认
+    assert _check_source_params("agf10_cw_zyzbxqy",
+                                '["gssh0600519", "", ""]') is None
+    with pytest.raises(errors.ParamError):
+        _check_source_params("agf10_cw_zyzbxqy", '{"Params": [" ", "", ""]}')
+
+
+def test_all_525_templates_pass_empty_slot_guard_after_fill():
+    """`_check_empty_slots` 覆盖新模板（23 条）**不误杀**：全 525 条 fill 后都不抛。
+
+    尤其 `qhlhb_jcgc` / `zt_lhb_sy_yzxq` 的 `["001","","","",""]`（或 `"00402"` 开头）
+    —— 空字符串是**标量**、合法；只有 `[]`/`{}` 容器才该拦。
+    """
+    from tdxdata._engine import ctlmap
+
+    cat = tdxdata.client._catalog()
+    checked = 0
+    for spec in cat["products"].values():
+        filled = ctlmap.fill(spec["params"], code="600519", date="2026-10-30")
+        assert _check_empty_slots(spec["cmd"], filled) is None, spec["cmd"]
+        checked += 1
+    assert checked == 525, checked
+    # 反证：新模板里塞 `[]` 仍然拦（守卫没被"放过"，只是按标量判）
+    with pytest.raises(errors.ParamError):
+        _check_empty_slots("CWServ.ph_zt_lhb_sy_yzxq",
+                           ["00402", [], "", "", ""])
+    with pytest.raises(errors.ParamError):
+        _check_empty_slots("CWServ.ph_tdxdatacenter_qhlhb_jcgc",
+                           ["001", {}, "", "", ""])

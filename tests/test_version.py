@@ -74,12 +74,12 @@ def test_init_does_not_hardcode_version():
     assert "from ._version import __version__" in src
 
 
-def test_version_is_030_for_breaking_change():
-    """0.3.0：ARCH-002 破坏性切换（meta 移除 → Provenance）按语义化版本升 minor。"""
+def test_version_is_040_for_minor_release():
+    """0.4.0：产品化扩充与内部重构（无破坏性变更），按语义化版本升 minor 发布。"""
     v = _source_version()
-    assert v == "0.3.0", (
-        "版本 %r ≠ 0.3.0：ARCH-002 是破坏性切换（容器 meta 移除），"
-        "语义化版本必须升 minor —— bump 后改这条断言即可" % v)
+    assert v == "0.4.0", (
+        "版本 %r ≠ 0.4.0：v0.4 产品化（unlock 45/13/3、502→525、40→50）与内部重构"
+        "不破坏公开契约，语义化版本升 minor —— bump 后改这条断言即可" % v)
 
 
 def test_version_file_is_a_single_line_of_truth():
